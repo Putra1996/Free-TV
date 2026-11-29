@@ -1,0 +1,35 @@
+{
+  "version": "2.0.0",
+  "startedAt": "2026-11-29T17:18:42.390Z",
+  "tasks": [
+    {
+      "id": "unit",
+      "passed": true,
+      "exitCode": 0,
+      "elapsedMs": 1781,
+      "testCount": 65
+    },
+    {
+      "id": "media-integration",
+      "passed": true,
+      "exitCode": 0,
+      "elapsedMs": 2881
+    },
+    {
+      "id": "browser",
+      "passed": true,
+      "exitCode": 0,
+      "elapsedMs": 52348,
+      "testCount": 18
+    },
+    {
+      "id": "production",
+      "passed": true,
+      "exitCode": 0,
+      "elapsedMs": 1529,
+      "bundleWarning": true
+    }
+  ],
+  "finishedAt": "2026-11-29T17:19:40.930Z",
+  "allPassed": true
+}

@@ -1,0 +1,59 @@
+{
+  "version": "2.0.0",
+  "measuredAt": "2026-11-29T16:13:33.487Z",
+  "criteria": "New media source, readyState >= 3, unpaused, a rendered video frame, then 0.5 seconds of media-time advancement on the same source.",
+  "environment": {
+    "node": "v22.23.1",
+    "processors": 2,
+    "ramMiB": 3931,
+    "browser": "Chromium 159, headless, 1440x1000"
+  },
+  "samples": [
+    {
+      "name": "Nat Geo HD",
+      "revisit": false,
+      "firstFrameMs": 7435,
+      "stableReadyMs": 7978,
+      "resolution": "1280x720",
+      "audioBytes": 17665,
+      "acquisitions": [
+        {
+          "status": 200,
+          "mode": "full",
+          "reused": false
+        }
+      ]
+    },
+    {
+      "name": "CNN International",
+      "revisit": false,
+      "firstFrameMs": 4993,
+      "stableReadyMs": 5549,
+      "resolution": "872x480",
+      "audioBytes": 17014,
+      "acquisitions": [
+        {
+          "status": 200,
+          "mode": "full",
+          "reused": false
+        }
+      ]
+    },
+    {
+      "name": "Nat Geo HD",
+      "revisit": true,
+      "firstFrameMs": 963,
+      "stableReadyMs": 1519,
+      "resolution": "1280x720",
+      "audioBytes": 18796,
+      "acquisitions": [
+        {
+          "status": 200,
+          "mode": "full",
+          "reused": true
+        }
+      ]
+    }
+  ],
+  "pageErrors": []
+}

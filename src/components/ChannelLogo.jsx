@@ -1,0 +1,36 @@
+import { useState } from 'react';
+import { Globe2 } from 'lucide-react';
+
+export function brandFor(name = '') {
+  if (/national geographic|nat geo/i.test(name)) return 'natgeo';
+  if (/\bhbo\b/i.test(name)) return 'hbo';
+  if (/espn/i.test(name)) return 'espn';
+  if (/cnn/i.test(name)) return 'cnn';
+  if (/discovery/i.test(name)) return 'discovery';
+  if (/cartoon network/i.test(name)) return 'cartoon';
+  if (/disney/i.test(name)) return 'disney';
+  if (/\btnt\b/i.test(name)) return 'tnt';
+  if (/animal planet/i.test(name)) return 'animal';
+  if (/\b(amc|axn|a&e|ae hd|fx|mtv)\b/i.test(name)) return 'wordmark';
+  return 'generic';
+}
+
+export default function ChannelLogo({ channel, small = false }) {
+  const [failed, setFailed] = useState(false);
+  const brand = brandFor(channel.name);
+  const name = channel.name.replace(/\b(HD|FHD|SD|4K|UHD)\b/gi, '').trim();
+  if (channel.logoUrl && !failed) return <img className={`channel-image ${small ? 'small' : ''}`} src={channel.logoUrl} alt="" loading="lazy" onError={() => setFailed(true)} referrerPolicy="no-referrer" />;
+  return <div className={`channel-logo logo-${brand} ${small ? 'small' : ''}`} aria-hidden="true">
+    {brand === 'natgeo' ? <><i /><span>NATIONAL<br />GEOGRAPHIC</span></>
+      : brand === 'hbo' ? <><b>HBO</b>{!/^hbo$/i.test(name) && <small>{name.replace(/^hbo\s*/i, '')}</small>}</>
+      : brand === 'espn' ? <b>ESPN{(/espn\s*([2-7])/i.exec(name) || [])[1] || ''}</b>
+      : brand === 'cnn' ? <><b>CNN</b><small>{/espanol/i.test(name) ? 'EN ESPAÑOL' : 'INTERNATIONAL'}</small></>
+      : brand === 'discovery' ? <><div><Globe2 /><b>Discovery</b></div>{!/^(discovery|discovery channel)$/i.test(name) && <small>{name.replace(/^discovery\s*/i, '')}</small>}</>
+      : brand === 'cartoon' ? <><div><b>C</b><b>N</b></div><small>CARTOON NETWORK</small></>
+      : brand === 'disney' ? <><b>Disney</b><small>{/jr|junior/i.test(name) ? 'JUNIOR' : 'CHANNEL'}</small></>
+      : brand === 'tnt' ? <b>TNT</b>
+      : brand === 'animal' ? <><b>animal</b><span>planet</span></>
+      : brand === 'wordmark' ? <b>{/^ae$/i.test(name) ? 'A&E' : name}</b>
+      : <b className={name.length > 15 ? 'long-name' : ''}>{name}</b>}
+  </div>;
+}

@@ -1,0 +1,404 @@
+
+> tivora@2.0.0 test
+> node --test tests/unit/*.test.mjs
+
+TAP version 13
+# Subtest: conversion verifies stream signatures before allocating any worker
+ok 1 - conversion verifies stream signatures before allocating any worker
+  ---
+  duration_ms: 107.341485
+  type: 'test'
+  ...
+# Subtest: leases are owner-scoped and closing a player clears its active and warm sessions
+ok 2 - leases are owner-scoped and closing a player clears its active and warm sessions
+  ---
+  duration_ms: 95.093467
+  type: 'test'
+  ...
+# Subtest: cross-site conversion requests are rejected before starting a worker
+ok 3 - cross-site conversion requests are rejected before starting a worker
+  ---
+  duration_ms: 74.989534
+  type: 'test'
+  ...
+# Subtest: conversion only accepts a signed local proxy path
+ok 4 - conversion only accepts a signed local proxy path
+  ---
+  duration_ms: 1.199287
+  type: 'test'
+  ...
+# Subtest: conversion work weights distinguish remux, HD, Full HD and 4K
+ok 5 - conversion work weights distinguish remux, HD, Full HD and 4K
+  ---
+  duration_ms: 0.819942
+  type: 'test'
+  ...
+# Subtest: Full HD evicts a standby HD encoder on a two-unit server
+ok 6 - Full HD evicts a standby HD encoder on a two-unit server
+  ---
+  duration_ms: 1.96164
+  type: 'test'
+  ...
+# Subtest: heavy work does not terminate another player active stream to obtain CPU
+ok 7 - heavy work does not terminate another player active stream to obtain CPU
+  ---
+  duration_ms: 0.961763
+  type: 'test'
+  ...
+# Subtest: two HD jobs can still support warm channel handover within the CPU budget
+ok 8 - two HD jobs can still support warm channel handover within the CPU budget
+  ---
+  duration_ms: 0.843904
+  type: 'test'
+  ...
+# Subtest: transactional A→B→A handover reuses A before retiring B
+ok 9 - transactional A→B→A handover reuses A before retiring B
+  ---
+  duration_ms: 2.749934
+  type: 'test'
+  ...
+# Subtest: media signatures are scoped, time-limited, and reject changed payloads
+ok 10 - media signatures are scoped, time-limited, and reject changed payloads
+  ---
+  duration_ms: 2.325838
+  type: 'test'
+  ...
+# Subtest: warm-cache fingerprints do not change with expiring token timestamps
+ok 11 - warm-cache fingerprints do not change with expiring token timestamps
+  ---
+  duration_ms: 0.745893
+  type: 'test'
+  ...
+# Subtest: nested HLS manifests, relative media and key URIs remain behind the proxy
+ok 12 - nested HLS manifests, relative media and key URIs remain behind the proxy
+  ---
+  duration_ms: 0.785335
+  type: 'test'
+  ...
+# Subtest: null and malformed header objects do not crash the media service
+ok 13 - null and malformed header objects do not crash the media service
+  ---
+  duration_ms: 0.385378
+  type: 'test'
+  ...
+# Subtest: rapid channel selections only open the final requested stream
+ok 14 - rapid channel selections only open the final requested stream
+  ---
+  duration_ms: 47.022754
+  type: 'test'
+  ...
+# Subtest: late callbacks from the old channel cannot mutate the new player
+ok 15 - late callbacks from the old channel cannot mutate the new player
+  ---
+  duration_ms: 30.517537
+  type: 'test'
+  ...
+# Subtest: a late conversion response is released instead of attached after switching
+ok 16 - a late conversion response is released instead of attached after switching
+  ---
+  duration_ms: 46.621339
+  type: 'test'
+  ...
+# Subtest: quality changes preserve the media instance and never flush buffered content
+ok 17 - quality changes preserve the media instance and never flush buffered content
+  ---
+  duration_ms: 15.927627
+  type: 'test'
+  ...
+# Subtest: volume and mute are not reset when changing channels
+ok 18 - volume and mute are not reset when changing channels
+  ---
+  duration_ms: 31.112926
+  type: 'test'
+  ...
+# Subtest: only successful playback creates history and a codec profile
+ok 19 - only successful playback creates history and a codec profile
+  ---
+  duration_ms: 15.658447
+  type: 'test'
+  ...
+# Subtest: authorization and missing-source failures do not trigger conversion or retry loops
+ok 20 - authorization and missing-source failures do not trigger conversion or retry loops
+  ---
+  duration_ms: 15.859095
+  type: 'test'
+  ...
+# Subtest: actual media progress clears a stale recovery overlay without a new playing event
+ok 21 - actual media progress clears a stale recovery overlay without a new playing event
+  ---
+  duration_ms: 16.045716
+  type: 'test'
+  ...
+# Subtest: a continuous stall has a bounded recovery budget
+ok 22 - a continuous stall has a bounded recovery budget
+  ---
+  duration_ms: 15.963282
+  type: 'test'
+  ...
+# Subtest: destroy stops requests, media instances, timers and owner sessions
+ok 23 - destroy stops requests, media instances, timers and owner sessions
+  ---
+  duration_ms: 15.685307
+  type: 'test'
+  ...
+# Subtest: diagnostic exports never contain stream URLs, signatures or session IDs
+ok 24 - diagnostic exports never contain stream URLs, signatures or session IDs
+  ---
+  duration_ms: 15.612163
+  type: 'test'
+  ...
+# Subtest: adaptive capping can be changed without a destructive HLS setter
+ok 25 - adaptive capping can be changed without a destructive HLS setter
+  ---
+  duration_ms: 0.317099
+  type: 'test'
+  ...
+# Subtest: temporary performance limits never rewrite the requested quality
+ok 26 - temporary performance limits never rewrite the requested quality
+  ---
+  duration_ms: 0.135804
+  type: 'test'
+  ...
+# Subtest: native frame-pressure adaptation selects a lower rendition without a new player
+ok 27 - native frame-pressure adaptation selects a lower rendition without a new player
+  ---
+  duration_ms: 16.582705
+  type: 'test'
+  ...
+# Subtest: healthy real-time conversion is not lowered solely by compositor frame drops
+ok 28 - healthy real-time conversion is not lowered solely by compositor frame drops
+  ---
+  duration_ms: 16.048648
+  type: 'test'
+  ...
+# Subtest: fixed quality never downgrades automatically under frame pressure
+ok 29 - fixed quality never downgrades automatically under frame pressure
+  ---
+  duration_ms: 16.507437
+  type: 'test'
+  ...
+# Subtest: adaptive conversion can reduce its output and fixed mode restores the target
+ok 30 - adaptive conversion can reduce its output and fixed mode restores the target
+  ---
+  duration_ms: 76.969854
+  type: 'test'
+  ...
+# Subtest: reads UTF-8 metadata, commas in attributes and channel names, and relative URLs
+ok 31 - reads UTF-8 metadata, commas in attributes and channel names, and relative URLs
+  ---
+  duration_ms: 2.043189
+  type: 'test'
+  ...
+# Subtest: infers categories and quality when the source has no useful groups
+ok 32 - infers categories and quality when the source has no useful groups
+  ---
+  duration_ms: 1.047729
+  type: 'test'
+  ...
+# Subtest: preserves playlist-supplied playback headers without leaking them across entries
+ok 33 - preserves playlist-supplied playback headers without leaking them across entries
+  ---
+  duration_ms: 0.843424
+  type: 'test'
+  ...
+# Subtest: deduplicates identical URLs and ignores unsupported protocols
+ok 34 - deduplicates identical URLs and ignores unsupported protocols
+  ---
+  duration_ms: 0.285464
+  type: 'test'
+  ...
+# Subtest: treats an HLS master or media manifest as one playable stream
+ok 35 - treats an HLS master or media manifest as one playable stream
+  ---
+  duration_ms: 0.585744
+  type: 'test'
+  ...
+# Subtest: rejects HTML, empty playlists, and unsupported file contents
+ok 36 - rejects HTML, empty playlists, and unsupported file contents
+  ---
+  duration_ms: 0.184144
+  type: 'test'
+  ...
+# Subtest: supports EXTGRP and single-quoted attributes
+ok 37 - supports EXTGRP and single-quoted attributes
+  ---
+  duration_ms: 0.267825
+  type: 'test'
+  ...
+# Subtest: uses stable channel IDs and redacts source query secrets from display
+ok 38 - uses stable channel IDs and redacts source query secrets from display
+  ---
+  duration_ms: 0.195223
+  type: 'test'
+  ...
+# Subtest: allows only public unicast addresses for upstream fetching
+ok 39 - allows only public unicast addresses for upstream fetching
+  ---
+  duration_ms: 2.389491
+  type: 'test'
+  ...
+# Subtest: rejects non-web URL schemes, embedded credentials, and local URLs
+ok 40 - rejects non-web URL schemes, embedded credentials, and local URLs
+  ---
+  duration_ms: 1.074003
+  type: 'test'
+  ...
+# Subtest: only forwards safe playback headers
+ok 41 - only forwards safe playback headers
+  ---
+  duration_ms: 0.387607
+  type: 'test'
+  ...
+# Subtest: migrates the previous quality values without discarding preferences
+ok 42 - migrates the previous quality values without discarding preferences
+  ---
+  duration_ms: 1.190436
+  type: 'test'
+  ...
+# Subtest: selects by actual resolution, not the order of HLS levels
+ok 43 - selects by actual resolution, not the order of HLS levels
+  ---
+  duration_ms: 0.526141
+  type: 'test'
+  ...
+# Subtest: never invents 4K when the source is HD
+ok 44 - never invents 4K when the source is HD
+  ---
+  duration_ms: 0.191584
+  type: 'test'
+  ...
+# Subtest: detects when a single high-resolution source needs downscaling
+ok 45 - detects when a single high-resolution source needs downscaling
+  ---
+  duration_ms: 0.210453
+  type: 'test'
+  ...
+# Subtest: prevents adaptive prefix caps from including higher unwanted resolutions
+ok 46 - prevents adaptive prefix caps from including higher unwanted resolutions
+  ---
+  duration_ms: 0.216442
+  type: 'test'
+  ...
+# Subtest: unknown metadata stays unknown instead of being inferred from a label
+ok 47 - unknown metadata stays unknown instead of being inferred from a label
+  ---
+  duration_ms: 0.839733
+  type: 'test'
+  ...
+# Subtest: per-channel preferences override global values and support inheritance
+ok 48 - per-channel preferences override global values and support inheritance
+  ---
+  duration_ms: 0.546955
+  type: 'test'
+  ...
+# Subtest: conversion limits are explicit and higher than the old fixed 720p cap
+ok 49 - conversion limits are explicit and higher than the old fixed 720p cap
+  ---
+  duration_ms: 0.19208
+  type: 'test'
+  ...
+# Subtest: buffer profiles are bounded in time and memory
+ok 50 - buffer profiles are bounded in time and memory
+  ---
+  duration_ms: 0.439749
+  type: 'test'
+  ...
+# Subtest: reuses a warm channel without a new process
+ok 51 - reuses a warm channel without a new process
+  ---
+  duration_ms: 8.449668
+  type: 'test'
+  ...
+# Subtest: generation guards keep late requests from replacing the newest channel
+ok 52 - generation guards keep late requests from replacing the newest channel
+  ---
+  duration_ms: 6.472744
+  type: 'test'
+  ...
+# Subtest: release arriving before acquisition prevents a late orphan process
+ok 53 - release arriving before acquisition prevents a late orphan process
+  ---
+  duration_ms: 0.467079
+  type: 'test'
+  ...
+# Subtest: concurrent reservations cannot oversubscribe process capacity
+ok 54 - concurrent reservations cannot oversubscribe process capacity
+  ---
+  duration_ms: 11.267836
+  type: 'test'
+  ...
+# Subtest: fast sequential changes evict warm jobs and wait for actual termination
+ok 55 - fast sequential changes evict warm jobs and wait for actual termination
+  ---
+  duration_ms: 67.710713
+  type: 'test'
+  ...
+# Subtest: aborting a pending startup stops it and releases its reserved slot
+ok 56 - aborting a pending startup stops it and releases its reserved slot
+  ---
+  duration_ms: 10.662062
+  type: 'test'
+  ...
+# Subtest: old release does not terminate a newer lease on the same warm stream
+ok 57 - old release does not terminate a newer lease on the same warm stream
+  ---
+  duration_ms: 6.527075
+  type: 'test'
+  ...
+# Subtest: closing one player releases all its jobs without touching another player
+ok 58 - closing one player releases all its jobs without touching another player
+  ---
+  duration_ms: 10.646692
+  type: 'test'
+  ...
+# Subtest: expired warm streams are reaped even without further user requests
+ok 59 - expired warm streams are reaped even without further user requests
+  ---
+  duration_ms: 6.436862
+  type: 'test'
+  ...
+# Subtest: diagnostics expose counts, not source URLs or owner secrets
+ok 60 - diagnostics expose counts, not source URLs or owner secrets
+  ---
+  duration_ms: 6.410478
+  type: 'test'
+  ...
+# Subtest: 1080p and 4K conversion use explicit bounded output sizes, never upscaling the source
+ok 61 - 1080p and 4K conversion use explicit bounded output sizes, never upscaling the source
+  ---
+  duration_ms: 1.073638
+  type: 'test'
+  ...
+# Subtest: live HLS is not artificially read at realtime speed while VOD is bounded
+ok 62 - live HLS is not artificially read at realtime speed while VOD is bounded
+  ---
+  duration_ms: 0.392197
+  type: 'test'
+  ...
+# Subtest: direct TS and files do not receive HLS-only demuxer flags
+ok 63 - direct TS and files do not receive HLS-only demuxer flags
+  ---
+  duration_ms: 0.20048
+  type: 'test'
+  ...
+# Subtest: both decoder and encoder concurrency are capped
+ok 64 - both decoder and encoder concurrency are capped
+  ---
+  duration_ms: 0.271496
+  type: 'test'
+  ...
+# Subtest: audio-only compatibility copies original video instead of silently lowering it
+ok 65 - audio-only compatibility copies original video instead of silently lowering it
+  ---
+  duration_ms: 0.262509
+  type: 'test'
+  ...
+1..65
+# tests 65
+# suites 0
+# pass 65
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1613.118112

@@ -1,0 +1,7 @@
+
+> tivora@2.0.0 test:media
+> node tests/media-integration.mjs
+
+Real FFmpeg integration passed: 1920×1080 H.264 + AAC from isolated fixtures.
+Cleanup verified: FFmpeg exited and temporary media files were removed.
+Pre-cancelled conversions do not start a process.

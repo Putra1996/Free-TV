@@ -1,0 +1,27 @@
+
+> tivora@2.0.0 test:e2e
+> playwright test
+
+
+Running 18 tests using 2 workers
+
+  ✓   2 tests/e2e/library.spec.js:18:1 › home shows a real library, distinct recommendations, and no layout overflow (2.7s)
+  ✓   3 tests/e2e/library.spec.js:28:1 › search, categories, grid navigation and list view work together (2.7s)
+  ✓   4 tests/e2e/library.spec.js:49:1 › favorites persist across reloads and can be removed (2.8s)
+  ✓   5 tests/e2e/library.spec.js:61:1 › import validates URLs, reports upstream errors, and closes with Escape (2.9s)
+  ✓   6 tests/e2e/library.spec.js:74:1 › uploads an actual M3U file, toggles its source, and confirms deletion (3.9s)
+  ✓   7 tests/e2e/library.spec.js:99:1 › settings are saved locally and help dialog traps focus (3.4s)
+  ✓   1 tests/e2e/frame-adaptation.spec.js:4:1 › injected frame pressure lowers a native rendition without changing the saved 4K preference (19.4s)
+  ✓   8 tests/e2e/library.spec.js:117:1 › unavailable playback shows a useful error and does not fabricate history (3.3s)
+  ✓   9 tests/e2e/recovery.spec.js:4:1 › buffered playback survives a brief offline period and clears its offline notice (3.5s)
+  ✓  10 tests/e2e/library.spec.js:129:1 › mobile navigation, categories, and import fit the viewport (2.9s)
+  ✓  12 tests/e2e/streaming.spec.js:4:1 › global and per-channel quality preferences persist and reset explicitly (4.5s)
+  ✓  13 tests/e2e/streaming.spec.js:28:1 › plays an actual 3840×2160 fixture when 4K is selected (3.4s)
+  ✓  11 tests/e2e/recovery.spec.js:18:1 › temporary segment failures recover without spawning a conversion job (13.2s)
+  ✓  14 tests/e2e/streaming.spec.js:42:1 › changing quality preserves playback and requests no replacement player session (8.6s)
+  ✓  15 tests/e2e/streaming.spec.js:66:1 › a 4K preference on an HD-only source displays actual HD without inventing pixels (2.1s)
+  ✓  16 tests/e2e/streaming.spec.js:78:1 › rapid switching settles on the last channel and preserves volume (2.0s)
+  ✓  17 tests/e2e/streaming.spec.js:96:1 › quality controls fit mobile and exported diagnostics exclude source credentials (2.5s)
+  ✓  18 tests/e2e/streaming.spec.js:127:1 › corrupted local settings do not crash the library (1.2s)
+
+  18 passed (51.6s)

@@ -1,0 +1,523 @@
+import { bufferConfig, bufferedAhead, conversionHeight, normalizeSettings, qualityHeight, qualityPlan } from '../../lib/streaming.mjs';
+import { PlaybackClient } from './playback-client.js';
+
+export function requestId() {
+  if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+  return [...globalThis.crypto.getRandomValues(new Uint8Array(16))].map(value => value.toString(16).padStart(2, '0')).join('');
+}
+
+export function applyHlsQuality(hls, preferences, initial = false, estimate = 800000) {
+  const plan = qualityPlan(hls.levels || [], preferences.quality, preferences.adaptive);
+  const bitrate = hls.levels?.[plan.index]?.bitrate || 0;
+  Object.assign(hls.config, bufferConfig(preferences.bufferProfile, bitrate));
+  hls.autoLevelCapping = plan.capping;
+  // Unlike currentLevel/nextLevel, nextLoadLevel preserves every buffered fragment.
+  hls.nextLoadLevel = plan.automatic ? -1 : plan.index;
+  if (initial) {
+    const quick = (hls.levels || []).map((level, index) => ({ ...level, index })).filter(level => (!level.height || level.height <= Math.min(720, plan.requestedHeight || 720)) && (!level.bitrate || level.bitrate < estimate * 0.8));
+    hls.startLevel = plan.automatic ? (quick.at(-1)?.index ?? 0) : plan.index;
+  }
+  return plan;
+}
+
+export function effectivePlaybackQuality(preferences, context = {}) {
+  if (!preferences.adaptive || !context.performanceCap) return preferences.quality;
+  return String(Math.min(context.performanceCap, qualityHeight(preferences.quality) || context.performanceCap));
+}
+const freshMetrics = () => ({ startupMs: null, bufferSeconds: 0, bandwidth: null, rebufferCount: 0, rebufferMs: 0, recoveries: 0, adaptiveChanges: 0, droppedFrames: 0, totalFrames: 0, fps: 0, reused: false, cachedCodec: false });
+export const INITIAL_PLAYBACK_STATE = {
+  status: 'idle', channelId: null, mode: null, paused: true, error: '', notice: '',
+  width: 0, height: 0, sourceHeight: 0, available: [], selectedQuality: 'auto', adaptive: true,
+  isLive: true, silentAutoplay: false, online: true, metrics: freshMetrics(), capabilities: null, conversion: null,
+};
+
+export class PlaybackEngine {
+  constructor(video, { Hls, client = new PlaybackClient(), onState = () => {}, onWatched = () => {}, now = () => performance.now(), debounceMs = 180, importMpegts = () => import('mpegts.js') } = {}) {
+    this.video = video;
+    this.Hls = Hls;
+    this.client = client;
+    this.onState = onState;
+    this.onWatched = onWatched;
+    this.now = now;
+    this.debounceMs = debounceMs;
+    this.importMpegts = importMpegts;
+    this.generation = 0;
+    this.state = { ...INITIAL_PLAYBACK_STATE, metrics: freshMetrics() };
+    this.disposed = false;
+    this.current = null;
+    this.pending = null;
+    this.intent = null;
+    this.didInitializeAudio = false;
+    this.monitor = setInterval(() => this.tick(), 1000);
+    this.monitor.unref?.();
+    this.onlineHandler = () => {
+      this.emit({ online: true, notice: '' });
+      if (this.intent && ['recovering', 'error'].includes(this.state.status)) this.switch(this.intent.channel, this.intent.preferences, { reason: 'recovery', force: true, mode: this.current?.mode, context: this.intent.context });
+    };
+    this.offlineHandler = () => { this.emit({ online: false, notice: 'Koneksi terputus. Pemutar menunggu jaringan kembali.' }); };
+    this.pageHideHandler = () => this.dispose();
+    globalThis.addEventListener?.('online', this.onlineHandler);
+    globalThis.addEventListener?.('offline', this.offlineHandler);
+    globalThis.addEventListener?.('pagehide', this.pageHideHandler);
+  }
+
+  emit(patch) {
+    if (this.disposed) return;
+    this.state = { ...this.state, ...patch };
+    this.onState(this.state);
+  }
+  active(pipeline) { return !this.disposed && pipeline && pipeline.generation === this.generation && !pipeline.retired; }
+  samePreferences(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  switch(channel, settings, options = {}) {
+    if (this.disposed) return;
+    const preferences = normalizeSettings(settings);
+    if (!options.force && this.intent?.channel.id === channel.id && !['error', 'idle'].includes(this.state.status)) { this.setPreferences(preferences); return; }
+    const first = !this.intent;
+    const newChannel = this.intent?.channel.id !== channel.id;
+    if (newChannel) this.emit({ isLive: true });
+    const generation = ++this.generation;
+    this.cancelPending();
+    if (this.current) this.retire(this.current, ['channel', 'quality'].includes(options.reason || 'channel'));
+    const context = options.context || { started: this.now(), metrics: freshMetrics(), recoveryTimes: [], nudges: 0, mediaRecoveries: 0, nativeRetried: false };
+    if (!options.context && (options.reason || 'channel') === 'channel' && preferences.adaptive && preferences.rememberCodec) context.performanceCap = this.client.performanceHint?.(channel, preferences.quality) || null;
+    const remembered = preferences.rememberCodec ? this.client.codec(channel) : null;
+    const mode = Object.hasOwn(options, 'mode') && options.mode !== undefined ? options.mode : (preferences.compatibility && remembered && remembered !== 'native' ? remembered : null);
+    context.metrics.cachedCodec = Boolean(mode && remembered === mode);
+    const intent = { channel, preferences, context, mode, reason: options.reason || 'channel', codecReason: options.codecReason ?? (mode ? remembered === mode : false), generation, sourceOverride: options.sourceOverride, forceToken: options.forceToken || false };
+    this.intent = intent;
+    const pending = { ...intent, controller: new AbortController(), requestId: null, timer: null, deadline: null };
+    this.pending = pending;
+    const original = this.client.size(channel);
+    const known = this.client.levels(channel);
+    this.emit({ status: 'loading', channelId: channel.id, mode, error: '', notice: mode ? 'Profil kompatibilitas diterapkan.' : '', paused: true, width: 0, height: 0, sourceHeight: original.height || 0, available: qualityPlan(known).available, selectedQuality: preferences.quality, adaptive: preferences.adaptive, silentAutoplay: false, metrics: { ...context.metrics }, conversion: null });
+    pending.deadline = setTimeout(() => {
+      if (this.pending === pending && generation === this.generation) { this.cancelPending(); this.fail(null, 'Sumber terlalu lama menyiapkan siaran. Coba lagi atau pilih channel lain.'); }
+    }, 35000);
+    pending.timer = setTimeout(() => this.connect(pending), first || ['codec', 'recovery'].includes(intent.reason) ? 0 : this.debounceMs);
+  }
+
+  cancelPending() {
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = null;
+    clearTimeout(pending.timer);
+    clearTimeout(pending.deadline);
+    pending.controller.abort();
+    if (pending.requestId) this.client.release(pending.requestId, false);
+  }
+
+  async connect(pending) {
+    const live = () => !this.disposed && this.pending === pending && pending.generation === this.generation && !pending.controller.signal.aborted;
+    const { channel, controller, context } = pending;
+    try {
+      let source = await this.client.source(channel, controller.signal, pending.forceToken);
+      if (!live()) return;
+      this.emit({ capabilities: source.capabilities || null });
+      let conversion = null;
+      const originalSource = source;
+      if (pending.mode) {
+        const serverLimit = source.capabilities?.maxTranscodeHeight || 1080;
+        const requestedOutput = effectivePlaybackQuality(pending.preferences, context);
+        const sourceQuality = pending.mode === 'full' ? String(conversionHeight(requestedOutput, serverLimit)) : requestedOutput;
+        source = pending.sourceOverride || await this.client.conversionSource(channel, source, sourceQuality, controller.signal);
+        if (!live()) return;
+        pending.requestId = requestId();
+        conversion = await this.client.acquire({ requestId: pending.requestId, generation: pending.generation, streamUrl: source.streamUrl, kind: source.kind, mode: pending.mode, quality: requestedOutput, isLive: this.state.isLive }, controller.signal);
+        if (!live()) { this.client.release(pending.requestId, false); return; }
+        context.metrics.reused = conversion.reused;
+        source = { ...source, kind: 'hls', streamUrl: conversion.streamUrl };
+      }
+      if (!live()) return;
+      clearTimeout(pending.deadline);
+      this.pending = null;
+      this.destroyPipeline(this.current);
+      const pipeline = { ...pending, source, originalSource, conversion, events: [], timers: new Set(), retired: false, hasPlayed: false, hasMetadata: false, lastProgress: this.now(), lastTime: -1, lastFrames: 0, lastFrameAt: this.now(), stallAt: null, mediaRecovered: false, lastHeartbeat: 0 };
+      this.current = pipeline;
+      if (!this.didInitializeAudio) { this.video.muted = pending.preferences.muted; this.didInitializeAudio = true; }
+      this.bindMedia(pipeline);
+      pipeline.startupTimer = setTimeout(() => { if (this.active(pipeline) && !pipeline.hasPlayed && !(this.state.status === 'ready' && this.video.paused)) this.fail(pipeline, 'Video belum menghasilkan gambar. Coba channel lain atau mode kompatibel.'); }, 30000);
+      this.emit({ mode: pipeline.mode, conversion: conversion ? { maxHeight: conversion.maxHeight, serverLimit: conversion.serverLimit, reused: conversion.reused, adaptiveLimited: Boolean(context.performanceCap && conversion.maxHeight < conversionHeight(pending.preferences.quality, conversion.serverLimit)) } : null, metrics: { ...context.metrics }, available: qualityPlan(this.client.levels(channel)).available });
+      if (source.kind === 'mpegts') {
+        const { default: mpegts } = await this.importMpegts();
+        if (!this.active(pipeline)) return;
+        if (!mpegts.isSupported()) { this.mediaFailure(pipeline, 'Format video MPEG-TS tidak didukung.'); return; }
+        const player = mpegts.createPlayer({ type: /\.flv(?:\?|$)/i.test(channel.url) ? 'flv' : 'mpegts', isLive: true, url: source.streamUrl }, { enableWorker: true, liveBufferLatencyChasing: true, lazyLoad: false });
+        pipeline.transport = player;
+        player.on(mpegts.Events.ERROR, type => {
+          if (!this.active(pipeline)) return;
+          if (type === mpegts.ErrorTypes.MEDIA_ERROR) this.mediaFailure(pipeline, 'Codec video tidak didukung.');
+          else this.fail(pipeline, 'Sumber MPEG-TS tidak dapat dihubungi.');
+        });
+        player.attachMediaElement(this.video);
+        player.load();
+        this.beginPlayback(pipeline);
+      } else if (source.kind === 'hls' && this.Hls.isSupported()) {
+        const hls = new this.Hls({ ...bufferConfig(pending.preferences.bufferProfile), startLevel: -1, abrEwmaDefaultEstimate: this.client.bandwidth(), manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 8000, maxLoadTimeMs: 12000, timeoutRetry: { maxNumRetry: 1, retryDelayMs: 500, maxRetryDelayMs: 1000 }, errorRetry: { maxNumRetry: 0, retryDelayMs: 500, maxRetryDelayMs: 1000 } } } });
+        pipeline.hls = hls;
+        hls.on(this.Hls.Events.MANIFEST_PARSED, () => {
+          if (!this.active(pipeline)) return;
+          if (!pipeline.mode) this.client.rememberLevels(channel, hls.levels);
+          const plan = applyHlsQuality(hls, { ...pipeline.preferences, quality: pipeline.mode ? 'auto' : effectivePlaybackQuality(pipeline.preferences, context) }, true, this.client.bandwidth());
+          if (!pipeline.mode && plan.downscale && pipeline.preferences.compatibility) {
+            this.switch(channel, pipeline.preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false, context });
+            return;
+          }
+          this.emit({ available: qualityPlan(this.client.levels(channel)).available, notice: context.performanceCap ? `Mode adaptif sementara hingga ${context.performanceCap}p untuk menjaga kelancaran. Preferensi Anda tetap disimpan.` : plan.lowerFallback ? `Sumber tersedia hingga ${plan.maxHeight}p; resolusi tidak dinaikkan secara buatan.` : '' });
+          this.beginPlayback(pipeline);
+        });
+        hls.on(this.Hls.Events.LEVEL_LOADED, (_event, data) => { if (this.active(pipeline)) this.emit({ isLive: data.details.live }); });
+        hls.on(this.Hls.Events.LEVEL_SWITCHED, () => { if (this.active(pipeline)) this.updateResolution(pipeline); });
+        hls.on(this.Hls.Events.FRAG_BUFFERED, (_event, data) => {
+          if (!this.active(pipeline)) return;
+          this.client.rememberBandwidth(hls.bandwidthEstimate);
+          const measured = (data?.frag?.stats?.loaded || 0) * 8 / (data?.frag?.duration || 1);
+          if (Number.isFinite(measured) && measured > 0) {
+            pipeline.observedBitrate = Math.max(measured, (pipeline.observedBitrate || 0) * 0.85);
+            Object.assign(hls.config, bufferConfig(pipeline.preferences.bufferProfile, pipeline.observedBitrate));
+          }
+        });
+        hls.on(this.Hls.Events.ERROR, (_event, data) => {
+          if (!this.active(pipeline) || !data.fatal) return;
+          if (data.type === this.Hls.ErrorTypes.MEDIA_ERROR) this.mediaFailure(pipeline, [this.video.error?.message, data.error?.message, data.mimeType].filter(Boolean).join(' '));
+          else this.networkFailure(pipeline, data);
+        });
+        hls.attachMedia(this.video);
+        hls.loadSource(source.streamUrl);
+      } else if (source.kind === 'native' || this.video.canPlayType('application/vnd.apple.mpegurl')) {
+        pipeline.native = true;
+        this.video.src = source.streamUrl;
+        this.video.load();
+      } else this.fail(pipeline, 'Browser ini belum mendukung pemutar HLS. Gunakan browser terbaru.');
+    } catch (error) {
+      if (this.active(this.current) && this.current.generation === pending.generation) {
+        if (error.name !== 'AbortError') this.fail(this.current, error.message);
+      } else if (live()) {
+        this.cancelPending();
+        if (error.name !== 'AbortError') this.fail(null, error.message);
+      }
+    }
+  }
+
+  bindMedia(pipeline) {
+    const listen = (event, callback) => {
+      const guarded = (...args) => { if (this.active(pipeline)) callback(...args); };
+      this.video.addEventListener(event, guarded);
+      pipeline.events.push([event, guarded]);
+    };
+    listen('loadedmetadata', () => {
+      if (this.video.readyState < 1) return;
+      this.updateResolution(pipeline);
+      if (pipeline.mode === 'audio') {
+        this.client.rememberSize(pipeline.channel, this.video.videoWidth, this.video.videoHeight);
+        this.emit({ sourceHeight: this.video.videoHeight });
+        const target = qualityHeight(pipeline.preferences.quality);
+        if (target && this.video.videoHeight > target && pipeline.preferences.compatibility) {
+          this.switch(pipeline.channel, pipeline.preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false, context: pipeline.context });
+          return;
+        }
+      }
+      if (!pipeline.mode) {
+        this.client.rememberSize(pipeline.channel, this.video.videoWidth, this.video.videoHeight);
+        this.emit({ sourceHeight: this.video.videoHeight });
+        const target = qualityHeight(pipeline.preferences.quality);
+        const plan = qualityPlan(pipeline.hls?.levels || [], pipeline.preferences.quality, pipeline.preferences.adaptive);
+        if (target && this.video.videoHeight > target && !plan.available.some(height => height <= target) && pipeline.preferences.compatibility) {
+          this.switch(pipeline.channel, pipeline.preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false, context: pipeline.context });
+          return;
+        }
+      }
+      pipeline.hasMetadata = true;
+      if (pipeline.native) this.beginPlayback(pipeline);
+    });
+    listen('resize', () => this.updateResolution(pipeline));
+    listen('playing', () => {
+      clearTimeout(pipeline.startupTimer);
+      pipeline.lastProgress = this.now();
+      if (pipeline.stallAt !== null) { pipeline.context.metrics.rebufferMs += this.now() - pipeline.stallAt; pipeline.stallAt = null; }
+      if (!pipeline.hasPlayed) {
+        pipeline.hasPlayed = true;
+        pipeline.playingSince = this.now();
+        if (pipeline.context.metrics.startupMs === null) pipeline.context.metrics.startupMs = Math.round(this.now() - pipeline.context.started);
+        if (!pipeline.context.recorded) { this.onWatched(pipeline.channel.id); pipeline.context.recorded = true; }
+        if (pipeline.preferences.rememberCodec && (!pipeline.mode || pipeline.codecReason)) this.client.rememberCodec(pipeline.channel, pipeline.mode || 'native');
+      }
+      this.updateResolution(pipeline);
+      this.emit({ status: 'playing', error: '', paused: false, metrics: { ...pipeline.context.metrics } });
+    });
+    listen('pause', () => { this.emit({ paused: true }); if (pipeline.stallAt !== null) { pipeline.context.metrics.rebufferMs += this.now() - pipeline.stallAt; pipeline.stallAt = null; } });
+    listen('play', () => { pipeline.lastProgress = this.now(); this.emit({ paused: false }); });
+    listen('waiting', () => {
+      if (this.video.paused || this.state.status === 'error') return;
+      if (pipeline.hasPlayed && pipeline.stallAt === null) { pipeline.stallAt = this.now(); pipeline.context.metrics.rebufferCount++; }
+      this.emit({ status: 'buffering' });
+    });
+    listen('canplay', () => { if (!pipeline.hasPlayed && this.video.paused && !pipeline.preferences.autoplay) this.emit({ status: 'ready' }); });
+    listen('ended', () => { this.emit({ paused: true, status: 'ready', notice: 'Siaran atau video telah berakhir.' }); });
+    listen('error', () => { if (this.video.error && this.video.getAttribute('src')) this.mediaFailure(pipeline, this.video.error.message || 'Format media tidak didukung.'); });
+  }
+
+  async beginPlayback(pipeline) {
+    if (!this.active(pipeline)) return;
+    this.emit({ status: 'ready' });
+    if (!pipeline.preferences.autoplay) { clearTimeout(pipeline.startupTimer); return; }
+    try { await this.video.play(); }
+    catch (error) {
+      if (!this.active(pipeline)) return;
+      if (error?.name !== 'NotAllowedError') return;
+      this.video.muted = true;
+      try { await this.video.play(); if (this.active(pipeline)) this.emit({ silentAutoplay: true }); }
+      catch { if (this.active(pipeline)) { clearTimeout(pipeline.startupTimer); this.emit({ status: 'ready', paused: true, notice: 'Ketuk tombol putar untuk memulai.' }); } }
+    }
+  }
+
+  updateResolution(pipeline) {
+    if (!this.active(pipeline)) return;
+    const { videoWidth: width, videoHeight: height } = this.video;
+    if (width && height) {
+      this.emit({ width, height });
+      if (pipeline.hasPlayed && pipeline.preferences.rememberCodec && pipeline.context.performanceCap && height <= pipeline.context.performanceCap) this.client.rememberPerformanceHint?.(pipeline.channel, pipeline.preferences.quality, pipeline.context.performanceCap);
+    }
+  }
+
+  mediaFailure(pipeline, message) {
+    if (!this.active(pipeline)) return;
+    const { preferences, context } = pipeline;
+    if (preferences.compatibility && pipeline.mode !== 'full') {
+      const mode = pipeline.mode === 'audio' || /video|h264|avc|hevc|decoder config/i.test(message) ? 'full' : 'audio';
+      this.switch(pipeline.channel, preferences, { reason: 'codec', force: true, mode, codecReason: true, context });
+      return;
+    }
+    if (pipeline.hls && !pipeline.mediaRecovered) {
+      pipeline.mediaRecovered = true;
+      context.metrics.recoveries++;
+      this.emit({ status: 'recovering', notice: 'Memulihkan decoder video…' });
+      pipeline.hls.recoverMediaError();
+      return;
+    }
+    if (context.metrics.cachedCodec && !context.nativeRetried) {
+      context.nativeRetried = true;
+      this.client.forgetCodec(pipeline.channel);
+      this.switch(pipeline.channel, preferences, { reason: 'codec', force: true, mode: null, context });
+      return;
+    }
+    this.fail(pipeline, preferences.compatibility ? 'Codec siaran tidak dapat diputar. Coba channel lain.' : 'Codec siaran tidak didukung browser. Aktifkan mode kompatibel di Pengaturan.');
+  }
+
+  recoveryAllowed(context) {
+    const now = this.now();
+    context.recoveryTimes = context.recoveryTimes.filter(value => now - value < 60000);
+    if (context.recoveryTimes.length >= 3) return false;
+    context.recoveryTimes.push(now);
+    context.metrics.recoveries++;
+    return true;
+  }
+
+  networkFailure(pipeline, data = {}) {
+    if (!this.active(pipeline)) return;
+    const status = data.response?.code || data.networkDetails?.status || 0;
+    let message = 'Sumber siaran belum dapat dihubungi. Coba lagi nanti.';
+    try { const body = JSON.parse(data.networkDetails?.responseText || data.response?.data || '{}'); if (body.error) message = body.error; } catch {}
+    if ([401, 403, 404, 410].includes(status) && !pipeline.conversion) { this.fail(pipeline, message); return; }
+    if (globalThis.navigator?.onLine === false) { this.emit({ status: 'recovering', online: false, notice: 'Menunggu koneksi internet…' }); return; }
+    if (!this.recoveryAllowed(pipeline.context)) { this.fail(pipeline, 'Sumber tetap terputus setelah 3 upaya pemulihan. Coba lagi atau pilih channel lain.'); return; }
+    const delay = Math.min(3000, 750 * 2 ** (pipeline.context.recoveryTimes.length - 1));
+    this.emit({ status: 'recovering', notice: `Menyambungkan kembali · upaya ${pipeline.context.recoveryTimes.length}/3`, metrics: { ...pipeline.context.metrics } });
+    const timer = setTimeout(() => {
+      pipeline.timers.delete(timer);
+      if (!this.active(pipeline)) return;
+      if (pipeline.conversion && status === 404) this.switch(pipeline.channel, pipeline.preferences, { reason: 'recovery', force: true, mode: pipeline.mode, context: pipeline.context });
+      else if (/sesi pemutar/i.test(message)) { this.client.forgetSource(pipeline.channel); this.switch(pipeline.channel, pipeline.preferences, { reason: 'recovery', force: true, mode: pipeline.mode, forceToken: true, context: pipeline.context }); }
+      else pipeline.hls?.startLoad(-1);
+    }, delay);
+    pipeline.timers.add(timer);
+  }
+
+  setPreferences(settings) {
+    if (!this.intent || this.disposed) return;
+    const preferences = normalizeSettings(settings);
+    if (this.samePreferences(this.intent.preferences, preferences)) return;
+    const previous = this.intent.preferences;
+    if (previous.quality !== preferences.quality || previous.adaptive !== preferences.adaptive) {
+      this.intent.context.performanceCap = null;
+      this.client.forgetPerformanceHint?.(this.intent.channel);
+    }
+    this.intent.preferences = preferences;
+    this.emit({ selectedQuality: preferences.quality, adaptive: preferences.adaptive });
+    if (this.pending) {
+      if (!this.pending.requestId) { this.pending.preferences = preferences; return; }
+      if (previous.quality !== preferences.quality) this.switch(this.intent.channel, preferences, { reason: 'quality', force: true, mode: this.pending.mode, codecReason: this.pending.codecReason });
+      return;
+    }
+    const pipeline = this.current;
+    if (!this.active(pipeline)) return;
+    pipeline.preferences = preferences;
+    const target = qualityHeight(preferences.quality);
+    if (pipeline.mode) {
+      const canGoDirect = !pipeline.codecReason && (!target || (this.state.sourceHeight && target >= this.state.sourceHeight));
+      const nextHeight = conversionHeight(effectivePlaybackQuality(preferences, pipeline.context), pipeline.conversion?.serverLimit || 1080);
+      if (canGoDirect || (pipeline.mode === 'full' && nextHeight !== pipeline.conversion?.maxHeight) || (pipeline.mode === 'audio' && target && this.state.height > target)) {
+        const remembered = preferences.rememberCodec ? this.client.codec(pipeline.channel) : null;
+        const originalMode = remembered && remembered !== 'native' && preferences.compatibility ? remembered : null;
+        this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: canGoDirect ? originalMode : 'full', codecReason: canGoDirect ? Boolean(originalMode) : pipeline.mode === 'audio' ? false : pipeline.codecReason });
+        return;
+      }
+    } else if (pipeline.hls) {
+      const plan = applyHlsQuality(pipeline.hls, { ...preferences, quality: effectivePlaybackQuality(preferences, pipeline.context) });
+      if (plan.downscale && preferences.compatibility) { this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false }); return; }
+      this.emit({ notice: plan.lowerFallback ? `Sumber tersedia hingga ${plan.maxHeight}p. Tidak ada peningkatan resolusi buatan.` : 'Kualitas diterapkan pada segmen berikutnya, tanpa mengosongkan buffer.' });
+    } else if (target && this.state.height > target && preferences.compatibility) this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false });
+  }
+
+  adaptPerformance(pipeline, now, stats, metrics) {
+    const video = this.video;
+    const context = pipeline.context;
+    const rect = video.getBoundingClientRect?.();
+    const viewport = globalThis.innerHeight || rect?.bottom || 1;
+    const visible = !rect || (rect.height > 0 && Math.max(0, Math.min(rect.bottom, viewport) - Math.max(0, rect.top)) >= rect.height * 0.5);
+    if (!pipeline.preferences.adaptive || !pipeline.hasPlayed || video.paused || video.ended || globalThis.document?.hidden || !visible || globalThis.navigator?.onLine === false) { pipeline.performanceProbe = null; return false; }
+    const probe = pipeline.performanceProbe;
+    const current = { at: now, mediaTime: video.currentTime, frames: stats?.totalVideoFrames || 0, dropped: stats?.droppedVideoFrames || 0 };
+    if (!probe) { pipeline.performanceProbe = current; return false; }
+    if (now - probe.at < 6000) return false;
+    pipeline.performanceProbe = current;
+    if (now - (pipeline.playingSince || now) < 6000 || now - (context.lastAdaptiveAt ?? -Infinity) < 10000 || context.metrics.adaptiveChanges >= 3) return false;
+    const frames = current.frames - probe.frames;
+    const dropped = current.dropped - probe.dropped;
+    const expectedTime = (now - probe.at) / 1000 * (video.playbackRate || 1);
+    const clockLagging = video.currentTime - probe.mediaTime < expectedTime * 0.9;
+    const displayFps = (frames - dropped) / ((now - probe.at) / 1000);
+    // Do not repeatedly lower a healthy real-time stream solely because a compositor
+    // intentionally presents fewer frames (background/power-saving/headless rendering).
+    const decoderLimited = frames >= 60 && dropped / frames > 0.25 && displayFps < 20 && (pipeline.mode !== 'full' || clockLagging);
+    const networkLimited = pipeline.observedBitrate > 0 && metrics.bandwidth > 0 && metrics.bandwidth < pipeline.observedBitrate * 0.8 && metrics.bufferSeconds < 1.5;
+    if (!decoderLimited && !networkLimited) return false;
+    const height = Math.min(this.state.height || Infinity, context.performanceCap || Infinity);
+    let next;
+    if (pipeline.mode === 'full') next = height > 1080 ? 1080 : height > 720 ? 720 : height > 480 ? 480 : null;
+    else if (!pipeline.mode && decoderLimited && pipeline.hls) next = (pipeline.hls.levels || []).map(level => level.height).filter(value => value > 0 && value < height).sort((a, b) => a - b).at(-1);
+    if (!next) return false;
+    context.performanceCap = next;
+    context.lastAdaptiveAt = now;
+    context.metrics.adaptiveChanges++;
+    if (pipeline.mode === 'full') {
+      this.switch(pipeline.channel, pipeline.preferences, { reason: 'performance', force: true, mode: 'full', codecReason: pipeline.codecReason, context });
+      return true;
+    }
+    applyHlsQuality(pipeline.hls, { ...pipeline.preferences, quality: String(next) });
+    this.emit({ notice: `Mode adaptif menyesuaikan hingga ${next}p agar pemutaran lebih ringan. Preferensi Anda tidak diubah.`, metrics: { ...metrics, adaptiveChanges: context.metrics.adaptiveChanges } });
+    return false;
+  }
+
+  tick() {
+    const pipeline = this.current;
+    if (!this.active(pipeline)) return;
+    const now = this.now();
+    const video = this.video;
+    if (Math.abs(video.currentTime - pipeline.lastTime) > 0.05) {
+      pipeline.lastTime = video.currentTime;
+      pipeline.lastProgress = now;
+      if (pipeline.hasPlayed && !video.paused && video.readyState >= 3 && ['recovering', 'buffering'].includes(this.state.status)) {
+        if (pipeline.stallAt !== null) { pipeline.context.metrics.rebufferMs += now - pipeline.stallAt; pipeline.stallAt = null; }
+        this.emit({ status: 'playing', paused: false });
+      }
+    }
+    const stats = video.getVideoPlaybackQuality?.();
+    const elapsed = (now - pipeline.lastFrameAt) / 1000;
+    const totalFrames = stats?.totalVideoFrames || 0;
+    const metrics = { ...pipeline.context.metrics, bufferSeconds: bufferedAhead(video), bandwidth: Number.isFinite(pipeline.hls?.bandwidthEstimate) ? pipeline.hls.bandwidthEstimate : null, totalFrames, droppedFrames: stats?.droppedVideoFrames || 0, fps: elapsed > 0 ? Math.max(0, (totalFrames - pipeline.lastFrames - ((stats?.droppedVideoFrames || 0) - (pipeline.lastDroppedFrames || 0))) / elapsed) : 0, rebufferMs: pipeline.context.metrics.rebufferMs + (pipeline.stallAt !== null ? now - pipeline.stallAt : 0) };
+    pipeline.lastFrames = totalFrames;
+    pipeline.lastDroppedFrames = stats?.droppedVideoFrames || 0;
+    pipeline.lastFrameAt = now;
+    this.emit({ metrics });
+    if (this.adaptPerformance(pipeline, now, stats, metrics)) return;
+    if (pipeline.requestId && now - pipeline.lastHeartbeat > 15000) {
+      pipeline.lastHeartbeat = now;
+      this.client.ping(pipeline.requestId, pipeline.controller.signal).then(value => {
+        if (this.active(pipeline)) this.emit({ conversion: { ...this.state.conversion, speed: value.speed, sessions: value.sessions } });
+      }).catch(error => { if (this.active(pipeline) && error.status === 404) this.networkFailure(pipeline, { response: { code: 404 } }); });
+    }
+    if (!pipeline.hasPlayed || video.paused || video.ended || globalThis.document?.hidden || globalThis.navigator?.onLine === false) return;
+    if (now - pipeline.lastProgress > 8000 && now - (pipeline.lastRecovery || 0) > 8000) {
+      pipeline.lastRecovery = now;
+      if (!this.recoveryAllowed(pipeline.context)) { this.fail(pipeline, 'Siaran terus tersendat. Coba kualitas lebih rendah atau sumber lain.'); return; }
+      const live = pipeline.hls?.liveSyncPosition;
+      if (Number.isFinite(live) && live > video.currentTime + 0.5) {
+        video.currentTime = live;
+        video.play().catch(() => {});
+      } else {
+        let jumped = false;
+        for (let i = 0; i < video.buffered.length; i++) if (video.buffered.start(i) > video.currentTime && video.buffered.start(i) - video.currentTime < 3) { video.currentTime = video.buffered.start(i) + 0.05; jumped = true; break; }
+        if (!jumped) pipeline.hls?.startLoad(-1);
+      }
+      pipeline.lastProgress = now;
+      this.emit({ status: 'recovering', notice: 'Menyesuaikan buffer dan posisi siaran langsung…' });
+    }
+  }
+
+  retire(pipeline, warm = true) {
+    if (!pipeline || pipeline.retired) return;
+    pipeline.retired = true;
+    if (pipeline.stallAt !== null) { pipeline.context.metrics.rebufferMs += this.now() - pipeline.stallAt; pipeline.stallAt = null; }
+    clearTimeout(pipeline.startupTimer);
+    for (const timer of pipeline.timers) clearTimeout(timer);
+    pipeline.controller.abort();
+    this.client.rememberBandwidth(pipeline.hls?.bandwidthEstimate);
+    pipeline.hls?.stopLoad();
+    pipeline.transport?.pause();
+    pipeline.transport?.unload();
+    for (const [name, listener] of pipeline.events) this.video.removeEventListener(name, listener);
+    pipeline.events = [];
+    this.video.pause();
+    pipeline.releaseWarm = warm;
+    // Keep the previous lease until handover. Releasing it earlier can evict the very
+    // warm channel the user is returning to during the debounce/network gap.
+    if (pipeline.requestId && !warm) this.client.release(pipeline.requestId, false);
+  }
+  destroyPipeline(pipeline) {
+    if (!pipeline) return;
+    this.retire(pipeline, false);
+    if (pipeline.requestId) this.client.release(pipeline.requestId, pipeline.releaseWarm);
+    pipeline.hls?.destroy();
+    pipeline.transport?.destroy();
+    pipeline.hls = null;
+    pipeline.transport = null;
+    this.video.removeAttribute('src');
+    this.video.load();
+    if (this.current === pipeline) this.current = null;
+  }
+  fail(pipeline, message) {
+    if (this.disposed || (pipeline && !this.active(pipeline))) return;
+    if (pipeline) this.destroyPipeline(pipeline);
+    else if (this.current?.retired) this.destroyPipeline(this.current);
+    this.emit({ status: 'error', error: message, paused: true, notice: '' });
+  }
+  retry() {
+    if (!this.intent) return;
+    this.client.forgetSource(this.intent.channel);
+    this.switch(this.intent.channel, this.intent.preferences, { force: true, forceToken: true, reason: 'retry', mode: this.state.mode });
+  }
+  goLive() {
+    const ranges = this.video.seekable;
+    const nativePosition = ranges?.length ? Math.max(0, ranges.end(ranges.length - 1) - 1) : NaN;
+    const position = this.current?.hls?.liveSyncPosition ?? nativePosition;
+    if (Number.isFinite(position)) { this.video.currentTime = position; this.video.play().catch(() => {}); return true; }
+    this.emit({ notice: 'Posisi siaran langsung belum tersedia.' });
+    return false;
+  }
+  clearSoundNotice() { this.emit({ silentAutoplay: false }); }
+  diagnostics() {
+    return { version: '2.0.0', recordedAt: new Date().toISOString(), status: this.state.status, quality: this.state.selectedQuality, adaptive: this.state.adaptive, resolution: this.state.width && this.state.height ? `${this.state.width}x${this.state.height}` : null, sourceHeight: this.state.sourceHeight || null, available: this.state.available, mode: this.state.mode || 'native', bufferProfile: this.intent?.preferences.bufferProfile, temporaryQualityCap: this.intent?.context.performanceCap || null, metrics: this.state.metrics, conversion: this.state.conversion, capabilities: this.state.capabilities };
+  }
+  dispose() {
+    if (this.disposed) return;
+    this.cancelPending();
+    this.destroyPipeline(this.current);
+    this.disposed = true;
+    clearInterval(this.monitor);
+    globalThis.removeEventListener?.('online', this.onlineHandler);
+    globalThis.removeEventListener?.('offline', this.offlineHandler);
+    globalThis.removeEventListener?.('pagehide', this.pageHideHandler);
+    this.client.close();
+  }
+}

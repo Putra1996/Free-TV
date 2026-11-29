@@ -1,0 +1,153 @@
+# Tivora 2.0
+
+**TV, dengan cara Anda.** Pemutar playlist TV berbasis web, dengan kualitas global/per-channel, pemutar adaptif, dan sesi konversi yang dibatasi sumber daya. Antarmuka responsif berbahasa Indonesia; bukan APK atau produk resmi OTT Navigator.
+
+## Pengaturan kualitas
+
+Buka **Pengaturan → Kualitas streaming** atau tombol **Kualitas streaming** di kontrol video.
+
+- Pilihan: **Otomatis, SD 480p, HD 720p, Full HD 1080p, QHD 1440p, 4K 2160p, tertinggi dari sumber**.
+- **Kualitas default** berlaku pada channel tanpa pengecualian.
+- **Kualitas per channel** mengesampingkan default. Pilih **Ikuti global** untuk menghapus pengecualian.
+- **Terapkan ke semua** mengganti kualitas global dan mereset pengecualian. Dari halaman Pengaturan, penghapusan pengecualian dikonfirmasi dahulu.
+- Pengaturan disimpan di browser. Skema playlist, favorit, riwayat, dan pengaturan v1 tetap dibaca pada origin yang sama.
+- **Adaptif aktif:** pilihan adalah batas/preferensi. ABR memilih varian yang sesuai jaringan. Tekanan frame atau bandwidth juga dapat memberi batas sementara yang lebih rendah. Pilihan tersimpan tidak diubah.
+- **Adaptif nonaktif:** memilih varian yang paling sesuai dengan target, tanpa penurunan otomatis oleh pengendali performa. Sumber, codec, dan batas konversi server tetap berlaku.
+
+### HD/4K bukan label buatan
+
+Resolusi aktual pada video berasal dari `videoWidth`/`videoHeight`, bukan nama channel. Memilih 4K pada sumber 720p tidak menciptakan video 4K. Jika varian target tidak tersedia, aplikasi memilih yang tersedia dan menjelaskan batasnya. Jika sumber hanya menyediakan resolusi di atas target, konversi dapat menurunkannya.
+
+4K native atau video asli yang hanya perlu konversi audio tidak dibatasi oleh batas encoder video. **Konversi video penuh** mempunyai batas tersendiri: default maksimum 1080p, juga disesuaikan dengan anggaran komputasi server. Auto pada jalur konversi mengawali sampai 720p.
+
+## Optimasi pemutaran
+
+- Pemilihan channel cepat didebounce **180 ms**: hanya pilihan terakhir yang benar-benar dibuka.
+- Generation guard dan AbortController mencegah respons, timer, atau error channel lama mengganggu channel baru.
+- Kualitas HLS langsung diganti menggunakan `nextLoadLevel`: tidak mengosongkan buffer atau membuat pemutar baru.
+- Volume dan mute dipertahankan saat berpindah channel.
+- Profil codec yang pernah berhasil diingat **24 jam**; format gagal tidak dicoba ulang setiap kali kembali.
+- Satu channel sebelumnya dapat tetap siap hingga **18 detik**, selama budget proses/komputasi mengizinkan. Tidak ada prefetch seluruh playlist.
+- Pergantian A→B→A memakai handover lease: sesi tujuan diambil sebelum sesi sebelumnya dilepas.
+- Profil buffer **Cepat / Seimbang / Lebih stabil**. Target durasi 12/24/36 detik dibatasi estimasi bitrate, dengan back-buffer 5 detik dan target payload sekitar 32 MiB. Ini bukan batas RAM absolut browser/decoder.
+- Retry dengan backoff dan watchdog stall dibatasi **3 upaya dalam 60 detik**. 401/403/404 sumber tidak diperlakukan sebagai kesempatan melewati pembatasan akses.
+- Penyesuaian performa memakai jendela pengamatan 6 detik, hanya saat video terlihat dan berjalan. Penurunan dibatasi, diberi cooldown, dan tidak mengubah preferensi yang disimpan. Pada konversi, frame drop juga dikaitkan dengan keterlambatan waktu media agar compositor yang membatasi FPS tidak memicu penurunan tanpa alasan.
+- Profil performa sementara berlaku 2 menit di memori browser. Jika ingin mencoba kualitas pilihan lagi, gunakan **Coba kualitas pilihan lagi** atau ubah kualitas/adaptif. Kenaikan ulang kualitas konversi tidak dipaksakan berkala agar tidak menimbulkan restart encoder terus-menerus.
+- Daftar channel di pemutar dimemoisasi dan dipaginasi. Playlist lokal dibaca/parsing sekali saat inisialisasi, bukan pada setiap render.
+
+**Statistik streaming** menampilkan resolusi aktual, buffer, estimasi bandwidth, startup, buffering, frame terlewat, estimasi FPS yang ditampilkan, pemulihan, dan penggunaan sesi siap pakai. Ekspor JSON tidak memuat URL playlist, token media, atau owner/session ID. Estimasi bandwidth bukan speed test koneksi internet.
+
+## Fitur pustaka
+
+Impor URL HTTP/HTTPS atau file `.m3u` / `.m3u8` (maks. 8 MB), URL PHP yang menghasilkan M3U, beberapa playlist, aktif/nonaktif sumber, sinkronisasi, kategori, pencarian, favorit, riwayat, grid/daftar, fullscreen dan picture-in-picture sesuai dukungan browser.
+
+Pemutaran HLS memakai hls.js; TS/FLV memakai mpegts.js; MP4/WebM memakai kemampuan browser. FFmpeg menyediakan audio AAC dan, bila diperlukan, video H.264 progresif. Rasio piksel dinormalkan tanpa mengiklankan resolusi sumber yang lebih rendah sebagai HD/4K.
+
+## Menjalankan
+
+Kebutuhan: **Node.js 22.12+**, npm, dan FFmpeg terbaru dengan `libx264`/AAC untuk konversi.
+
+```bash
+npm ci
+npm run dev
+```
+
+Buka **http://localhost:3000**. Jangan membuka `index.html` langsung: backend diperlukan untuk playlist, proxy HTTP, dan konversi.
+
+Debian/Ubuntu:
+
+```bash
+sudo apt-get update
+sudo apt-get install ffmpeg
+```
+
+Jika FFmpeg tidak tersedia, sumber native tetap dapat diputar; sumber yang membutuhkan konversi akan menjelaskan kebutuhan FFmpeg.
+
+### Produksi
+
+```bash
+npm ci
+npm run build
+NODE_ENV=production npm start
+```
+
+Dockerfile menyediakan Node dan FFmpeg:
+
+```bash
+docker build -t tivora .
+docker run --rm -p 3000:3000 \
+  -e STREAM_SIGNING_KEY="ganti-dengan-kunci-acak-panjang" \
+  tivora
+```
+
+| Variabel | Default | Keterangan |
+| --- | --- | --- |
+| `PORT` | `3000` | HTTP aplikasi; dipakai juga untuk proxy loopback encoder |
+| `NODE_ENV` | development | `production` melayani hasil build |
+| `STREAM_SIGNING_KEY` | acak per proses | Kunci HMAC token media; gunakan nilai acak yang kuat |
+| `FFMPEG_PATH` | `ffmpeg` | Lokasi executable |
+| `FFMPEG_THREADS` | `2` | Batas thread decoder/encoder, dibatasi 1–4 |
+| `MAX_TRANSCODE_SESSIONS` | `3` | Batas fisik proses, termasuk starting/stopping |
+| `MAX_TRANSCODE_HEIGHT` | `1080` | Maks. encoder: 480/720/1080/1440/2160; masih tunduk pada budget komputasi |
+| `TRANSCODE_CPU_BUDGET` | jumlah CPU, maks. 8 | Budget admission berbobot; bukan pengukuran persen CPU atau quota OS |
+| `WARM_SESSION_MS` | `18000` | Retensi standby, 0–30000; 0 mematikan retensi |
+
+Bobot admission: konversi audio 0,25; video hingga 720p 1; 1080p 2; 1440p 3; 2160p 4. Standby dilepas sebelum menolak pekerjaan foreground. Sesi aktif milik pemutar lain tidak dimatikan. Pada server 2 CPU, Full HD tidak dipaksa bersaing dengan encoder standby.
+
+Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4, serta perangkat keras yang benar-benar sanggup. Menaikkan angka konfigurasi tidak menambah kemampuan CPU. Jalur native/passthrough lebih disarankan. GPU encoding belum disertakan.
+
+## Keamanan dan privasi
+
+- Hanya sumber HTTP/HTTPS publik; tidak menerima alamat LAN, loopback, link-local, embedded credentials, atau protokol file.
+- DNS publik dicache 30 detik dan dipin pada koneksi; redirect diperiksa kembali. Socket keep-alive dibatasi.
+- Proxy menggunakan token HMAC berumur 12 jam. Token bertanda tangan **bukan enkripsi** URL.
+- FFmpeg hanya menerima input melalui proxy internal bertanda tangan, bukan URL arbitrer dari browser.
+- Owner/lease acak dipisahkan; kontrol sesi memeriksa owner, request ID, dan generasi.
+- Slot baru tidak dilepas sebelum proses lama benar-benar berhenti. Proses/temp file dibersihkan saat ditutup; idle lease berakhir sekitar 65 detik, warm job sesuai TTL, batas umur sesi 6 jam.
+- Sumber, favorit, dan pengaturan browser disimpan lokal tanpa enkripsi. Jangan membagikan profil browser atau URL playlist berisi token pribadi.
+- **Owner token bukan autentikasi akun.** Sebelum membuka layanan ke internet, tambahkan autentikasi, TLS, kuota bandwidth/user, isolasi FFmpeg/cgroup, monitoring, dan pengujian kapasitas. Ini tetap pemutar pribadi, bukan layanan publik multi-tenant yang sudah diperkeras.
+
+## Batas yang tetap berlaku
+
+- Playlist pertama berisi 178 channel saat pengujian; tidak semua channel diuji ketersediaannya.
+- Tautan `https://aspaltvpasti.top/tivora/get.php` mengembalikan 404 pada pemeriksaan versi awal. Minta URL yang aktif dari penyedia.
+- 4K memerlukan sumber dan decoder yang mendukung. Uji 4K menggunakan fixture sintetis beresolusi asli 3840×2160, bukan bukti bahwa playlist contoh menyediakan channel 4K.
+- Lingkungan audit 2 CPU/sekitar 3,9 GB merangkap server, Chromium headless, dan otomasi. Frame drop tetap teramati pada konversi/render Full HD; mode adaptif mengutamakan kelancaran dan dapat menurunkan kualitas. Jangan menganggap semua kualitas bisa bebas buffering pada semua perangkat.
+- Cold start tetap bergantung keyframe, codec, server penyedia, dan koneksi. Retensi sesi membantu kunjungan ulang dalam jendelanya, bukan menjanjikan semua channel baru terbuka instan.
+- Belum ada pengujian perangkat Android TV/iOS fisik, Safari/Firefox, HDR tone mapping, konversi 4K realtime berkelanjutan, uji 24 jam, atau beban multi-user besar.
+- Tidak menyediakan konten, menjual siaran, melewati DRM, login, pembatasan wilayah, atau langganan. EPG/XMLTV, rekaman, casting, akun sinkron, dan APK native belum disertakan.
+
+## Pengujian
+
+```bash
+npm test
+npx playwright install --with-deps chromium
+npm run test:media
+npm run test:e2e
+npm run test:production
+```
+
+`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, ekspor diagnostik, navigasi, impor, dan mobile viewport. Tidak mengandalkan server TV eksternal. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
+
+Pengujian live terhadap contoh eksternal adalah **opsional**, bukan bagian CI default:
+
+```bash
+npm run audit:live
+```
+
+Perbandingan baseline memakai arsip v1 yang tidak diubah dan kriteria identik: media source baru, `readyState >= 3`, tidak pause, frame telah dirender, lalu waktu media maju 0,5 detik. Bukti tersimpan di `audit/baseline-fair.json` dan `audit/after-fair.json`. Satu sampel per transisi pada feed live; bukan SLA, rata-rata statistik, atau jaminan angka yang sama pada koneksi lain.
+
+## Struktur penting
+
+- `lib/streaming.mjs`: normalisasi preferensi, pemilihan varian, dan profil buffer.
+- `src/lib/playback-engine.js`: lifecycle, kualitas non-destruktif, adaptive/recovery, statistik.
+- `src/lib/playback-client.js`: cache token/codec/performa, API client, lease ownership.
+- `lib/session-pool.mjs`: reservasi slot, admission CPU, handover, TTL, cleanup.
+- `lib/transcoder.mjs`: FFmpeg, HLS atomik, progress, penghentian dan temp file.
+- `lib/media-tokens.mjs` / `lib/upstream.mjs`: tanda tangan, rewriting HLS, HTTP/DNS aman.
+- `server.js`: API yang sama untuk development dan production; graceful shutdown.
+- `tests/`: unit, browser, fixture, integration, dan benchmark eksplisit.
+
+## Atribusi
+
+Ilustrasi fjord dibuat untuk UI, bukan gambar program yang sedang tayang. Ikon Lucide (ISC); font DM Sans dan Manrope (SIL OFL, lisensi di `public/fonts/`). Nama/logo channel milik pemilik masing-masing. Tanpa logo playlist, aplikasi menggunakan representasi teks sederhana.

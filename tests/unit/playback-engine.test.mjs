@@ -1,0 +1,299 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { PlaybackEngine, applyHlsQuality, effectivePlaybackQuality } from '../../src/lib/playback-engine.js';
+import { normalizeSettings } from '../../lib/streaming.mjs';
+
+const delay = (ms = 15) => new Promise(resolve => setTimeout(resolve, ms));
+const channel = id => ({ id: `ch-${id}`, name: `Channel ${id}`, url: `https://media.example/${id}.m3u8`, headers: {} });
+class FakeVideo extends EventTarget {
+  constructor() { super(); this.paused = true; this.currentTime = 0; this.videoWidth = 1280; this.videoHeight = 720; this.readyState = 3; this.volume = 0.6; this.muted = false; this.ended = false; this.buffered = { length: 0 }; this.attributes = new Map(); }
+  setAttribute(key, value) { this.attributes.set(key, value); }
+  getAttribute(key) { return this.attributes.get(key); }
+  removeAttribute(key) { this.attributes.delete(key); }
+  load() {}
+  play() { this.paused = false; this.dispatchEvent(new Event('play')); return Promise.resolve(); }
+  pause() { this.paused = true; this.dispatchEvent(new Event('pause')); }
+  canPlayType() { return ''; }
+  getVideoPlaybackQuality() { return { totalVideoFrames: 20, droppedVideoFrames: 0 }; }
+}
+class FakeHls {
+  static Events = { MANIFEST_PARSED: 'manifest', LEVEL_LOADED: 'level', LEVEL_SWITCHED: 'switched', FRAG_BUFFERED: 'frag', ERROR: 'error' };
+  static ErrorTypes = { MEDIA_ERROR: 'media', NETWORK_ERROR: 'network' };
+  static instances = [];
+  static isSupported() { return true; }
+  constructor(config) { this.config = config; this.events = new Map(); this.levels = [{ height: 480, bitrate: 500000 }, { height: 720, bitrate: 1500000 }, { height: 1080, bitrate: 3000000 }, { height: 2160, bitrate: 10000000 }]; this.bandwidthEstimate = 2000000; this.restarts = 0; this.flushes = 0; FakeHls.instances.push(this); }
+  on(name, fn) { this.events.set(name, fn); }
+  emit(name, data = {}) { this.events.get(name)?.(name, data); }
+  attachMedia(video) { this.video = video; video.setAttribute('src', `blob:fake-${FakeHls.instances.length}`); }
+  loadSource(url) { this.url = url; queueMicrotask(() => this.emit('manifest')); }
+  stopLoad() { this.stopped = true; }
+  startLoad() { this.restarts++; }
+  destroy() { this.destroyed = true; }
+  recoverMediaError() { this.recovered = true; }
+  set currentLevel(_value) { this.flushes++; }
+}
+function makeClient() {
+  const client = {
+    calls: [], releases: [], profiles: new Map(), known: new Map(), acquisitions: [],
+    source: async function (ch) { this.calls.push(ch.id); return { streamUrl: `/api/stream?test=${ch.id}`, kind: 'hls', capabilities: { maxTranscodeHeight: 1080 } }; },
+    size: () => ({ width: 0, height: 0 }),
+    levels: ch => client.known.get(ch.id) || [],
+    rememberLevels: (ch, levels) => client.known.set(ch.id, levels),
+    rememberSize: () => {},
+    codec: ch => client.profiles.get(ch.id),
+    rememberCodec: (ch, mode) => client.profiles.set(ch.id, mode),
+    forgetCodec: ch => client.profiles.delete(ch.id),
+    forgetSource: () => {}, bandwidth: () => 2000000, rememberBandwidth: () => {},
+    conversionSource: async (_channel, source) => source,
+    acquire: async data => { client.acquisitions.push(data); return { requestId: data.requestId, streamUrl: '/api/compat/test/index.m3u8', maxHeight: 720, serverLimit: 1080, reused: false }; },
+    release: async (id, warm) => { client.releases.push({ id, warm }); },
+    ping: async () => ({}), close: async () => { client.closed = true; },
+  };
+  return client;
+}
+function harness(options = {}) {
+  FakeHls.instances = [];
+  const video = new FakeVideo();
+  const client = makeClient();
+  const watched = [];
+  const updates = [];
+  const engine = new PlaybackEngine(video, { Hls: FakeHls, client, debounceMs: 5, onState: state => updates.push(state), onWatched: id => watched.push(id), ...options });
+  return { engine, video, client, watched, updates };
+}
+
+test('rapid channel selections only open the final requested stream', async () => {
+  const { engine, client } = harness();
+  try {
+    for (let i = 0; i < 50; i++) engine.switch(channel(i), {});
+    await delay(40);
+    assert.deepEqual(client.calls, ['ch-49']);
+    assert.equal(engine.state.channelId, 'ch-49');
+    assert.equal(FakeHls.instances.length, 1);
+  } finally { engine.dispose(); }
+});
+
+test('late callbacks from the old channel cannot mutate the new player', async () => {
+  const { engine, video, watched } = harness();
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    const old = FakeHls.instances[0];
+    engine.switch(channel('two'), {}); await delay();
+    old.emit('error', { fatal: true, type: 'network', response: { code: 404 } });
+    old.emit('manifest');
+    assert.equal(engine.state.channelId, 'ch-two');
+    assert.notEqual(engine.state.status, 'error');
+    video.dispatchEvent(new Event('playing'));
+    assert.deepEqual(watched, ['ch-two']);
+    assert.equal(old.destroyed, true);
+  } finally { engine.dispose(); }
+});
+
+test('a late conversion response is released instead of attached after switching', async () => {
+  const { engine, client } = harness();
+  let resolve;
+  client.profiles.set('ch-one', 'full');
+  client.acquire = data => { client.acquisitions.push(data); return new Promise(done => { resolve = done; }); };
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    const id = client.acquisitions[0].requestId;
+    engine.switch(channel('two'), {}); await delay();
+    resolve({ requestId: id, streamUrl: '/old-channel.m3u8', maxHeight: 720 }); await delay();
+    assert.equal(engine.state.channelId, 'ch-two');
+    assert.ok(client.releases.some(item => item.id === id && item.warm === false));
+    assert.equal(FakeHls.instances.at(-1).url.includes('ch-two'), true);
+  } finally { engine.dispose(); }
+});
+
+test('quality changes preserve the media instance and never flush buffered content', async () => {
+  const { engine, client, video } = harness();
+  try {
+    engine.switch(channel('one'), { adaptive: false, quality: '720' }); await delay();
+    video.dispatchEvent(new Event('playing'));
+    const hls = FakeHls.instances[0];
+    const src = video.getAttribute('src');
+    engine.setPreferences({ adaptive: false, quality: '2160' });
+    assert.equal(hls.nextLoadLevel, 3);
+    assert.equal(hls.flushes, 0);
+    assert.equal(hls.destroyed, undefined);
+    assert.equal(video.getAttribute('src'), src);
+    assert.equal(client.calls.length, 1);
+  } finally { engine.dispose(); }
+});
+
+test('volume and mute are not reset when changing channels', async () => {
+  const { engine, video } = harness();
+  try {
+    engine.switch(channel('one'), { muted: false }); await delay();
+    video.volume = 0.25; video.muted = true;
+    engine.switch(channel('two'), { muted: false }); await delay();
+    assert.equal(video.volume, 0.25);
+    assert.equal(video.muted, true);
+  } finally { engine.dispose(); }
+});
+
+test('only successful playback creates history and a codec profile', async () => {
+  const { engine, client, watched, video } = harness();
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    assert.deepEqual(watched, []);
+    assert.equal(client.profiles.size, 0);
+    video.dispatchEvent(new Event('playing'));
+    video.dispatchEvent(new Event('playing'));
+    assert.deepEqual(watched, ['ch-one']);
+    assert.equal(client.profiles.get('ch-one'), 'native');
+  } finally { engine.dispose(); }
+});
+
+test('authorization and missing-source failures do not trigger conversion or retry loops', async () => {
+  const { engine, client } = harness();
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    FakeHls.instances[0].emit('error', { fatal: true, type: 'network', response: { code: 403 } });
+    assert.equal(engine.state.status, 'error');
+    assert.equal(client.acquisitions.length, 0);
+    assert.equal(FakeHls.instances[0].restarts, 0);
+  } finally { engine.dispose(); }
+});
+
+test('actual media progress clears a stale recovery overlay without a new playing event', async () => {
+  const { engine, video } = harness();
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    video.dispatchEvent(new Event('playing'));
+    FakeHls.instances[0].emit('error', { fatal: true, type: 'network', response: { code: 503 } });
+    assert.equal(engine.state.status, 'recovering');
+    video.currentTime = 1;
+    engine.tick();
+    assert.equal(engine.state.status, 'playing');
+  } finally { engine.dispose(); }
+});
+
+test('a continuous stall has a bounded recovery budget', async () => {
+  let time = 1000;
+  const { engine, video } = harness({ now: () => time });
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    video.dispatchEvent(new Event('playing'));
+    engine.tick();
+    for (let i = 0; i < 4; i++) { time += 10000; engine.tick(); }
+    assert.equal(engine.state.status, 'error');
+    assert.match(engine.state.error, /tersendat/);
+    assert.equal(engine.intent.context.metrics.recoveries, 3);
+  } finally { engine.dispose(); }
+});
+
+test('destroy stops requests, media instances, timers and owner sessions', async () => {
+  const { engine, client } = harness();
+  engine.switch(channel('one'), {}); await delay();
+  const hls = FakeHls.instances[0];
+  engine.dispose();
+  assert.equal(hls.destroyed, true);
+  assert.equal(client.closed, true);
+  const before = engine.state;
+  hls.emit('manifest');
+  engine.tick();
+  assert.equal(engine.state, before);
+});
+
+test('diagnostic exports never contain stream URLs, signatures or session IDs', async () => {
+  const { engine } = harness();
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    const json = JSON.stringify(engine.diagnostics());
+    assert.equal(json.includes('https://'), false);
+    assert.equal(json.includes('/api/stream'), false);
+    assert.equal(json.includes('signature'), false);
+  } finally { engine.dispose(); }
+});
+
+test('adaptive capping can be changed without a destructive HLS setter', () => {
+  const hls = new FakeHls({});
+  const plan = applyHlsQuality(hls, normalizeSettings({ quality: '1080', adaptive: true }));
+  assert.equal(plan.index, 2);
+  assert.equal(hls.autoLevelCapping, 2);
+  assert.equal(hls.nextLoadLevel, -1);
+  assert.equal(hls.flushes, 0);
+});
+
+test('temporary performance limits never rewrite the requested quality', () => {
+  const preferences = normalizeSettings({ quality: '1080', adaptive: true });
+  assert.equal(effectivePlaybackQuality(preferences, { performanceCap: 720 }), '720');
+  assert.equal(preferences.quality, '1080');
+  assert.equal(effectivePlaybackQuality({ ...preferences, adaptive: false }, { performanceCap: 720 }), '1080');
+});
+
+test('native frame-pressure adaptation selects a lower rendition without a new player', async () => {
+  let now = 1000;
+  let frames = 0;
+  let dropped = 0;
+  const { engine, video, client } = harness({ now: () => now });
+  video.videoWidth = 3840; video.videoHeight = 2160;
+  video.getVideoPlaybackQuality = () => ({ totalVideoFrames: frames, droppedVideoFrames: dropped });
+  try {
+    engine.switch(channel('one'), { quality: '2160', adaptive: true }); await delay();
+    video.dispatchEvent(new Event('playing')); engine.tick();
+    now += 7000; frames = 180; dropped = 100; video.currentTime = 7; engine.tick();
+    assert.equal(engine.intent.preferences.quality, '2160');
+    assert.equal(engine.intent.context.performanceCap, 1080);
+    assert.equal(engine.intent.context.metrics.adaptiveChanges, 1);
+    assert.equal(FakeHls.instances[0].autoLevelCapping, 2);
+    assert.equal(FakeHls.instances[0].flushes, 0);
+    assert.equal(client.acquisitions.length, 0);
+  } finally { engine.dispose(); }
+});
+
+test('healthy real-time conversion is not lowered solely by compositor frame drops', async () => {
+  let now = 1000;
+  let frames = 0;
+  let dropped = 0;
+  const { engine, video, client } = harness({ now: () => now });
+  client.profiles.set('ch-one', 'full');
+  video.videoHeight = 1080;
+  video.getVideoPlaybackQuality = () => ({ totalVideoFrames: frames, droppedVideoFrames: dropped });
+  try {
+    engine.switch(channel('one'), { quality: '1080', adaptive: true }); await delay();
+    video.dispatchEvent(new Event('playing')); engine.tick();
+    now += 7000; frames = 180; dropped = 90; video.currentTime = 7; engine.tick();
+    assert.equal(client.acquisitions.length, 1);
+    assert.equal(engine.intent.context.metrics.adaptiveChanges, 0);
+  } finally { engine.dispose(); }
+});
+
+test('fixed quality never downgrades automatically under frame pressure', async () => {
+  let now = 1000;
+  let frames = 0;
+  let dropped = 0;
+  const { engine, video, client } = harness({ now: () => now });
+  client.profiles.set('ch-one', 'full');
+  video.videoHeight = 1080;
+  video.getVideoPlaybackQuality = () => ({ totalVideoFrames: frames, droppedVideoFrames: dropped });
+  try {
+    engine.switch(channel('one'), { quality: '1080', adaptive: false }); await delay();
+    video.dispatchEvent(new Event('playing')); engine.tick();
+    now += 7000; frames = 180; dropped = 100; video.currentTime = 7; engine.tick();
+    assert.equal(client.acquisitions.length, 1);
+    assert.equal(engine.intent.preferences.quality, '1080');
+    assert.equal(engine.intent.context.metrics.adaptiveChanges, 0);
+  } finally { engine.dispose(); }
+});
+
+test('adaptive conversion can reduce its output and fixed mode restores the target', async () => {
+  let now = 1000;
+  let frames = 0;
+  let dropped = 0;
+  const { engine, video, client } = harness({ now: () => now });
+  client.profiles.set('ch-one', 'full');
+  video.videoHeight = 1080;
+  video.getVideoPlaybackQuality = () => ({ totalVideoFrames: frames, droppedVideoFrames: dropped });
+  try {
+    engine.switch(channel('one'), { quality: '1080', adaptive: true }); await delay();
+    video.dispatchEvent(new Event('playing')); engine.tick();
+    now += 7000; frames = 180; dropped = 100; video.currentTime = 3; engine.tick();
+    await delay(30);
+    assert.equal(client.acquisitions.at(-1).quality, '720');
+    assert.equal(engine.intent.preferences.quality, '1080');
+    engine.setPreferences({ quality: '1080', adaptive: false }); await delay(30);
+    assert.equal(client.acquisitions.at(-1).quality, '1080');
+    assert.equal(engine.intent.preferences.quality, '1080');
+  } finally { engine.dispose(); }
+});
