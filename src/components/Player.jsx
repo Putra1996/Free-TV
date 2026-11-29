@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Hls from 'hls.js';
+import Hls from 'hls.js/light';
 import { Activity, AlertCircle, ArrowRight, ChevronDown, Download, Heart, ListVideo, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, Radio, RefreshCw, Search, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import Modal from './Modal.jsx';
 import ChannelLogo from './ChannelLogo.jsx';
@@ -7,12 +7,12 @@ import QualityPanel from './QualityPanel.jsx';
 import { PlaybackEngine, INITIAL_PLAYBACK_STATE } from '../lib/playback-engine.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
 
-const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, onPlay }) {
+const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, onPlay, onWarm }) {
   const [search, setSearch] = useState('');
   const [visible, setVisible] = useState(80);
   const filtered = useMemo(() => channels.filter(channel => channel.name.toLocaleLowerCase().includes(search.toLocaleLowerCase())), [channels, search]);
   useEffect(() => setVisible(80), [search]);
-  return <aside className="player-channel-sidebar"><header><h3>Channel lainnya</h3><span>{channels.length}</span></header><div className="player-search"><Search size={16} /><input aria-label="Cari channel di pemutar" placeholder="Cari channel…" value={search} onChange={event => setSearch(event.target.value)} /></div><div className="player-channel-list">{filtered.slice(0, visible).map(channel => <button key={channel.id} className={`player-channel-item ${channel.id === selectedId ? 'active' : ''}`} onClick={() => onPlay(channel)}><div className="mini-channel-logo"><ChannelLogo channel={channel} small /></div><span><strong>{channel.name}</strong><small>{channel.category}</small></span>{channel.id === selectedId ? <span className="equalizer"><i /><i /><i /></span> : <Play size={13} />}</button>)}{filtered.length > visible && <button className="text-button player-more-channels" onClick={() => setVisible(previous => previous + 80)}>Tampilkan {Math.min(80, filtered.length - visible)} lainnya</button>}{!filtered.length && <p className="player-no-results">Channel tidak ditemukan.</p>}</div></aside>;
+  return <aside className="player-channel-sidebar"><header><h3>Channel lainnya</h3><span>{channels.length}</span></header><div className="player-search"><Search size={16} /><input aria-label="Cari channel di pemutar" placeholder="Cari channel…" value={search} onChange={event => setSearch(event.target.value)} /></div><div className="player-channel-list">{filtered.slice(0, visible).map(channel => <button key={channel.id} className={`player-channel-item ${channel.id === selectedId ? 'active' : ''}`} onPointerEnter={() => onWarm?.(channel)} onFocus={() => onWarm?.(channel)} onClick={() => onPlay(channel)}><div className="mini-channel-logo"><ChannelLogo channel={channel} small /></div><span><strong>{channel.name}</strong><small>{channel.category}</small></span>{channel.id === selectedId ? <span className="equalizer"><i /><i /><i /></span> : <Play size={13} />}</button>)}{filtered.length > visible && <button className="text-button player-more-channels" onClick={() => setVisible(previous => previous + 80)}>Tampilkan {Math.min(80, filtered.length - visible)} lainnya</button>}{!filtered.length && <p className="player-no-results">Channel tidak ditemukan.</p>}</div></aside>;
 });
 
 function Diagnostics({ state, onDownload }) {
@@ -64,6 +64,16 @@ export default function Player({ channel, channels, favorites, onFavorite, onPla
     return () => { engine.dispose(); video.removeEventListener('volumechange', volumeChange); engineRef.current = null; };
   }, []);
   useEffect(() => { engineRef.current?.switch(channel, preferences); setQualityOpen(false); }, [channel.id]);
+  useEffect(() => {
+    if (!channels.length || currentIndex < 0) return;
+    const prev = channels[(currentIndex - 1 + channels.length) % channels.length];
+    const next = channels[(currentIndex + 1) % channels.length];
+    const timer = setTimeout(() => { engineRef.current?.client?.prewarm?.([prev, next]); }, 350);
+    return () => clearTimeout(timer);
+  }, [channel.id, currentIndex, channels]);
+  const warmChannel = useCallback(candidate => {
+    if (candidate?.url) engineRef.current?.client?.prewarm?.([candidate]);
+  }, []);
   useEffect(() => { engineRef.current?.setPreferences(preferences); }, [preferences]);
   useEffect(() => {
     const change = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -145,6 +155,6 @@ export default function Player({ channel, channels, favorites, onFavorite, onPla
       {statsOpen && <Diagnostics state={playback} onDownload={downloadDiagnostics} />}
       <div className="program-note"><ListVideo size={18} /><div><strong>{playback.mode ? `Mode kompatibel${playback.metrics.reused ? ' · sesi digunakan kembali' : ''}.` : 'Tontonan Anda, tanpa distraksi.'}</strong><p>{playback.mode === 'audio' ? 'Audio dikonversi ke AAC. Video asli tetap dipertahankan.' : playback.mode === 'full' ? `Video H.264 dan audio AAC. Batas hasil konversi ${playback.conversion?.maxHeight || '…'}p; sumber yang lebih rendah tidak diperbesar.` : 'Kualitas mengikuti varian sumber. Pergantian kualitas langsung tidak mengosongkan buffer.'}{qualityHeight(quality) > (playback.conversion?.serverLimit || Infinity) && playback.mode === 'full' ? ' Preferensi lebih tinggi dibatasi kapasitas konversi server ini.' : ''}</p>{playback.notice && !isBusy && <p className="playback-notice">{playback.notice}</p>}{playback.conversion?.adaptiveLimited && <button className="text-button accent adaptive-retry" onClick={() => engineRef.current?.retry()}>Coba kualitas pilihan lagi<RefreshCw size={12} /></button>}</div></div>
       <div className="player-bottom"><span><kbd>←</kbd><kbd>→</kbd> Ganti channel</span><span><kbd>F</kbd> Layar penuh</span><span><kbd>M</kbd> Suara</span><span><kbd>Esc</kbd> Tutup</span></div>
-    </div><PlayerChannels channels={channels} selectedId={channel.id} onPlay={onPlay} /></div>
+    </div><PlayerChannels channels={channels} selectedId={channel.id} onPlay={onPlay} onWarm={warmChannel} /></div>
   </Modal>;
 }

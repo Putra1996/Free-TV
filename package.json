@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
+    "start:prod": "NODE_ENV=production node server.js",
     "build": "vite build",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test",
@@ -30,7 +31,11 @@
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
+    "ffprobe-static": "^3.1.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.0"
+  },
+  "optionalDependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0"
   }
 }

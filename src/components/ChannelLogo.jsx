@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Globe2 } from 'lucide-react';
 
 export function brandFor(name = '') {
@@ -15,11 +15,11 @@ export function brandFor(name = '') {
   return 'generic';
 }
 
-export default function ChannelLogo({ channel, small = false }) {
+const ChannelLogo = memo(function ChannelLogo({ channel, small = false }) {
   const [failed, setFailed] = useState(false);
   const brand = brandFor(channel.name);
   const name = channel.name.replace(/\b(HD|FHD|SD|4K|UHD)\b/gi, '').trim();
-  if (channel.logoUrl && !failed) return <img className={`channel-image ${small ? 'small' : ''}`} src={channel.logoUrl} alt="" loading="lazy" onError={() => setFailed(true)} referrerPolicy="no-referrer" />;
+  if (channel.logoUrl && !failed) return <img className={`channel-image ${small ? 'small' : ''}`} src={channel.logoUrl} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} referrerPolicy="no-referrer" />;
   return <div className={`channel-logo logo-${brand} ${small ? 'small' : ''}`} aria-hidden="true">
     {brand === 'natgeo' ? <><i /><span>NATIONAL<br />GEOGRAPHIC</span></>
       : brand === 'hbo' ? <><b>HBO</b>{!/^hbo$/i.test(name) && <small>{name.replace(/^hbo\s*/i, '')}</small>}</>
@@ -33,4 +33,6 @@ export default function ChannelLogo({ channel, small = false }) {
       : brand === 'wordmark' ? <b>{/^ae$/i.test(name) ? 'A&E' : name}</b>
       : <b className={name.length > 15 ? 'long-name' : ''}>{name}</b>}
   </div>;
-}
+});
+
+export default ChannelLogo;

@@ -1,5 +1,7 @@
 import express from 'express';
+import fs from 'node:fs';
 import http from 'node:http';
+import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,34 +12,56 @@ import { createCompatibilityRouter } from './lib/compatibility.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 
+function compressJson(app) {
+  app.use((req, res, next) => {
+    const accept = String(req.headers['accept-encoding'] || '');
+    if (!/\bgzip\b/i.test(accept)) return next();
+    const originalJson = res.json.bind(res);
+    res.json = payload => {
+      const text = JSON.stringify(payload);
+      res.setHeader('Vary', 'Accept-Encoding');
+      if (text.length < 1024) return originalJson(payload);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      return res.send(zlib.gzipSync(text, { level: zlib.constants.Z_BEST_SPEED }));
+    };
+    next();
+  });
+}
+
 export function createApplication({ port = Number(process.env.PORT || 3000), signingKey, compatibility = {} } = {}) {
   const app = express();
+  const portState = { port };
   const signer = createMediaSigner(signingKey);
-  const media = createCompatibilityRouter({ signer, port, ...compatibility });
+  const media = createCompatibilityRouter({ signer, getPort: () => portState.port, ...compatibility });
   const cache = new Map();
+  const imageCache = new Map();
   const rateWindows = new Map();
   let activeStreams = 0;
+  let imageBytes = 0;
   app.disable('x-powered-by');
+  if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY);
+  compressJson(app);
   app.use(express.json({ limit: '12mb' }));
   app.use('/api', (req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'POST') {
       if (req.headers['sec-fetch-site'] === 'cross-site') return res.status(403).json({ error: 'Permintaan lintas situs tidak diizinkan.' });
-      const key = req.socket.remoteAddress;
+      const key = req.ip || req.socket.remoteAddress || 'unknown';
       const now = Date.now();
       const window = rateWindows.get(key) || { since: now, count: 0 };
       if (now - window.since > 60000) { window.since = now; window.count = 0; }
       window.count++;
       rateWindows.set(key, window);
       // Actual media work is separately bounded by live process slots and debounced intents.
-      if (window.count > 240) { res.setHeader('Retry-After', '5'); return res.status(429).json({ error: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.' }); }
+      if (window.count > 600) { res.setHeader('Retry-After', '5'); return res.status(429).json({ error: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.' }); }
       if (rateWindows.size > 1000) for (const [ip, value] of rateWindows) if (now - value.since > 60000) rateWindows.delete(ip);
     }
     next();
   });
   app.use('/api/compat', media);
-  app.get('/api/health', (_req, res) => res.json({ ok: true, app: 'Tivora', version: '2.0.0' }));
+  app.get('/api/health', (_req, res) => res.json({ ok: true, app: 'Tivora', version: '2.0.0', transcoding: media.capabilities.transcoding }));
 
   function decorateChannels(channels) {
     return channels.map(channel => ({ ...channel, logoUrl: channel.logo ? signer.sign(channel.logo, {}, 'image') : '' }));
@@ -89,6 +113,12 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     } catch (error) { if (!res.destroyed) res.status(422).json({ error: friendlyError(error) }); }
   });
 
+  app.post('/api/play/prewarm', async (req, res) => {
+    const urls = Array.isArray(req.body?.urls) ? req.body.urls.filter(item => typeof item === 'string').slice(0, 12) : [];
+    const settled = await Promise.allSettled(urls.map(item => resolvePublicUrl(item)));
+    if (!res.destroyed) res.json({ ok: true, warmed: settled.filter(item => item.status === 'fulfilled').length });
+  });
+
   app.get('/api/stream', async (req, res) => {
     if (activeStreams >= 48) return res.status(503).json({ error: 'Pemutar sedang sibuk. Coba kembali sebentar lagi.' });
     const controller = requestController(res);
@@ -122,10 +152,27 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     const controller = requestController(res);
     try {
       const resource = signer.verify(req.query, 'image');
+      const cached = imageCache.get(resource.url);
+      if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
+        imageCache.delete(resource.url);
+        imageCache.set(resource.url, cached);
+        return res.set('Cache-Control', 'private, max-age=3600').type(cached.contentType).send(cached.buffer);
+      }
+      if (cached) { imageCache.delete(resource.url); imageBytes -= cached.buffer.length; }
       const { response } = await requestPublic(resource.url, { signal: controller.signal });
       const contentType = String(response.headers['content-type'] || '');
       if (!/^image\/(png|jpeg|webp|gif|avif|x-icon)(;|$)/i.test(contentType)) { response.destroy(); return res.status(415).end(); }
       const buffer = await readLimited(response, 2 * 1024 * 1024);
+      if (buffer.length <= 512 * 1024) {
+        while ((imageCache.size >= 150 || imageBytes + buffer.length > 16 * 1024 * 1024) && imageCache.size > 0) {
+          const oldestKey = imageCache.keys().next().value;
+          const oldest = imageCache.get(oldestKey);
+          imageCache.delete(oldestKey);
+          imageBytes -= oldest.buffer.length;
+        }
+        imageCache.set(resource.url, { buffer, contentType, at: Date.now() });
+        imageBytes += buffer.length;
+      }
       if (!res.destroyed) res.set('Cache-Control', 'private, max-age=3600').type(contentType).send(buffer);
     } catch { if (!res.destroyed) res.status(404).end(); }
   });
@@ -135,7 +182,7 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     if (res.headersSent) return next(error);
     res.status(error.status || 500).json({ error: error.type === 'entity.too.large' ? 'File terlalu besar. Batas ukuran playlist adalah 8 MB.' : 'Permintaan tidak dapat diproses.' });
   });
-  return { app, signer, pool: media.pool, close: () => media.dispose() };
+  return { app, signer, pool: media.pool, setPort: nextPort => { portState.port = Number(nextPort) || portState.port; }, close: () => media.dispose() };
 }
 
 async function peekResponse(response) {
@@ -159,16 +206,35 @@ async function start() {
   const port = Number(process.env.PORT || 3000);
   const service = createApplication({ port });
   const server = http.createServer(service.app);
+  const distIndex = path.join(directory, 'dist/index.html');
   let vite;
+  const serveBuilt = () => {
+    service.app.use('/assets', express.static(path.join(directory, 'dist/assets'), { immutable: true, maxAge: '1y' }));
+    service.app.use('/fonts', express.static(path.join(directory, 'dist/fonts'), { immutable: true, maxAge: '30d' }));
+    service.app.use('/images', express.static(path.join(directory, 'dist/images'), { maxAge: '7d' }));
+    service.app.use(express.static(path.join(directory, 'dist'), { index: false, maxAge: '1h' }));
+    service.app.get('/{*splat}', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(distIndex));
+  };
   if (process.env.NODE_ENV === 'production') {
-    service.app.use(express.static(path.join(directory, 'dist')));
-    service.app.get('/{*splat}', (_req, res) => res.sendFile(path.join(directory, 'dist/index.html')));
+    if (!fs.existsSync(distIndex)) {
+      throw new Error('Folder dist/ belum tersedia. Jalankan "npm run build" terlebih dahulu sebelum menjalankan server produksi.');
+    }
+    serveBuilt();
   } else {
-    const { createServer } = await import('vite');
-    vite = await createServer({ root: directory, server: { middlewareMode: true, allowedHosts: true, ws: { server } }, appType: 'spa' });
-    service.app.use(vite.middlewares);
+    try {
+      const { createServer } = await import('vite');
+      vite = await createServer({ root: directory, server: { middlewareMode: true, allowedHosts: true, cors: true, ws: { server } }, appType: 'spa' });
+      service.app.use(vite.middlewares);
+    } catch (error) {
+      if (fs.existsSync(distIndex)) serveBuilt();
+      else throw error;
+    }
   }
-  server.listen(port, '0.0.0.0', () => console.log(`Tivora ready on http://0.0.0.0:${port}`));
+  server.listen(port, '0.0.0.0', () => {
+    const actualPort = server.address()?.port || port;
+    service.setPort(actualPort);
+    console.log(`Tivora ready on http://0.0.0.0:${actualPort}`);
+  });
   let closing = false;
   const shutdown = async () => {
     if (closing) return;

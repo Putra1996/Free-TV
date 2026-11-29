@@ -2,6 +2,7 @@ import { access, mkdir, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveFfmpegBinary } from '../../lib/transcoder.mjs';
 
 export const mediaDirectory = fileURLToPath(new URL('../../artifacts/test-media-v2/', import.meta.url));
 export const sizes = [
@@ -19,7 +20,7 @@ export async function generateMedia() {
     await mkdir(directory, { recursive: true });
     const args = ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=${item.color}:size=${item.width}x${item.height}:rate=10`, '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '60', '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'zerolatency', '-crf', '32', '-threads', '2', '-pix_fmt', 'yuv420p', '-g', '20', '-sc_threshold', '0', '-c:a', 'aac', '-b:a', '64k', '-ac', '2', '-f', 'hls', '-hls_time', '2', '-hls_list_size', '0', '-hls_playlist_type', 'vod', '-hls_segment_filename', path.join(directory, 'segment_%03d.ts'), '-y', path.join(directory, 'index.m3u8')];
     await new Promise((resolve, reject) => {
-      const child = spawn(process.env.FFMPEG_PATH || 'ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+      const child = spawn(resolveFfmpegBinary(), args, { stdio: ['ignore', 'ignore', 'pipe'] });
       let error = '';
       child.stderr.on('data', chunk => { error += String(chunk); });
       child.on('error', reject);
