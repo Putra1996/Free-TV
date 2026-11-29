@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EXAMPLE_SOURCES } from '../../lib/playlist.mjs';
+import { EXAMPLE_SOURCES, parseM3U, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
+import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 export const DEFAULT_SETTINGS = DEFAULT_STREAM_SETTINGS;
 
@@ -22,14 +23,79 @@ export function useStoredState(key, initial, normalize = identity) {
   return [value, setValue, storageError];
 }
 
-export async function api(path, data, signal) {
+function decorateStaticChannels(channels) {
+  return channels.map(channel => ({ ...channel, logoUrl: channel.logo || '' }));
+}
+
+export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = globalThis.fetch) {
+  if (path === '/api/playlist/file') {
+    const { content, name, filename } = data;
+    if (typeof content !== 'string' || new TextEncoder().encode(content).byteLength > 8 * 1024 * 1024) {
+      throw new Error('Pilih file M3U/M3U8 berukuran maksimal 8 MB.');
+    }
+    const parsed = parseM3U(content);
+    return {
+      id: `pl-${stableId(content)}`,
+      name: String(name || filename || 'Playlist lokal').slice(0, 100),
+      filename: String(filename || 'playlist.m3u').slice(0, 200),
+      url: '',
+      type: 'file',
+      channels: decorateStaticChannels(parsed.channels),
+      skipped: parsed.skipped,
+      updatedAt: Date.now(),
+      enabled: true,
+    };
+  }
+  if (path === '/api/playlist') {
+    const { url, name } = data;
+    if (typeof url !== 'string' || !url.trim()) throw new Error('Masukkan URL playlist.');
+    let parsedUrl;
+    try { parsedUrl = new URL(url.trim()); } catch { throw new Error('Format URL playlist tidak valid.'); }
+    if (!['http:', 'https:'].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) {
+      throw new Error('Gunakan URL playlist HTTP atau HTTPS tanpa kredensial.');
+    }
+    if (typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:' && parsedUrl.protocol === 'http:') {
+      throw new Error('URL playlist menggunakan HTTP tidak terenkripsi yang diblokir pada halaman HTTPS. Gunakan URL HTTPS atau unggah file .m3u secara langsung.');
+    }
+    const title = typeof name === 'string' ? name.trim().slice(0, 100) : '';
+    let response;
+    try {
+      response = await fetchImpl(parsedUrl.href, { method: 'GET', signal });
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      throw new Error('Sumber playlist membatasi akses langsung dari browser (CORS) atau sedang tidak aktif. Unduh file .m3u lalu gunakan tab Unggah file / Tempel M3U.');
+    }
+    if (!response.ok) throw new Error(`Sumber playlist mengembalikan status ${response.status}.`);
+    const content = await response.text();
+    if (content.length > 12 * 1024 * 1024) throw new Error('Ukuran playlist melebihi batas 12 MB.');
+    const parsed = parseM3U(content, { baseUrl: response.url || parsedUrl.href, title: title || 'Siaran langsung' });
+    return {
+      id: `pl-${stableId(parsedUrl.href)}`,
+      name: title || parsedUrl.hostname,
+      url: parsedUrl.href,
+      channels: decorateStaticChannels(parsed.channels),
+      skipped: parsed.skipped,
+      updatedAt: Date.now(),
+      type: 'url',
+      enabled: true,
+    };
+  }
+  throw new Error('Fitur ini memerlukan mode server Tivora.');
+}
+
+export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 35000);
   const onAbort = () => controller.abort();
   if (signal?.aborted) controller.abort();
   signal?.addEventListener('abort', onAbort, { once: true });
   try {
-    const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: controller.signal });
+    if (isStaticHost()) return await staticPlaylistApi(path, data, controller.signal, fetchImpl);
+    const response = await fetchImpl(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: controller.signal });
+    if (isMissingApiResponse(response)) {
+      markStaticHost();
+      return await staticPlaylistApi(path, data, controller.signal, fetchImpl);
+    }
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Permintaan tidak berhasil. Coba lagi.');
     return result;
@@ -100,9 +166,11 @@ export function useLibrary() {
 
   const channels = useMemo(() => {
     const map = new Map();
+    const staticRuntime = isStaticHost();
     for (const source of sources.filter(item => item.enabled)) for (const channel of source.channels) {
       if (map.has(channel.id)) { map.get(channel.id).sourceIds.push(source.id); continue; }
-      map.set(channel.id, { ...channel, sourceIds: [source.id], sourceName: source.name, number: map.size + 1 });
+      const logoUrl = staticRuntime && channel.logoUrl?.startsWith('/api/image') ? (channel.logo || '') : channel.logoUrl;
+      map.set(channel.id, { ...channel, logoUrl, sourceIds: [source.id], sourceName: source.name, number: map.size + 1 });
     }
     return [...map.values()];
   }, [sources]);
@@ -128,8 +196,16 @@ export const categoryOrder = ['Hiburan', 'Film', 'Olahraga', 'Berita', 'Dokument
 export function sortRecommended(channels) {
   const recommendations = ['Nat Geo HD', 'HBO HD', 'ESPN HD', 'CNN International', 'Discovery Channel  HD', 'Cartoon Network HD', 'AMC HD', 'Disney HD', 'Animal Planet HD', 'TNT HD', 'Sony HD', 'History Channel HD'];
   const normalize = name => name.toLowerCase().replace(/\s+/g, ' ').trim();
+  const preferHttps = isStaticHost() && typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:';
   const seen = new Set();
-  return channels.map(channel => { const name = normalize(channel.name); const index = recommendations.findIndex(item => normalize(item) === name); const rank = index < 0 || seen.has(name) ? 100 : index; seen.add(name); return { channel, rank }; }).sort((a, b) => a.rank - b.rank).map(item => item.channel);
+  return channels.map(channel => {
+    const name = normalize(channel.name);
+    const index = recommendations.findIndex(item => normalize(item) === name);
+    const baseRank = index < 0 || seen.has(name) ? 100 : index;
+    const rank = preferHttps && /^http:/i.test(channel.url) ? baseRank + 200 : baseRank;
+    seen.add(name);
+    return { channel, rank };
+  }).sort((a, b) => a.rank - b.rank).map(item => item.channel);
 }
 export function timeAgo(timestamp) {
   const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));

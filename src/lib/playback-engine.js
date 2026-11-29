@@ -67,6 +67,7 @@ export class PlaybackEngine {
     this.onState(this.state);
   }
   active(pipeline) { return !this.disposed && pipeline && pipeline.generation === this.generation && !pipeline.retired; }
+  canTranscode() { return this.state.capabilities?.transcoding !== false; }
   samePreferences(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
   switch(channel, settings, options = {}) {
@@ -159,7 +160,7 @@ export class PlaybackEngine {
           if (!this.active(pipeline)) return;
           if (!pipeline.mode) this.client.rememberLevels(channel, hls.levels);
           const plan = applyHlsQuality(hls, { ...pipeline.preferences, quality: pipeline.mode ? 'auto' : effectivePlaybackQuality(pipeline.preferences, context) }, true, this.client.bandwidth());
-          if (!pipeline.mode && plan.downscale && pipeline.preferences.compatibility) {
+          if (!pipeline.mode && plan.downscale && pipeline.preferences.compatibility && this.canTranscode()) {
             this.switch(channel, pipeline.preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false, context });
             return;
           }
@@ -212,7 +213,7 @@ export class PlaybackEngine {
         this.client.rememberSize(pipeline.channel, this.video.videoWidth, this.video.videoHeight);
         this.emit({ sourceHeight: this.video.videoHeight });
         const target = qualityHeight(pipeline.preferences.quality);
-        if (target && this.video.videoHeight > target && pipeline.preferences.compatibility) {
+        if (target && this.video.videoHeight > target && pipeline.preferences.compatibility && this.canTranscode()) {
           this.switch(pipeline.channel, pipeline.preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false, context: pipeline.context });
           return;
         }
@@ -222,7 +223,7 @@ export class PlaybackEngine {
         this.emit({ sourceHeight: this.video.videoHeight });
         const target = qualityHeight(pipeline.preferences.quality);
         const plan = qualityPlan(pipeline.hls?.levels || [], pipeline.preferences.quality, pipeline.preferences.adaptive);
-        if (target && this.video.videoHeight > target && !plan.available.some(height => height <= target) && pipeline.preferences.compatibility) {
+        if (target && this.video.videoHeight > target && !plan.available.some(height => height <= target) && pipeline.preferences.compatibility && this.canTranscode()) {
           this.switch(pipeline.channel, pipeline.preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false, context: pipeline.context });
           return;
         }
@@ -283,7 +284,7 @@ export class PlaybackEngine {
   mediaFailure(pipeline, message) {
     if (!this.active(pipeline)) return;
     const { preferences, context } = pipeline;
-    if (preferences.compatibility && pipeline.mode !== 'full') {
+    if (preferences.compatibility && pipeline.mode !== 'full' && this.canTranscode()) {
       const mode = pipeline.mode === 'audio' || /video|h264|avc|hevc|decoder config/i.test(message) ? 'full' : 'audio';
       this.switch(pipeline.channel, preferences, { reason: 'codec', force: true, mode, codecReason: true, context });
       return;
@@ -320,7 +321,10 @@ export class PlaybackEngine {
     try { const body = JSON.parse(data.networkDetails?.responseText || data.response?.data || '{}'); if (body.error) message = body.error; } catch {}
     if ([401, 403, 404, 410].includes(status) && !pipeline.conversion) { this.fail(pipeline, message); return; }
     if (globalThis.navigator?.onLine === false) { this.emit({ status: 'recovering', online: false, notice: 'Menunggu koneksi internet…' }); return; }
-    if (!this.recoveryAllowed(pipeline.context)) { this.fail(pipeline, 'Sumber tetap terputus setelah 3 upaya pemulihan. Coba lagi atau pilih channel lain.'); return; }
+    if (!this.recoveryAllowed(pipeline.context)) {
+      this.fail(pipeline, pipeline.source?.direct ? 'Sumber siaran membatasi akses lintas situs (CORS) atau sedang offline. Pilih channel lain atau jalankan Tivora pada mode server.' : 'Sumber tetap terputus setelah 3 upaya pemulihan. Coba lagi atau pilih channel lain.');
+      return;
+    }
     const delay = Math.min(3000, 750 * 2 ** (pipeline.context.recoveryTimes.length - 1));
     this.emit({ status: 'recovering', notice: `Menyambungkan kembali · upaya ${pipeline.context.recoveryTimes.length}/3`, metrics: { ...pipeline.context.metrics } });
     const timer = setTimeout(() => {
@@ -364,9 +368,9 @@ export class PlaybackEngine {
       }
     } else if (pipeline.hls) {
       const plan = applyHlsQuality(pipeline.hls, { ...preferences, quality: effectivePlaybackQuality(preferences, pipeline.context) });
-      if (plan.downscale && preferences.compatibility) { this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false }); return; }
+      if (plan.downscale && preferences.compatibility && this.canTranscode()) { this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false }); return; }
       this.emit({ notice: plan.lowerFallback ? `Sumber tersedia hingga ${plan.maxHeight}p. Tidak ada peningkatan resolusi buatan.` : 'Kualitas diterapkan pada segmen berikutnya, tanpa mengosongkan buffer.' });
-    } else if (target && this.state.height > target && preferences.compatibility) this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false });
+    } else if (target && this.state.height > target && preferences.compatibility && this.canTranscode()) this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false });
   }
 
   adaptPerformance(pipeline, now, stats, metrics) {
