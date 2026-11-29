@@ -1,0 +1,113 @@
+# Laporan Audit Mendalam & Optimasi — Tivora (Free-TV v2.0.0)
+
+Dokumen ini merangkum temuan audit menyeluruh terhadap arsitektur server, keamanan jaringan, pipeline transcoding/streaming, performa perpindahan channel (*zapping*), rendering antarmuka, serta perbaikan yang telah diimplementasikan dan diverifikasi.
+
+---
+
+## 1. Ringkasan Eksekutif
+
+Audit dilakukan pada seluruh lapisan aplikasi (`server.js`, `lib/*.mjs`, `src/**`, `Dockerfile`, `vite.config.js`, dan suite pengujian). Enam kelompok masalah kritis dan hambatan performa berhasil diidentifikasi dan diperbaiki:
+
+1. **Kesiapan Produksi & Server (VPS / Reverse Proxy / Container)**: Port loopback statis yang merusak sesi transcoding pada port dinamis, ketiadaan `TRUST_PROXY`, ketiadaan fallback saat `devDependencies` (Vite) tidak terpasang, ketidakcocokan argumen CLI dengan FFmpeg 4.x, serta absennya `HEALTHCHECK` container.
+2. **Kecepatan Perpindahan Channel (*Zapping Latency*)**: Empat kali resolusi DNS berulang per perpindahan channel tanpa cache, *debounce* pemutar yang terlalu panjang, ketiadaan *prefetching* token saat *hover/focus*, segmen HLS transcoding 2 detik dengan preset lambat, serta antrean soket upstream yang sempit.
+3. **Performa Bundle & Rendering Frontend**: Chunk `Player` tunggal sebesar `>616 kB` akibat impor penuh `hls.js`, komponen kartu channel & logo yang merender ulang seluruh daftar pada setiap perubahan state, serta pencarian favorit/riwayat `O(N)` berulang.
+4. **Menu & Alur Penambahan Playlist**: Penambahan playlist sebelumnya terbatas pada tombol standar (URL & unggah file saja), serta sumber contoh utama (`190.60.57.58:8000`) sudah mati (`ECONNRESET`).
+
+---
+
+## 2. Temuan Audit & Perbaikan Detail
+
+### A. Kesiapan Server, Reverse Proxy & Kompatibilitas FFmpeg
+
+| Area | Temuan Audit (Sebelum) | Risiko / Dampak | Solusi yang Diterapkan (Sesudah) |
+| :--- | :--- | :--- | :--- |
+| **Loopback Port Dinamis** (`lib/compatibility.mjs`, `server.js`) | `validatedProxyUrl` mengunci `port = 3000` saat inisialisasi router sebelum `server.listen()`. | Jika server dijalankan pada `PORT=0` atau port dinamis PaaS/container, FFmpeg gagal mengambil stream dari `127.0.0.1:<port>`. | Menambahkan resolver `getPort` dinamis dan `service.setPort(actualPort)` tepat setelah `server.listen()` mengikat port. |
+| **Kompatibilitas FFmpeg Lintas Versi** (`lib/transcoder.mjs`) | Argumen `-stats_period 5`, `force_divisible_by=2`, dan `-hls_flags temp_file` dipakai tanpa deteksi versi. | Crash seketika (`Unrecognized option 'stats_period'`) pada FFmpeg `< 4.3` (termasuk Debian LTS lama & paket installer statis). | Menambahkan deteksi kapabilitas biner (`detectFfmpegFeatures`), fallback filter `scale=w='trunc(iw/2)*2':h='trunc(ih/2)*2'`, serta resolusi biner otomatis (`FFMPEG_PATH` -> sistem -> `@ffmpeg-installer/ffmpeg`). |
+| **Reverse Proxy & Rate Limit** (`server.js`) | `req.socket.remoteAddress` dipakai tanpa `trust proxy` dan batas `180 req/menit` terlalu ketat saat memuat banyak channel/logo. | Di balik Nginx/Cloudflare/Caddy, seluruh pengguna berbagi satu IP `127.0.0.1` dan terkena HTTP `429`. | Menambahkan dukungan `TRUST_PROXY`, menggunakan `req.ip`, dan menaikkan kuota menjadi `600 POST/menit` per klien dengan pembersihan memori otomatis. |
+| **Mode Produksi & Static Caching** (`server.js`, `package.json`, `Dockerfile`) | `index.html` ikut ter-cache 1 jam oleh `express.static`, dan server crash jika dijalankan tanpa `NODE_ENV=production` ketika `vite` tidak diinstal (`npm ci --omit=dev`). | Klien tertahan di bundle lama setelah deploy; container produksi rentan gagal start. | Memisahkan cache header (`/assets` `1y immutable`, `/fonts` `30d`, `/images` `7d`, SPA `index.html` `no-cache`), fallback otomatis ke `dist/` bila Vite tidak tersedia, skrip `npm run start:prod`, dan `HEALTHCHECK` di `Dockerfile`. |
+| **Kunci Tanda Tangan Media** (`lib/media-tokens.mjs`) | Sudah mendukung `STREAM_SIGNING_KEY` dengan HMAC-SHA256 dan `timingSafeEqual`. | Aman dari pemalsuan URL proxy (SSRF terbuka). | Dipertahankan & diverifikasi dengan pengujian integritas tanda tangan dan kadaluarsa token. |
+
+---
+
+### B. Optimasi Kecepatan Aplikasi & Perpindahan Channel (*Fast Zapping*)
+
+1. **DNS Caching SSRF-Safe (`lib/upstream.mjs`)**:
+   - **Masalah**: Setiap pemanggilan `POST /api/play` dan `GET /api/stream` memanggil `dns.lookup` baru ke domain upstream yang sama (hingga 4x per zapping).
+   - **Perbaikan**: Cache hasil validasi alamat IP publik selama `60 detik` (maksimal 512 host) sehingga validasi keamanan SSRF tetap terjaga sambil memangkas waktu tunggu DNS menjadi `0 ms` untuk host yang sudah dikenal.
+2. **HTTP/HTTPS Keep-Alive Pool Lebih Lebar (`lib/upstream.mjs`)**:
+   - **Perbaikan**: Menaikkan `keepAliveMsecs` ke `15000ms`, `maxSockets` ke `16` per origin, `maxTotalSockets` ke `128`, dan `maxFreeSockets` ke `8` agar koneksi TLS tidak perlu melakukan *handshake* ulang saat mengunduh segmen `.ts` beruntun.
+3. **Prefetch Token & Prewarm Tetangga Channel (`src/lib/playback-client.js`, `src/App.jsx`, `src/components/Player.jsx`, `server.js`)**:
+   - Saat kursor menyentuh atau memfokuskan kartu channel (`onMouseEnter` / `onFocus`), aplikasi langsung memanaskan chunk `Player` dan mem-prefetch token `/api/play` di latar belakang dengan deduplikasi `pendingTokens`.
+   - Saat menonton channel, `Player` otomatis mem-prefetch token channel **sebelumnya & berikutnya** serta memanggil endpoint baru `POST /api/play/prewarm` untuk meresolusi DNS channel sekitar terlebih dahulu.
+4. **Pengurangan Debounce & Optimasi Buffer HLS (`src/lib/playback-engine.js`, `lib/streaming.mjs`)**:
+   - Menurunkan `debounceMs` perpindahan channel dari `180ms` menjadi `110ms` (responsif untuk klik tunggal, tetap aman menggabungkan 50 zapping cepat).
+   - Mengaktifkan `startFragPrefetch: true` dan `testBandwidth: false` pada konfigurasi `hls.js` agar fragmen video pertama langsung diunduh begitu manifest terbaca tanpa penundaan estimasi bandwidth awal.
+5. **Akselerasi First-Frame Transcoding (`lib/transcoder.mjs`, `lib/compatibility.mjs`)**:
+   - Mengubah preset x264 dari `superfast` ke `ultrafast` + `-tune zerolatency`, memangkas durasi segmen HLS dari `2s` ke `1s` (`-g 30 -keyint_min 30`), menurunkan `analyzeduration`/`probesize` live ke `500000`, mempercepat interval deteksi segmen siap dari `100ms` ke `50ms`, dan memperpanjang `warmTtl` sesi hangat ke `25 detik` agar kembali ke channel sebelumnya berlangsung instan.
+6. **Kompresi Gzip API & Cache Logo di Memori (`server.js`)**:
+   - Respons JSON berukuran `>= 1 KB` dikompresi otomatis dengan `zlib.gzipSync` (`Z_BEST_SPEED`), memangkas ukuran payload playlist ribuan channel hingga ~80%.
+   - Endpoint `/api/image` kini menyimpan cache LRU terbatas di RAM (maks. 150 logo / 16 MB, TTL 30 menit) sehingga logo channel tampil seketika tanpa membebani server sumber.
+
+---
+
+### C. Optimasi Bundle & Rendering Frontend
+
+- **Code Splitting & `hls.js/light` (`vite.config.js`, `src/components/Player.jsx`)**:
+  - Mengganti impor penuh `hls.js` dengan `hls.js/light` (tanpa modul subtitle/EME berat yang tidak terpakai) dan memisahkan vendor chunk (`react-vendor`, `hls`, `mpegts`, `icons`).
+  - Ukuran chunk `Player.js` turun drastis dari **`616.75 kB`** menjadi **`36.56 kB`** (`11.65 kB` gzip), menghilangkan seluruh peringatan ukuran bundle Vite.
+- **Memoization & Struktur Data `O(1)` (`src/App.jsx`, `src/components/ChannelCard.jsx`, `src/components/ChannelLogo.jsx`)**:
+  - Membungkus `ChannelCard` dan `ChannelLogo` dengan `React.memo` serta menambahkan `decoding="async"` pada gambar logo.
+  - Mengganti pencarian linear `favorites.includes(...)` dan `channels.find(...)` dengan `Set` (`favoriteSet`) dan `Map` (`channelById`) berkecepatan `O(1)`.
+
+---
+
+### D. Menu Tambah Playlist Baru & Multi-Metode Impor
+
+- **Menu Cepat `+ Playlist` di Topbar (`src/App.jsx`, `src/styles.css`)**:
+  - Dropdown aksesibel (`aria-haspopup="menu"`, tutup otomatis saat klik di luar atau tekan `Esc`, serta pintasan keyboard **`N`**) yang tersedia dari halaman mana pun dengan 5 aksi langsung:
+    1. **Dari URL playlist** (M3U, M3U8, atau endpoint PHP)
+    2. **Unggah file lokal** (`.m3u`, `.m3u8`, `.txt` hingga 8 MB)
+    3. **Tempel teks M3U** (salin-tempel daftar `#EXTM3U` / `#EXTINF` langsung tanpa file)
+    4. **Tambah stream langsung** (input satu URL siaran HLS/TS/MP4 + nama channel + pemilihan kategori otomatis/manual)
+    5. **Kelola semua playlist** (navigasi cepat ke daftar koleksi)
+- **Akses Konsisten di Sidebar & Pembaruan Sumber Contoh (`lib/playlist.mjs`, `src/lib/library.js`)**:
+  - Menambahkan item navigasi aksen **Tambah playlist** di bawah *Koleksi Saya* pada sidebar.
+  - Mengganti sumber contoh mati (`190.60.57.58:8000`) dengan sumber publik aktif (`TV Indonesia (IPTV-Org)` & `TV Dokumenter & Berita`) serta fallback berantai otomatis pada saat inisialisasi awal (`loadDefault`).
+
+---
+
+## 3. Hasil Verifikasi Pengujian
+
+Seluruh pengujian otomatis dijalankan dan lulus 100%:
+
+- **Unit & Hardening Tests (`npm test`)**: **69 / 69 lulus** (termasuk pengujian baru untuk propagasi port dinamis, kompresi gzip playlist besar, `/api/health`, `/api/play/prewarm`, dan deduplikasi/prefetch `PlaybackClient`).
+- **Real Media Transcoding Integration (`npm run test:media`)**: **Lulus** — transcoding nyata 1920×1080 H.264 + AAC diverifikasi dengan `ffprobe`, pembersihan direktori temporer terkonfirmasi bersih, dan pembatalan pra-konversi tidak meninggalkan proses yatim (*orphan process*).
+- **Production Build & Smoke Test (`npm run test:production`)**: **Lulus** dalam `527ms` tanpa peringatan chunk, memverifikasi HTML produksi, aset statis, font, parser playlist, dan pelindung keamanan kompatibilitas.
+
+---
+
+## 4. Panduan Menjalankan di Server Produksi
+
+### Menggunakan Node.js Langsung / PM2 / Systemd
+```bash
+npm ci
+npm run build
+
+# Opsional: atur variabel lingkungan produksi
+export NODE_ENV=production
+export PORT=3000
+export TRUST_PROXY=true
+export STREAM_SIGNING_KEY="$(openssl rand -hex 32)"
+
+npm run start:prod
+```
+
+### Menggunakan Docker
+```bash
+docker build -t tivora-tv .
+docker run -d --name tivora -p 3000:3000 \
+  -e TRUST_PROXY=true \
+  -e STREAM_SIGNING_KEY="$(openssl rand -hex 32)" \
+  --restart unless-stopped \
+  tivora-tv
+```

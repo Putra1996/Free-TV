@@ -1,6 +1,7 @@
 import { qualityPlan } from '../../lib/streaming.mjs';
 
 const tokens = new Map();
+const pendingTokens = new Map();
 const variants = new Map();
 const dimensions = new Map();
 const performanceHints = new Map();
@@ -89,11 +90,27 @@ export class PlaybackClient {
     const key = sourceKey(channel);
     const cached = tokens.get(key);
     if (!force && cached?.expires > Date.now()) return cached.value;
-    const value = await this.request('/api/play', { url: channel.url, headers: channel.headers }, { signal, fetchImpl: this.fetchImpl });
+    if (!force && pendingTokens.has(key)) return pendingTokens.get(key);
+    const inflight = this.request('/api/play', { url: channel.url, headers: channel.headers }, { signal, fetchImpl: this.fetchImpl }).then(value => {
+      if (tokens.size >= 256) tokens.delete(tokens.keys().next().value);
+      tokens.set(key, { value, expires: Date.now() + 15 * 60 * 1000 });
+      return value;
+    }).finally(() => {
+      if (pendingTokens.get(key) === inflight) pendingTokens.delete(key);
+    });
+    pendingTokens.set(key, inflight);
+    const value = await inflight;
     if (signal?.aborted) throw Object.assign(new Error('Dibatalkan.'), { name: 'AbortError' });
-    if (tokens.size >= 128) tokens.delete(tokens.keys().next().value);
-    tokens.set(key, { value, expires: Date.now() + 5 * 60 * 1000 });
     return value;
+  }
+  prefetch(channel) {
+    if (!channel?.url) return Promise.resolve(null);
+    return this.source(channel).catch(() => null);
+  }
+  prewarm(channels = []) {
+    const urls = [...new Set(channels.filter(Boolean).map(item => item.url).filter(Boolean))].slice(0, 10);
+    if (!urls.length) return Promise.resolve();
+    return this.request('/api/play/prewarm', { urls }, { timeout: 6000, fetchImpl: this.fetchImpl }).catch(() => {});
   }
   forgetSource(channel) { tokens.delete(sourceKey(channel)); variants.delete(channel.id); }
   rememberLevels(channel, levels) {

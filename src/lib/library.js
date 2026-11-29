@@ -79,9 +79,17 @@ export function useLibrary() {
   }, []);
   const loadDefault = useCallback(async () => {
     setLoading(true); setBootstrapError('');
-    try { addSource(await api('/api/playlist', EXAMPLE_SOURCES[0])); }
-    catch (error) { setBootstrapError(error.message); }
-    finally { setLoading(false); setInitialized(true); }
+    let lastError = null;
+    try {
+      for (const candidate of EXAMPLE_SOURCES) {
+        try {
+          addSource(await api('/api/playlist', candidate));
+          lastError = null;
+          break;
+        } catch (error) { lastError = error; }
+      }
+      if (lastError) setBootstrapError(lastError.message);
+    } finally { setLoading(false); setInitialized(true); }
   }, [addSource]);
   useEffect(() => { if (!booted.current && initial === null) { booted.current = true; loadDefault(); } }, [initial, loadDefault]);
   useEffect(() => {

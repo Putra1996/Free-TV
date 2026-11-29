@@ -32,7 +32,7 @@ export const INITIAL_PLAYBACK_STATE = {
 };
 
 export class PlaybackEngine {
-  constructor(video, { Hls, client = new PlaybackClient(), onState = () => {}, onWatched = () => {}, now = () => performance.now(), debounceMs = 180, importMpegts = () => import('mpegts.js') } = {}) {
+  constructor(video, { Hls, client = new PlaybackClient(), onState = () => {}, onWatched = () => {}, now = () => performance.now(), debounceMs = 110, importMpegts = () => import('mpegts.js') } = {}) {
     this.video = video;
     this.Hls = Hls;
     this.client = client;

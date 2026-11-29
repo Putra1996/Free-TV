@@ -1,13 +1,17 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, Clock3, Compass, Film, Globe2, Heart, History, House, Keyboard, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, MonitorPlay, Mountain, Music2, Newspaper, Play, Plus, Radio, RefreshCw, Search, Settings2, ShieldCheck, Smile, Sparkles, Trash2, Tv, Upload, Volleyball, X } from 'lucide-react';
+import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, ClipboardPaste, Clock3, Compass, FileUp, Film, Globe2, Heart, History, House, Keyboard, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, MonitorPlay, Mountain, Music2, Newspaper, Play, Plus, Radio, RefreshCw, Search, Settings2, ShieldCheck, Smile, Sparkles, Trash2, Tv, Upload, Volleyball, X } from 'lucide-react';
 import ChannelCard, { ChannelSkeleton, navigateChannelGrid } from './components/ChannelCard.jsx';
 import ChannelLogo from './components/ChannelLogo.jsx';
 import ImportDialog from './components/ImportDialog.jsx';
 import Modal from './components/Modal.jsx';
 import StreamingSettings from './components/StreamingSettings.jsx';
 import { categoryOrder, sortRecommended, timeAgo, useLibrary } from './lib/library.js';
+import { PlaybackClient } from './lib/playback-client.js';
 import { EXAMPLE_SOURCES, redactSource } from '../lib/playlist.mjs';
 
+const sharedPrefetchClient = new PlaybackClient();
+let playerPreloaded = false;
+const preloadPlayer = () => { if (!playerPreloaded) { playerPreloaded = true; import('./components/Player.jsx').catch(() => {}); } };
 const Player = lazy(() => import('./components/Player.jsx'));
 const pageNames = { home: 'Beranda', channels: 'Semua channel', favorites: 'Favorit', history: 'Terakhir ditonton', playlists: 'Playlist saya', settings: 'Pengaturan' };
 const categoryIcons = { Semua: LayoutGrid, Hiburan: Tv, Film: Clapperboard, Olahraga: Volleyball, Berita: Newspaper, Dokumenter: Mountain, 'Anak-anak': Smile, Musik: Music2, Religi: Globe2, Edukasi: Sparkles, Dewasa: MonitorPlay };
@@ -40,13 +44,17 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(null);
   const [toasts, setToasts] = useState([]);
   const [now, setNow] = useState(Date.now());
   const searchRef = useRef(null);
+  const addMenuRef = useRef(null);
   const toastTimers = useRef([]);
-  const favoriteChannels = useMemo(() => library.channels.filter(channel => library.favorites.includes(channel.id)), [library.channels, library.favorites]);
-  const historyChannels = useMemo(() => library.history.map(item => { const channel = library.channels.find(channel => channel.id === item.id); return channel ? { ...channel, watchedAt: item.at } : null; }).filter(Boolean), [library.channels, library.history]);
+  const favoriteSet = useMemo(() => new Set(library.favorites), [library.favorites]);
+  const channelById = useMemo(() => new Map(library.channels.map(channel => [channel.id, channel])), [library.channels]);
+  const favoriteChannels = useMemo(() => library.channels.filter(channel => favoriteSet.has(channel.id)), [library.channels, favoriteSet]);
+  const historyChannels = useMemo(() => library.history.map(item => { const channel = channelById.get(item.id); return channel ? { ...channel, watchedAt: item.at } : null; }).filter(Boolean), [channelById, library.history]);
   const activeSources = library.sources.filter(source => source.enabled);
   const recommended = useMemo(() => sortRecommended(library.channels), [library.channels]);
   const featured = recommended.find(channel => channel.category === 'Dokumenter') || recommended[0];
@@ -76,10 +84,17 @@ export default function App() {
       if ((event.key === '/' && !typing) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) {
         event.preventDefault(); searchRef.current?.focus();
       }
-      if (event.key === 'Escape') { setQuery(''); setSidebarOpen(false); searchRef.current?.blur(); }
+      if (event.key.toLowerCase() === 'n' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault(); setAddMenuOpen(false); setImportState({});
+      }
+      if (event.key === 'Escape') { setQuery(''); setSidebarOpen(false); setAddMenuOpen(false); searchRef.current?.blur(); }
+    };
+    const closeDropdown = event => {
+      if (addMenuRef.current && !addMenuRef.current.contains(event.target)) setAddMenuOpen(false);
     };
     document.addEventListener('keydown', listener);
-    return () => document.removeEventListener('keydown', listener);
+    document.addEventListener('mousedown', closeDropdown);
+    return () => { document.removeEventListener('keydown', listener); document.removeEventListener('mousedown', closeDropdown); };
   }, [hasModal]);
 
   useEffect(() => { setVisibleCount(48); }, [category, query, sourceFilter, page]);
@@ -100,7 +115,8 @@ export default function App() {
   }, [baseChannels]);
 
   const filtered = useMemo(() => {
-    let result = baseChannels.filter(channel => (category === 'Semua' || channel.category === category) && `${channel.name} ${channel.category}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+    const q = query.trim().toLocaleLowerCase();
+    let result = baseChannels.filter(channel => (category === 'Semua' || channel.category === category) && (!q || `${channel.name} ${channel.category}`.toLocaleLowerCase().includes(q)));
     if (sort === 'az') result = [...result].sort((a, b) => a.name.localeCompare(b.name));
     else if (sort === 'za') result = [...result].sort((a, b) => b.name.localeCompare(a.name));
     else if (page !== 'history') result = sortRecommended(result);
@@ -108,12 +124,16 @@ export default function App() {
   }, [baseChannels, category, query, sort, page]);
 
   const toggleFavorite = useCallback(id => {
-    const wasFavorite = library.favorites.includes(id);
+    const wasFavorite = favoriteSet.has(id);
     library.toggleFavorite(id);
     notify(wasFavorite ? 'Channel dihapus dari favorit.' : 'Channel ditambahkan ke favorit.');
-  }, [library.favorites, library.toggleFavorite, notify]);
+  }, [favoriteSet, library.toggleFavorite, notify]);
 
   const playChannel = useCallback(channel => setActiveChannel(channel), []);
+  const warmChannelToken = useCallback(channel => {
+    preloadPlayer();
+    if (channel?.url) sharedPrefetchClient.prefetch(channel);
+  }, []);
   const openCategory = name => { setPage('channels'); setCategory(name); setQuery(''); setSourceFilter('all'); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const openSource = id => { setPage('channels'); setCategory('Semua'); setQuery(''); setSourceFilter(id); setSidebarOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const handleImport = source => {
@@ -148,7 +168,7 @@ export default function App() {
   };
 
   const renderCards = (limit, home = false) => <div className={`channel-grid ${!home && library.view === 'list' ? 'list-view' : ''} ${home ? 'home-channel-grid' : ''}`} onKeyDown={navigateChannelGrid}>
-    {library.loading ? Array.from({ length: 6 }, (_item, index) => <ChannelSkeleton key={index} />) : filtered.slice(0, limit).map(channel => <ChannelCard key={channel.id} channel={channel} favorite={library.favorites.includes(channel.id)} onFavorite={toggleFavorite} onPlay={playChannel} showQuality={library.settings.showQuality} watchedAt={page === 'history' && channel.watchedAt ? timeAgo(channel.watchedAt) : null} />)}
+    {library.loading ? Array.from({ length: 6 }, (_item, index) => <ChannelSkeleton key={index} />) : filtered.slice(0, limit).map(channel => <ChannelCard key={channel.id} channel={channel} favorite={favoriteSet.has(channel.id)} onFavorite={toggleFavorite} onPlay={playChannel} onWarm={warmChannelToken} showQuality={library.settings.showQuality} watchedAt={page === 'history' && channel.watchedAt ? timeAgo(channel.watchedAt) : null} />)}
   </div>;
 
   const renderSettings = () => <div className="settings-layout">
@@ -183,15 +203,16 @@ export default function App() {
       <div className="sidebar-section-label">RUANG HIBURAN ANDA</div>
       <nav className="main-nav">{[{ id: 'home', icon: House }, { id: 'channels', icon: LayoutGrid, count: library.channels.length }, { id: 'favorites', icon: Heart, count: favoriteChannels.length }, { id: 'history', icon: History }].map(item => <button key={item.id} className={`nav-item ${page === item.id ? 'active' : ''}`} onClick={() => navigate(item.id)} aria-current={page === item.id ? 'page' : undefined}><item.icon size={19} strokeWidth={page === item.id ? 2 : 1.7} /><span>{pageNames[item.id]}</span>{item.count > 0 && <em>{item.count}</em>}</button>)}</nav>
       <div className="sidebar-divider" />
-      <div className="sidebar-section-label collection-label"><span>KOLEKSI SAYA</span><button className="tiny-button" onClick={() => setImportState({})} aria-label="Tambah playlist ke koleksi"><Plus size={15} /></button></div>
+      <div className="sidebar-section-label collection-label"><span>KOLEKSI SAYA</span><button className="tiny-button" onClick={() => { setSidebarOpen(false); setImportState({}); }} aria-label="Tambah playlist ke koleksi"><Plus size={15} /></button></div>
       <button className={`nav-item ${page === 'playlists' ? 'active' : ''}`} onClick={() => navigate('playlists')} aria-current={page === 'playlists' ? 'page' : undefined}><ListVideo size={19} strokeWidth={1.7} /><span>Playlist saya</span>{library.sources.length > 0 && <em>{library.sources.length}</em>}</button>
+      <button className="nav-item nav-item-accent" onClick={() => { setSidebarOpen(false); setImportState({}); }}><Plus size={18} strokeWidth={2} /><span>Tambah playlist</span></button>
       <div className="sidebar-playlists">{library.sources.slice(0, 4).map(source => <button key={source.id} onClick={() => openSource(source.id)} title={source.name} className={page === 'channels' && sourceFilter === source.id ? 'selected' : ''}><i className={!source.enabled ? 'off' : source.lastError ? 'warning' : ''} /><span>{source.name}</span></button>)}</div>
-      <button className="sidebar-add" onClick={() => setImportState({})}><Plus size={16} />Tambah playlist</button>
+      <button className="sidebar-add" onClick={() => { setSidebarOpen(false); setImportState({}); }}><Plus size={16} />Impor M3U / Stream</button>
       <div className="sidebar-bottom"><div className="sidebar-tip"><span className="tip-icon"><Sparkles size={18} /></span><strong>Satu tempat. Banyak cerita.</strong><p>Playlist favorit Anda,<br />selalu siap menemani.</p><span className="tip-decoration" aria-hidden="true"><Radio size={75} strokeWidth={0.7} /></span></div><button className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}><Settings2 size={18} strokeWidth={1.7} /><span>Pengaturan</span></button><button className="nav-item" onClick={() => setHelpOpen(true)}><CircleHelp size={18} strokeWidth={1.7} /><span>Bantuan & pintasan</span><ArrowUpRight size={14} /></button><div className="sidebar-profile"><span className="profile-avatar">P</span><div><strong>Profil pribadi</strong><small>Tersimpan di perangkat ini</small></div><span className="profile-status" title="Penyimpanan lokal" /></div></div>
     </aside>
 
     <div className="main-shell">
-      <header className="topbar"><div className="topbar-location"><button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Buka navigasi" aria-expanded={sidebarOpen} aria-controls="primary-sidebar"><Menu size={21} /></button><span className="desktop-breadcrumb">Jelajahi<ChevronRight size={13} /></span><strong>{pageNames[page]}</strong></div><div className={`global-search ${query ? 'has-query' : ''}`}><Search size={18} /><input ref={searchRef} aria-label="Cari channel" placeholder="Cari channel favorit Anda…" value={query} onChange={event => { setQuery(event.target.value); if (!['channels', 'favorites', 'history'].includes(page)) { setPage('channels'); setCategory('Semua'); setSourceFilter('all'); } }} />{query ? <button className="tiny-button" aria-label="Hapus pencarian" onClick={() => { setQuery(''); searchRef.current.focus(); }}><X size={15} /></button> : <kbd>/</kbd>}</div><div className="topbar-right"><div className="topbar-clock"><Clock3 size={15} /><span>{new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(now).replace('.', ':')}<small>WIB</small></span></div><span className="topbar-divider" /><button className="topbar-profile" title="Pengaturan profil lokal" aria-label="Pengaturan profil lokal" onClick={() => navigate('settings')}>P</button></div></header>
+      <header className="topbar"><div className="topbar-location"><button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Buka navigasi" aria-expanded={sidebarOpen} aria-controls="primary-sidebar"><Menu size={21} /></button><span className="desktop-breadcrumb">Jelajahi<ChevronRight size={13} /></span><strong>{pageNames[page]}</strong></div><div className={`global-search ${query ? 'has-query' : ''}`}><Search size={18} /><input ref={searchRef} aria-label="Cari channel" placeholder="Cari channel favorit Anda…" value={query} onChange={event => { setQuery(event.target.value); if (!['channels', 'favorites', 'history'].includes(page)) { setPage('channels'); setCategory('Semua'); setSourceFilter('all'); } }} />{query ? <button className="tiny-button" aria-label="Hapus pencarian" onClick={() => { setQuery(''); searchRef.current.focus(); }}><X size={15} /></button> : <kbd>/</kbd>}</div><div className="topbar-right"><div className="topbar-add-menu" ref={addMenuRef}><button className={`topbar-add-trigger ${addMenuOpen ? 'open' : ''}`} aria-label="Menu tambah playlist" aria-haspopup="menu" aria-expanded={addMenuOpen} onClick={() => setAddMenuOpen(previous => !previous)}><Plus size={15} /><span>Playlist</span><ChevronDown size={13} /></button>{addMenuOpen && <div className="topbar-dropdown" role="menu" aria-label="Pilihan tambah playlist"><button role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'url' }); }}><Link2 size={15} /><div><strong>Dari URL playlist</strong><small>Impor tautan M3U, M3U8, atau PHP</small></div></button><button role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'file' }); }}><FileUp size={15} /><div><strong>Unggah file lokal</strong><small>Pilih file .m3u / .m3u8 dari perangkat</small></div></button><button role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'text' }); }}><ClipboardPaste size={15} /><div><strong>Tempel teks M3U</strong><small>Salin & tempel daftar channel langsung</small></div></button><button role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'channel' }); }}><Radio size={15} /><div><strong>Tambah stream langsung</strong><small>Masukkan satu URL siaran HLS / TS</small></div></button><div className="dropdown-divider" /><button role="menuitem" onClick={() => { setAddMenuOpen(false); navigate('playlists'); }}><ListVideo size={15} /><div><strong>Kelola semua playlist</strong><small>{library.sources.length} sumber tersimpan</small></div></button></div>}</div><div className="topbar-clock"><Clock3 size={15} /><span>{new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(now).replace('.', ':')}<small>WIB</small></span></div><span className="topbar-divider" /><button className="topbar-profile" title="Pengaturan profil lokal" aria-label="Pengaturan profil lokal" onClick={() => navigate('settings')}>P</button></div></header>
       <main className={`main-content page-${page}`}>
         <div className="page-heading"><div><p className="eyebrow">{page === 'home' ? 'SELAMAT DATANG DI TIVORA' : page === 'favorites' ? 'KOLEKSI PERSONAL ANDA' : page === 'history' ? 'LANJUTKAN MOMEN ANDA' : page === 'playlists' ? 'SUMBER HIBURAN ANDA' : page === 'settings' ? 'SESUAI CARA ANDA' : 'DUNIA HIBURAN DALAM GENGGAMAN'}</p><h1>{page === 'home' ? <>Mau nonton apa hari ini<span className="accent-text">?</span></> : page === 'favorites' ? 'Selalu ada tempat untuk favorit.' : page === 'history' ? 'Kembali ke tontonan terakhir.' : page === 'playlists' ? 'Playlist, rapi dalam satu tempat.' : page === 'settings' ? 'Nyaman, sesuai keinginan Anda.' : query ? <>Hasil pencarian<span className="accent-text">.</span></> : <>Semua channel, satu layar<span className="accent-text">.</span></>}</h1><p className="page-subtitle">{page === 'home' ? 'Satu tempat untuk semua channel favorit Anda.' : page === 'favorites' ? 'Channel pilihan Anda, tinggal satu ketukan.' : page === 'history' ? 'Temukan kembali channel yang sudah Anda nikmati.' : page === 'playlists' ? 'Kelola sumber tontonan Anda, tanpa ribet.' : page === 'settings' ? 'Sentuhan kecil untuk pengalaman menonton yang lebih personal.' : query ? `${filtered.length} channel ditemukan untuk “${query}”.` : `Jelajahi ${library.channels.length.toLocaleString('id-ID')} channel dari playlist Anda.`}</p></div>{page !== 'settings' && <button className="button button-primary add-playlist-button" onClick={() => setImportState({})}><Plus size={18} />Tambah playlist</button>}</div>
         {library.storageError && <div className="inline-alert warning storage-alert" role="alert"><AlertCircle size={18} /><span>Penyimpanan browser penuh atau diblokir. Perubahan sesi ini mungkin tidak tersimpan saat halaman ditutup.</span></div>}
@@ -210,7 +231,7 @@ export default function App() {
 
     {importState && <ImportDialog onClose={() => setImportState(null)} onImported={handleImport} initialSource={importState} />}
     {activeChannel && <Suspense fallback={<div className="player-lazy-loading"><LoaderCircle className="spin" size={30} /><span>Menyiapkan pemutar…</span></div>}><Player channel={activeChannel} channels={recommended} favorites={library.favorites} onFavorite={toggleFavorite} onPlay={playChannel} onClose={() => setActiveChannel(null)} settings={library.settings} channelQualities={library.channelQualities} onChannelQuality={library.setChannelQuality} onGlobalQuality={library.applyGlobalQuality} onSettings={library.setSettings} onWatched={library.markWatched} notify={notify} /></Suspense>}
-    {helpOpen && <Modal title="Sedikit bantuan, banyak tontonan." description="Kenali Tivora dalam satu menit." onClose={() => setHelpOpen(false)} className="help-modal"><div className="help-steps"><div><span>01</span><section><h3>Bawa playlist Anda</h3><p>Tambahkan URL M3U/M3U8 atau unggah file. URL PHP juga didukung jika isinya adalah playlist, bukan halaman web.</p></section></div><div><span>02</span><section><h3>Temukan tontonan yang pas</h3><p>Jelajahi kategori, cari nama channel, lalu ketuk untuk menonton. Ikon hati menyimpan channel ke Favorit.</p></section></div><div><span>03</span><section><h3>Atur ruang hiburan Anda</h3><p>Playlist, favorit, riwayat, dan preferensi disimpan di browser ini. Menghapus data browser akan menghapus koleksi lokal Anda.</p></section></div></div><div className="shortcut-section"><h3><Keyboard size={17} />Jalan pintas, lebih nyaman</h3><div><span>Cari channel</span><kbd>/</kbd><span>atau</span><kbd>Ctrl K</kbd></div><div><span>Putar / jeda video</span><kbd>Spasi</kbd></div><div><span>Channel sebelumnya / berikutnya</span><kbd>←</kbd><kbd>→</kbd></div><div><span>Layar penuh / suara</span><kbd>F</kbd><kbd>M</kbd></div><div><span>Tutup pemutar atau dialog</span><kbd>Esc</kbd></div></div><div className="inline-alert info"><CircleHelp size={18} /><span>Channel tidak bisa diputar? Sumber mungkin offline, membatasi wilayah, memerlukan izin, atau memakai codec/DRM yang tidak didukung browser. Tivora tidak melewati pembatasan akses.</span></div><div className="modal-actions"><button className="button button-primary" onClick={() => setHelpOpen(false)}>Siap menjelajah<ArrowRight size={16} /></button></div></Modal>}
+    {helpOpen && <Modal title="Sedikit bantuan, banyak tontonan." description="Kenali Tivora dalam satu menit." onClose={() => setHelpOpen(false)} className="help-modal"><div className="help-steps"><div><span>01</span><section><h3>Bawa playlist Anda</h3><p>Gunakan menu <b>+ Playlist</b> di atas atau samping untuk mengimpor URL M3U/M3U8, mengunggah file, menempel teks M3U, atau menambah URL stream langsung.</p></section></div><div><span>02</span><section><h3>Temukan tontonan yang pas</h3><p>Jelajahi kategori, cari nama channel, lalu ketuk untuk menonton. Ikon hati menyimpan channel ke Favorit.</p></section></div><div><span>03</span><section><h3>Atur ruang hiburan Anda</h3><p>Playlist, favorit, riwayat, dan preferensi disimpan di browser ini. Menghapus data browser akan menghapus koleksi lokal Anda.</p></section></div></div><div className="shortcut-section"><h3><Keyboard size={17} />Jalan pintas, lebih nyaman</h3><div><span>Cari channel</span><kbd>/</kbd><span>atau</span><kbd>Ctrl K</kbd></div><div><span>Tambah playlist baru</span><kbd>N</kbd></div><div><span>Putar / jeda video</span><kbd>Spasi</kbd></div><div><span>Channel sebelumnya / berikutnya</span><kbd>←</kbd><kbd>→</kbd></div><div><span>Layar penuh / suara</span><kbd>F</kbd><kbd>M</kbd></div><div><span>Tutup pemutar atau dialog</span><kbd>Esc</kbd></div></div><div className="inline-alert info"><CircleHelp size={18} /><span>Channel tidak bisa diputar? Sumber mungkin offline, membatasi wilayah, memerlukan izin, atau memakai codec/DRM yang tidak didukung browser. Tivora tidak melewati pembatasan akses.</span></div><div className="modal-actions"><button className="button button-primary" onClick={() => setHelpOpen(false)}>Siap menjelajah<ArrowRight size={16} /></button></div></Modal>}
     {confirmation && <Modal title={confirmation.title} description={confirmation.description} onClose={() => setConfirmation(null)} className="confirm-modal"><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirmation(null)}>Batal</button><button className="button button-danger" onClick={() => { confirmation.action(); setConfirmation(null); }}><Trash2 size={16} />{confirmation.actionLabel}</button></div></Modal>}
     <div className="toast-stack" aria-live="polite">{toasts.map(toast => <div key={toast.id} className={`toast toast-${toast.type}`} role="status">{toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <CircleHelp size={18} />}<span>{toast.message}</span><button className="tiny-button" aria-label="Tutup notifikasi" onClick={() => setToasts(previous => previous.filter(item => item.id !== toast.id))}><X size={15} /></button></div>)}</div>
   </div>;
