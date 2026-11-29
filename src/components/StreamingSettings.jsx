@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, ArrowRight, Check, Globe2, Info, MonitorPlay, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { BUFFER_PROFILES, QUALITY_OPTIONS, qualityLabel } from '../../lib/streaming.mjs';
 import { clearCodecProfiles, codecProfileCount } from '../lib/playback-client.js';
+import { isStaticHost } from '../lib/runtime.js';
 import { SettingSwitch } from './QualityPanel.jsx';
 import ChannelLogo from './ChannelLogo.jsx';
 
@@ -16,8 +17,9 @@ export default function StreamingSettings({ settings, sources, channelQualities,
   const filtered = useMemo(() => channels.filter(channel => (!onlyCustom || Object.hasOwn(channelQualities, channel.id)) && channel.name.toLocaleLowerCase().includes(query.toLocaleLowerCase())).sort((a, b) => a.name.localeCompare(b.name)), [channels, query, onlyCustom, channelQualities]);
   useEffect(() => { setCount(6); }, [query, onlyCustom]);
   useEffect(() => {
+    if (isStaticHost()) return undefined;
     const controller = new AbortController();
-    fetch('/api/compat/capabilities', { signal: controller.signal }).then(response => response.ok ? response.json() : null).then(setCaps).catch(() => {});
+    fetch('/api/compat/capabilities', { signal: controller.signal }).then(response => response.ok && String(response.headers.get('content-type') || '').includes('application/json') ? response.json() : null).then(setCaps).catch(() => {});
     return () => controller.abort();
   }, []);
   const applyAll = () => {

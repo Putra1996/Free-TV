@@ -1,4 +1,5 @@
 import { qualityPlan } from '../../lib/streaming.mjs';
+import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 const tokens = new Map();
 const pendingTokens = new Map();
@@ -33,7 +34,33 @@ export function rememberedCodec(channelId) {
 }
 export function forgetCodec(channelId) { delete codecProfiles[channelId]; try { storage()?.setItem(codecKey, JSON.stringify(codecProfiles)); } catch {} }
 
+export function staticPlaybackFallback(path, data = {}) {
+  if (path === '/api/play') {
+    let parsed;
+    try { parsed = new URL(String(data.url || '').trim()); } catch { throw new Error('Alamat channel tidak tersedia.'); }
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
+      throw new Error('Protokol sumber siaran tidak didukung.');
+    }
+    if (typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:' && parsed.protocol === 'http:') {
+      throw new Error('Channel ini masih menggunakan HTTP sehingga diblokir keamanan HTTPS browser. Pilih channel HTTPS atau jalankan Tivora pada mode server.');
+    }
+    const kind = /\.(mp4|webm|ogg|ogv)$/i.test(parsed.pathname) ? 'native' : /\.(ts|mpegts|flv)$/i.test(parsed.pathname) ? 'mpegts' : 'hls';
+    return {
+      streamUrl: parsed.href,
+      kind,
+      direct: true,
+      expiresIn: 12 * 60 * 60,
+      capabilities: { transcoding: false, maxTranscodeHeight: 0, maxSessions: 0, cpuBudget: 0, warmSeconds: 0 },
+    };
+  }
+  if (path === '/api/play/prewarm' || path === '/api/compat/release' || path === '/api/compat/close') {
+    return { ok: true, warmed: 0 };
+  }
+  throw new Error('Konversi server tidak tersedia pada mode halaman statis.');
+}
+
 export async function playbackRequest(path, data, { signal, timeout = 15000, fetchImpl = globalThis.fetch, keepalive = false } = {}) {
+  if (isStaticHost()) return staticPlaybackFallback(path, data);
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeout);
@@ -42,6 +69,10 @@ export async function playbackRequest(path, data, { signal, timeout = 15000, fet
   signal?.addEventListener('abort', abort, { once: true });
   try {
     const response = await fetchImpl(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), signal: controller.signal, keepalive });
+    if (isMissingApiResponse(response)) {
+      markStaticHost();
+      return staticPlaybackFallback(path, data);
+    }
     let body;
     try { body = await response.json(); } catch { throw new Error('Server mengirim respons yang tidak dapat dibaca.'); }
     if (!response.ok) throw Object.assign(new Error(body.error || 'Permintaan pemutar gagal.'), { status: response.status, code: body.code, retryAfter: Number(response.headers?.get?.('Retry-After')) || 0 });

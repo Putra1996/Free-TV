@@ -2,8 +2,26 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+function tivoraHtmlPlugin() {
+  return {
+    name: 'tivora-html-entry',
+    enforce: 'pre',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        return html
+          .replace('href="./public/favicon.svg"', 'href="/favicon.svg"')
+          .replace('href="./public/fonts/fonts.css"', 'href="/fonts/fonts.css"')
+          .replace(/\s*<link[^>]*data-pages-css[^>]*>/i, '')
+          .replace(/<script[^>]*data-pages-boot[^>]*><\/script>/i, '<script type="module" src="/src/main.jsx"></script>');
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  base: './',
+  plugins: [tivoraHtmlPlugin(), react(), tailwindcss()],
   server: { host: '0.0.0.0', port: 3000, allowedHosts: true, cors: true },
   build: {
     rollupOptions: {
@@ -18,4 +36,3 @@ export default defineConfig({
     },
   },
 });
-
