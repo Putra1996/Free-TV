@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_ORDER, EXAMPLE_SOURCES, findMirroredPlaylistSlug, inferCategory, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
-import { fetchPlaylistViaBridge } from './https-relay.js';
+import { fetchPlaylistViaBridge, getCustomRelayUrl } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 export const DEFAULT_SETTINGS = DEFAULT_STREAM_SETTINGS;
@@ -138,6 +138,8 @@ export function useLibrary() {
           .filter(source => source && typeof source.id === 'string' && typeof source.name === 'string' && Array.isArray(source.channels))
           .map(source => ({
             ...source,
+            enabled: source.enabled !== false,
+            updatedAt: Number.isFinite(Number(source.updatedAt)) && Number(source.updatedAt) > 0 ? Number(source.updatedAt) : Date.now(),
             syncing: false,
             channels: source.channels.filter(channel => channel && typeof channel.id === 'string' && typeof channel.name === 'string' && typeof channel.url === 'string'),
           }))
@@ -398,9 +400,15 @@ export function sortRecommended(channels, statusMap = {}) {
   }).sort((a, b) => a.rank - b.rank).map(item => item.channel);
 }
 export function timeAgo(timestamp) {
-  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  const numeric = Number(timestamp);
+  if (!Number.isFinite(numeric) || numeric <= 0) return 'Baru saja';
+  const minutes = Math.max(0, Math.floor((Date.now() - numeric) / 60000));
   if (minutes < 1) return 'Baru saja';
   if (minutes < 60) return `${minutes} menit lalu`;
   if (minutes < 1440) return `${Math.floor(minutes / 60)} jam lalu`;
-  return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(timestamp);
+  try {
+    return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(numeric);
+  } catch {
+    return 'Baru saja';
+  }
 }

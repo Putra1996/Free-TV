@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api } from '../../src/lib/library.js';
+import { api, sortRecommended, timeAgo } from '../../src/lib/library.js';
 import { PlaybackClient } from '../../src/lib/playback-client.js';
 import { setStaticHostForTests } from '../../src/lib/runtime.js';
 
@@ -117,6 +117,16 @@ test('static host mode parses uploaded/pasted M3U, fetches CORS playlists, and p
     assert.equal(source.kind, 'hls');
     assert.equal(source.streamUrl, 'https://iptv.example/live/tvri.m3u8');
     assert.equal(source.capabilities.transcoding, false);
+
+    setStaticHostForTests(true);
+    const ordered = sortRecommended([
+      { id: 'ch-locked', name: 'RCTI HD', url: 'https://cdn.example/locked.m3u8', headers: { referer: 'https://portal.example/' } },
+      { id: 'ch-open', name: 'RCTI HD (Publik)', url: 'https://cdn.example/open.m3u8', headers: {} },
+    ], { 'ch-open': 'online' });
+    assert.equal(ordered[0].id, 'ch-open');
+    assert.equal(timeAgo(undefined), 'Baru saja');
+    assert.equal(timeAgo(NaN), 'Baru saja');
+    assert.equal(typeof timeAgo(Date.now() - 86400 * 3000), 'string');
   } finally {
     setStaticHostForTests(false);
   }
