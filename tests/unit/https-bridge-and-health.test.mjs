@@ -371,7 +371,8 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
   // Verify all 6 required presets use clean GitHub Pages HTTPS mirror URLs and have >= 100 real channels each
   const requiredPresets = EXAMPLE_SOURCES.slice(0, 6);
   assert.equal(requiredPresets.length, 6);
-  const riskyHostRe = /(?:^|\.)(?:hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id)$/i;
+  const riskyHostRe = /(?:^|\.)(?:hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk)$/i;
+  const approvedHttpHeadends = new Set(['202.150.172.59', '103.165.207.108', '103.58.160.157', '122.248.43.242', '125.227.210.55', '45.171.64.30', 'livestream.biznetvideo.net']);
 
   for (const preset of requiredPresets) {
     assert.ok(preset.url.startsWith('https://putra1996.github.io/Free-TV/public/playlists/'), `Preset ${preset.name} must use clean same-origin HTTPS mirror`);
@@ -381,9 +382,28 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
     assert.ok(parsed.channels.length >= 100, `Expected >= 100 channels in ${preset.slug}.m3u, got ${parsed.channels.length}`);
     for (const ch of parsed.channels) {
       const streamUrl = new URL(ch.url);
-      assert.equal(streamUrl.protocol, 'https:', `All bundled channels in ${preset.slug} must use HTTPS: ${ch.url}`);
+      if (streamUrl.protocol === 'http:') {
+        assert.equal(approvedHttpHeadends.has(streamUrl.hostname), true, `HTTP stream in ${preset.slug} must be an approved clean broadcast headend: ${ch.url}`);
+      } else {
+        assert.equal(streamUrl.protocol, 'https:', `Bundled channel in ${preset.slug} must use HTTPS: ${ch.url}`);
+      }
       assert.equal(riskyHostRe.test(streamUrl.hostname), false, `Bundled channel host must be Safe-Browsing clean: ${streamUrl.hostname}`);
+      assert.notEqual(ch.drm?.type, 'widevine', `Bundled channel in ${preset.slug} must not depend on broken external Widevine proxy: ${ch.name}`);
+      if (ch.logo) {
+        const logoUrl = new URL(ch.logo);
+        assert.equal(logoUrl.protocol, 'https:', `Bundled channel logo must use HTTPS: ${ch.logo}`);
+        assert.equal(riskyHostRe.test(logoUrl.hostname), false, `Bundled channel logo host must be Safe-Browsing clean: ${logoUrl.hostname}`);
+      }
     }
+  }
+
+  // Verify Indosiar HD is present and open (no Referer/Origin lock, no Widevine) in IndiHome TV & IPTV-Org Indonesia
+  for (const slug of ['indihometv', 'iptv-org-id']) {
+    const parsed = parseM3U(fs.readFileSync(new URL(`../../public/playlists/${slug}.m3u`, import.meta.url), 'utf8'));
+    const indosiar = parsed.channels.find(ch => /indosiar/i.test(ch.name));
+    assert.ok(indosiar, `Expected Indosiar in ${slug}.m3u`);
+    assert.equal(Boolean(indosiar.headers?.referer || indosiar.headers?.origin), false, `Primary Indosiar in ${slug}.m3u must not be Referer/Origin locked`);
+    assert.equal(indosiar.drm, undefined, `Primary Indosiar in ${slug}.m3u must not be DRM-locked`);
   }
 });
 
@@ -506,6 +526,124 @@ test('StaticBridgeHlsLoader triggers onDashDetected when a .php stream URL dynam
   );
   await new Promise(resolve => setTimeout(resolve, 30));
   assert.equal(detectedDashUrl, 'https://portal.example/tivora/stream.php?id=rcti');
+});
+
+test('Shaka DASH relay preserves original manifestUrl for relative segment resolution and binary gateway survives transient 429', async () => {
+  const prevLocation = globalThis.location;
+  const prevShaka = globalThis.shaka;
+  globalThis.location = {
+    protocol: 'https:',
+    hostname: 'putra1996.github.io',
+    pathname: '/Free-TV/',
+    origin: 'https://putra1996.github.io',
+  };
+  setStaticHostForTests(true);
+  resetRelayStateForTests();
+
+  const loadedManifestUris = [];
+  const filteredSegmentUris = [];
+
+  class MockShakaPlayer {
+    static isBrowserSupported() { return true; }
+    constructor() {
+      this.filter = null;
+    }
+    async attach() {}
+    configure() {}
+    getNetworkingEngine() {
+      return {
+        registerRequestFilter: fn => { this.filter = fn; },
+      };
+    }
+    addEventListener() {}
+    async load(manifestUri) {
+      loadedManifestUris.push(manifestUri);
+      if (loadedManifestUris.length === 1) {
+        throw new Error('Direct CORS blocked on DASH manifest');
+      }
+      // Simulate Shaka resolving a relative segment URL against manifestUri!
+      const resolvedSeg = new URL('chunks/seg-001.m4s', manifestUri).href;
+      const req = { uris: [resolvedSeg] };
+      this.filter?.(1, req);
+      filteredSegmentUris.push(req.uris[0]);
+    }
+    async destroy() {}
+  }
+
+  globalThis.shaka = {
+    Player: MockShakaPlayer,
+    net: { NetworkingEngine: { RequestType: { SEGMENT: 1 } } },
+  };
+
+  const mockVideo = new EventTarget();
+  Object.assign(mockVideo, {
+    paused: true,
+    currentTime: 0,
+    readyState: 3,
+    volume: 0.8,
+    muted: false,
+    buffered: { length: 0 },
+    removeAttribute() {},
+    getAttribute() { return ''; },
+    load() {},
+    play() { return Promise.resolve(); },
+    pause() {},
+  });
+
+  const engine = new PlaybackEngine(mockVideo, {
+    Hls: { isSupported: () => true, Events: {}, ErrorTypes: {} },
+    client: new PlaybackClient({ fetchImpl: async () => new Response('', { status: 200 }) }),
+    debounceMs: 0,
+  });
+
+  try {
+    await engine.startDashPipeline(
+      {
+        id: engine.pipeline ? engine.pipeline.id : 'p1',
+        channel: { id: 'ch-dash', name: 'Test DASH', url: 'https://cdn.example/live/channel/index.mpd', headers: {} },
+        source: { direct: true, kind: 'dash', streamUrl: 'https://cdn.example/live/channel/index.mpd' },
+        preferences: { autoplay: false },
+        context: { metrics: {} },
+        timers: new Set(),
+      },
+      'https://cdn.example/live/channel/index.mpd',
+    );
+    // Because pipeline wasn't active on engine.pipeline, let's run through engine.switch properly:
+    engine.switch(
+      { id: 'ch-dash', name: 'Test DASH', url: 'https://cdn.example/live/channel/index.mpd', streamKind: 'dash', headers: {} },
+      { autoplay: false },
+    );
+    await new Promise(resolve => setTimeout(resolve, 40));
+
+    assert.equal(loadedManifestUris[0], 'https://cdn.example/live/channel/index.mpd');
+    assert.equal(loadedManifestUris[1], 'https://cdn.example/live/channel/index.mpd', 'Retry with forceRelay must still pass un-proxied manifestUrl to dashPlayer.load');
+    assert.match(filteredSegmentUris[0], /^https:\/\/api\.codetabs\.com\/v1\/proxy\?quest=https%3A%2F%2Fcdn\.example%2Flive%2Fchannel%2Fchunks%2Fseg-001\.m4s/);
+
+    // Verify transient 429 on sole binary gateway does NOT permanently block subsequent HTTP->HTTPS segment loads
+    let segAttempts = 0;
+    const segFetch = async url => {
+      assert.match(String(url), /^https:\/\/api\.codetabs\.com\/v1\/proxy/);
+      segAttempts++;
+      if (segAttempts === 1) return new Response('Too Many Requests', { status: 429 });
+      return new Response(new Uint8Array([0x47, 0x40, 0x00, 0x10]), { status: 200, headers: { 'content-type': 'video/mp2t' } });
+    };
+    const Loader = createStaticBridgeHlsLoader(segFetch);
+    const loader1 = new Loader();
+    await new Promise(resolve => {
+      loader1.load({ url: 'http://202.150.172.59/Indosiar/seg1.ts', type: 'fragment', responseType: 'arraybuffer' }, {}, { onSuccess: resolve, onError: resolve });
+    });
+    const loader2 = new Loader();
+    const secondSeg = await new Promise((resolve, reject) => {
+      loader2.load({ url: 'http://202.150.172.59/Indosiar/seg2.ts', type: 'fragment', responseType: 'arraybuffer' }, {}, { onSuccess: res => resolve(res), onError: err => reject(new Error(err.text)) });
+    });
+    assert.equal(secondSeg.data.byteLength, 4);
+  } finally {
+    engine.dispose();
+    globalThis.shaka = prevShaka;
+    globalThis.location = prevLocation;
+    setStaticHostForTests(false);
+    resetRelayStateForTests();
+  }
 });
 
 

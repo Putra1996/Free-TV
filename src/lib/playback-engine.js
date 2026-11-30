@@ -1,27 +1,23 @@
 import { bufferConfig, bufferedAhead, conversionHeight, normalizeSettings, qualityHeight, qualityPlan } from '../../lib/streaming.mjs';
-import { createStaticBridgeHlsLoader, wrapUrlForHttpsPlayback } from './https-relay.js';
+import { createStaticBridgeHlsLoader, getCustomRelayUrl, wrapUrlForHttpsPlayback } from './https-relay.js';
 import { PlaybackClient } from './playback-client.js';
 
 let shakaPromise = null;
-function loadShakaPlayer() {
+function loadShakaPlayer({ importShaka = () => import('shaka-player') } = {}) {
   if (globalThis.shaka?.Player) return Promise.resolve(globalThis.shaka);
   if (shakaPromise) return shakaPromise;
-  if (typeof document === 'undefined') return Promise.reject(new Error('Pemutar DASH memerlukan lingkungan browser.'));
-  shakaPromise = new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = 'https://cdn.jsdelivr.net/npm/shaka-player@4.12.6/dist/shaka-player.compiled.min.js';
-    script.async = true;
-    script.onload = () => {
-      globalThis.shaka?.polyfill?.installAll?.();
-      if (globalThis.shaka?.Player) resolve(globalThis.shaka);
-      else reject(new Error('Pustaka pemutar DASH gagal dimuat.'));
-    };
-    script.onerror = () => {
+  shakaPromise = Promise.resolve()
+    .then(() => importShaka())
+    .then(mod => {
+      const shaka = mod?.default?.Player ? mod.default : (mod?.Player ? mod : globalThis.shaka);
+      shaka?.polyfill?.installAll?.();
+      if (!shaka?.Player) throw new Error('Pustaka pemutar DASH gagal dimuat.');
+      return shaka;
+    })
+    .catch(error => {
       shakaPromise = null;
-      reject(new Error('Tidak dapat memuat modul pemutar MPEG-DASH. Periksa koneksi internet Anda.'));
-    };
-    document.head.appendChild(script);
-  });
+      throw error instanceof Error ? error : new Error('Tidak dapat memuat modul pemutar MPEG-DASH.');
+    });
   return shakaPromise;
 }
 
@@ -291,21 +287,33 @@ export class PlaybackEngine {
     if (channel.drm?.widevineServer) servers['com.widevine.alpha'] = channel.drm.widevineServer;
     if (Object.keys(servers).length) drmConfig.servers = servers;
     if (Object.keys(drmConfig).length) dashPlayer.configure({ drm: drmConfig });
+    const isAlreadyRelayed = uri => /api\.codetabs\.com\/v1\/proxy|api\.allorigins\.win\//i.test(String(uri || ''))
+      || (getCustomRelayUrl() && String(uri || '').startsWith(getCustomRelayUrl()));
     dashPlayer.getNetworkingEngine()?.registerRequestFilter((type, request) => {
       const isBinary = type === shaka.net?.NetworkingEngine?.RequestType?.SEGMENT;
-      request.uris = (request.uris || []).map(uri => wrapUrlForHttpsPlayback(uri, {
+      request.uris = (request.uris || []).map(uri => (isAlreadyRelayed(uri) ? uri : wrapUrlForHttpsPlayback(uri, {
         binary: Boolean(isBinary),
         forceRelay,
         upstreamHeaders: channel.headers,
-      }));
+      })));
     });
     dashPlayer.addEventListener('error', event => {
       if (!this.active(pipeline) || pipeline.dashPlayer !== dashPlayer) return;
       const detail = event?.detail;
-      if (detail?.severity === 2) this.fail(pipeline, 'Siaran MPEG-DASH tidak dapat diputar atau kunci DRM tidak sesuai.');
+      if (detail?.severity === 2) {
+        const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !getCustomRelayUrl();
+        const isWidevine = channel.drm?.type === 'widevine';
+        const reason = isWidevine
+          ? 'Siaran ini memerlukan lisensi Widevine DRM penyedia resmi yang tidak diizinkan pada domain web statis.'
+          : hasLockedHeaders
+            ? 'Siaran DASH ini dikunci header Referer/Origin oleh server penyedia. Atur Relay HTTPS pribadi di Pengaturan atau gunakan mode server lokal.'
+            : 'Siaran MPEG-DASH tidak dapat diputar atau kunci DRM tidak sesuai.';
+        this.fail(pipeline, reason);
+      }
     });
     try {
-      await dashPlayer.load(wrapUrlForHttpsPlayback(manifestUrl, { forceRelay, upstreamHeaders: channel.headers }));
+      // Keep original manifestUrl so Shaka resolves relative <SegmentTemplate>/<BaseURL> paths against the real CDN origin
+      await dashPlayer.load(manifestUrl);
     } catch (loadError) {
       if (!this.active(pipeline)) return;
       if (!forceRelay && /^https:\/\//i.test(manifestUrl)) {
@@ -314,6 +322,10 @@ export class PlaybackEngine {
         pipeline.dashPlayer = null;
         this.emit({ status: 'recovering', notice: 'Mencoba jalur relay HTTPS untuk siaran MPEG-DASH…' });
         return this.startDashPipeline(pipeline, manifestUrl, { forceRelay: true });
+      }
+      const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !getCustomRelayUrl();
+      if (hasLockedHeaders) {
+        throw new Error('Siaran DASH ini dikunci header Referer/Origin oleh server penyedia. Atur Relay HTTPS pribadi di Pengaturan atau pilih sumber lain.');
       }
       throw loadError;
     }
@@ -339,6 +351,10 @@ export class PlaybackEngine {
 
   switchToNativeHls(pipeline) {
     if (!this.active(pipeline) || pipeline.nativeFallbackTried || !this.canPlayNativeHls()) return false;
+    const rawUrl = String(pipeline.source?.streamUrl || '');
+    if (pipeline.source?.direct && typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:' && !/^https:\/\//i.test(rawUrl)) {
+      return false;
+    }
     pipeline.nativeFallbackTried = true;
     pipeline.manifestParsed = false;
     if (pipeline.hls) {
@@ -473,12 +489,21 @@ export class PlaybackEngine {
       this.emit({ status: 'recovering', notice: 'Mengalihkan ke pemutar HLS langsung perangkat…' });
       return;
     }
-    let message = 'Sumber siaran belum dapat dihubungi. Coba lagi nanti.';
+    const hasLockedHeaders = Boolean(pipeline.channel?.headers?.referer || pipeline.channel?.headers?.origin) && !this.canTranscode() && !getCustomRelayUrl();
+    const isHttpHeadendOnHttps = Boolean(pipeline.source?.direct)
+      && typeof globalThis.location !== 'undefined'
+      && globalThis.location.protocol === 'https:'
+      && /^http:\/\//i.test(String(pipeline.source?.streamUrl || ''));
+    let message = hasLockedHeaders
+      ? 'Siaran ini dikunci header Referer/Origin oleh server penyedia (tidak dapat dikirim langsung oleh browser statis). Atur Relay HTTPS pribadi di Pengaturan atau gunakan mode server lokal.'
+      : isHttpHeadendOnHttps
+        ? 'Server siaran HTTP sedang sibuk, dibatasi jaringan ISP Indonesia, atau jembatan HTTPS publik mencapai batas permintaan. Coba lagi atau pilih sumber lain.'
+        : 'Sumber siaran belum dapat dihubungi. Coba lagi nanti.';
     try { const body = JSON.parse(data.networkDetails?.responseText || data.response?.data || '{}'); if (body.error) message = body.error; } catch {}
     if ([401, 403, 404, 410].includes(status) && !pipeline.conversion) { this.fail(pipeline, message); return; }
     if (globalThis.navigator?.onLine === false) { this.emit({ status: 'recovering', online: false, notice: 'Menunggu koneksi internet…' }); return; }
     if (!this.recoveryAllowed(pipeline.context)) {
-      this.fail(pipeline, pipeline.source?.direct ? 'Sumber siaran sedang offline atau membatasi wilayah/akses. Coba sumber alternatif atau channel lain.' : 'Sumber tetap terputus setelah 3 upaya pemulihan. Coba lagi atau pilih channel lain.');
+      this.fail(pipeline, pipeline.source?.direct ? message : 'Sumber tetap terputus setelah 3 upaya pemulihan. Coba lagi atau pilih channel lain.');
       return;
     }
     const delay = Math.min(3000, 750 * 2 ** (pipeline.context.recoveryTimes.length - 1));

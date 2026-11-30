@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Hls from 'hls.js/light';
+import Hls from 'hls.js';
 import { Activity, AlertCircle, ArrowRight, ChevronDown, Download, Heart, ListVideo, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, Radio, RefreshCw, Search, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { ChannelHealthBadge } from './ChannelCard.jsx';
@@ -40,9 +40,11 @@ function Diagnostics({ state, onDownload }) {
 function baseChannelKey(name = '') {
   return String(name)
     .toLowerCase()
+    .replace(/^\s*\d{1,4}\s*[._:-]\s*/g, '')
     .replace(/\[[^\]]*\]/g, '')
     .replace(/\([^)]*\)/g, '')
-    .replace(/\b(hd|fhd|sd|uhd|4k|1080p|720p|480p|360p|backup|indonesia)\b/gi, '')
+    .replace(/\b(hd|fhd|sd|uhd|4k|1080p|720p|480p|360p|alt|backup|cadangan|publik|nasional|indonesia|vidio|vision\+?|indihome|denstv|indovision)\b/gi, '')
+    .replace(/\s+\d+\s*$/g, '')
     .replace(/[^a-z0-9]+/g, '')
     .trim();
 }
@@ -76,8 +78,20 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
 
   const alternateChannels = useMemo(() => {
     if (!currentGroupKey || currentGroupKey.length < 2) return [];
-    return channels.filter(item => item.id !== channel.id && baseChannelKey(item.name) === currentGroupKey).slice(0, 8);
-  }, [channel.id, currentGroupKey, channels]);
+    const score = candidate => {
+      let rank = 0;
+      if (healthStatuses[candidate.id] === 'online') rank -= 20;
+      else if (healthStatuses[candidate.id] === 'offline') rank += 50;
+      if (candidate.headers?.referer || candidate.headers?.origin) rank += 15;
+      if (candidate.drm?.type === 'widevine') rank += 30;
+      if (/^https:\/\//i.test(candidate.url || '')) rank -= 3;
+      return rank;
+    };
+    return channels
+      .filter(item => item.id !== channel.id && baseChannelKey(item.name) === currentGroupKey)
+      .sort((a, b) => score(a) - score(b))
+      .slice(0, 8);
+  }, [channel.id, currentGroupKey, channels, healthStatuses]);
   const nextAlternate = alternateChannels.find(item => !failedAutoSwitchIds.current.has(item.id) && healthStatuses[item.id] !== 'offline')
     || alternateChannels.find(item => !failedAutoSwitchIds.current.has(item.id))
     || alternateChannels[0]
