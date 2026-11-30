@@ -167,28 +167,7 @@ export class PlaybackEngine {
       pipeline.startupTimer = setTimeout(() => { if (this.active(pipeline) && !pipeline.hasPlayed && !(this.state.status === 'ready' && this.video.paused)) this.fail(pipeline, 'Video belum menghasilkan gambar. Coba channel lain atau sumber alternatif.'); }, 20000);
       this.emit({ mode: pipeline.mode, conversion: conversion ? { maxHeight: conversion.maxHeight, serverLimit: conversion.serverLimit, reused: conversion.reused, adaptiveLimited: Boolean(context.performanceCap && conversion.maxHeight < conversionHeight(pending.preferences.quality, conversion.serverLimit)) } : null, metrics: { ...context.metrics }, available: qualityPlan(this.client.levels(channel)).available });
       if (source.kind === 'dash') {
-        const shaka = await loadShakaPlayer();
-        if (!this.active(pipeline)) return;
-        if (!shaka.Player.isBrowserSupported()) { this.fail(pipeline, 'Browser ini belum mendukung pemutar MPEG-DASH.'); return; }
-        const dashPlayer = new shaka.Player();
-        await dashPlayer.attach(this.video);
-        if (!this.active(pipeline)) { await dashPlayer.destroy().catch(() => {}); return; }
-        pipeline.dashPlayer = dashPlayer;
-        const drmConfig = {};
-        if (channel.drm?.clearKeys) drmConfig.clearKeys = channel.drm.clearKeys;
-        if (channel.drm?.licenseServer) drmConfig.servers = { 'org.w3.clearkey': channel.drm.licenseServer };
-        if (Object.keys(drmConfig).length) dashPlayer.configure({ drm: drmConfig });
-        dashPlayer.getNetworkingEngine()?.registerRequestFilter((_type, request) => {
-          request.uris = (request.uris || []).map(uri => wrapUrlForHttpsPlayback(uri));
-        });
-        dashPlayer.addEventListener('error', event => {
-          if (!this.active(pipeline)) return;
-          const detail = event?.detail;
-          if (detail?.severity === 2) this.fail(pipeline, 'Siaran MPEG-DASH tidak dapat diputar atau kunci DRM tidak sesuai.');
-        });
-        await dashPlayer.load(wrapUrlForHttpsPlayback(source.streamUrl));
-        if (!this.active(pipeline)) return;
-        this.beginPlayback(pipeline);
+        await this.startDashPipeline(pipeline, source.streamUrl);
       } else if (source.kind === 'mpegts') {
         const { default: mpegts } = await this.importMpegts();
         if (!this.active(pipeline)) return;
@@ -293,6 +272,71 @@ export class PlaybackEngine {
     });
   }
 
+  async startDashPipeline(pipeline, manifestUrl, { forceRelay = false } = {}) {
+    const { channel } = pipeline;
+    const shaka = await loadShakaPlayer();
+    if (!this.active(pipeline)) return;
+    if (!shaka.Player.isBrowserSupported()) {
+      this.fail(pipeline, 'Browser ini belum mendukung pemutar MPEG-DASH.');
+      return;
+    }
+    const dashPlayer = new shaka.Player();
+    await dashPlayer.attach(this.video);
+    if (!this.active(pipeline)) { await dashPlayer.destroy().catch(() => {}); return; }
+    pipeline.dashPlayer = dashPlayer;
+    const drmConfig = {};
+    const servers = {};
+    if (channel.drm?.clearKeys) drmConfig.clearKeys = channel.drm.clearKeys;
+    if (channel.drm?.licenseServer) servers['org.w3.clearkey'] = channel.drm.licenseServer;
+    if (channel.drm?.widevineServer) servers['com.widevine.alpha'] = channel.drm.widevineServer;
+    if (Object.keys(servers).length) drmConfig.servers = servers;
+    if (Object.keys(drmConfig).length) dashPlayer.configure({ drm: drmConfig });
+    dashPlayer.getNetworkingEngine()?.registerRequestFilter((type, request) => {
+      const isBinary = type === shaka.net?.NetworkingEngine?.RequestType?.SEGMENT;
+      request.uris = (request.uris || []).map(uri => wrapUrlForHttpsPlayback(uri, {
+        binary: Boolean(isBinary),
+        forceRelay,
+        upstreamHeaders: channel.headers,
+      }));
+    });
+    dashPlayer.addEventListener('error', event => {
+      if (!this.active(pipeline) || pipeline.dashPlayer !== dashPlayer) return;
+      const detail = event?.detail;
+      if (detail?.severity === 2) this.fail(pipeline, 'Siaran MPEG-DASH tidak dapat diputar atau kunci DRM tidak sesuai.');
+    });
+    try {
+      await dashPlayer.load(wrapUrlForHttpsPlayback(manifestUrl, { forceRelay, upstreamHeaders: channel.headers }));
+    } catch (loadError) {
+      if (!this.active(pipeline)) return;
+      if (!forceRelay && /^https:\/\//i.test(manifestUrl)) {
+        await dashPlayer.destroy().catch(() => {});
+        if (!this.active(pipeline)) return;
+        pipeline.dashPlayer = null;
+        this.emit({ status: 'recovering', notice: 'Mencoba jalur relay HTTPS untuk siaran MPEG-DASH…' });
+        return this.startDashPipeline(pipeline, manifestUrl, { forceRelay: true });
+      }
+      throw loadError;
+    }
+    if (!this.active(pipeline)) return;
+    this.beginPlayback(pipeline);
+  }
+
+  switchToDash(pipeline, manifestUrl) {
+    if (!this.active(pipeline) || pipeline.dashSwitched) return false;
+    pipeline.dashSwitched = true;
+    if (pipeline.hls) {
+      pipeline.hls.stopLoad?.();
+      pipeline.hls.destroy();
+      pipeline.hls = null;
+    }
+    this.startDashPipeline(pipeline, manifestUrl).catch(error => {
+      if (this.active(pipeline) && error?.name !== 'AbortError') {
+        this.fail(pipeline, error?.message || 'Gagal memuat manifest MPEG-DASH.');
+      }
+    });
+    return true;
+  }
+
   switchToNativeHls(pipeline) {
     if (!this.active(pipeline) || pipeline.nativeFallbackTried || !this.canPlayNativeHls()) return false;
     pipeline.nativeFallbackTried = true;
@@ -323,6 +367,8 @@ export class PlaybackEngine {
     if (source.direct) {
       hlsOptions.loader = createStaticBridgeHlsLoader(this.client.fetchImpl, {
         onDirectCorsBlocked: allowNativeBypass ? () => this.switchToNativeHls(pipeline) : null,
+        onDashDetected: resolvedUrl => this.switchToDash(pipeline, resolvedUrl),
+        upstreamHeaders: channel.headers,
       });
     }
     const hls = new this.Hls(hlsOptions);

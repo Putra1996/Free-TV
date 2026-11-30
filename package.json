@@ -9,6 +9,7 @@
     "start": "node server.js",
     "start:prod": "NODE_ENV=production node server.js",
     "build": "vite build && node scripts/sync-pages.mjs",
+    "sync:playlists": "node scripts/sync-playlists.mjs",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test",
     "test:production": "npm run build && node tests/production-smoke.mjs",

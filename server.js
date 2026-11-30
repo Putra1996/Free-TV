@@ -5,7 +5,7 @@ import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractRedirectUrl, parseM3U, stableId } from './lib/playlist.mjs';
+import { extractRedirectUrl, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, stableId, unwrapPlaylistPayload } from './lib/playlist.mjs';
 import { requestPublic, readLimited, resolvePublicUrl, closeUpstreamConnections } from './lib/upstream.mjs';
 import { createMediaSigner, rewriteManifest } from './lib/media-tokens.mjs';
 import { createCompatibilityRouter } from './lib/compatibility.mjs';
@@ -76,36 +76,50 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
   };
 
   app.post('/api/playlist', async (req, res) => {
-    const { url, name, fresh = false } = req.body || {};
-    if (typeof url !== 'string') return res.status(400).json({ error: 'Masukkan URL playlist.' });
+    const { url: rawUrl, name, fresh = false } = req.body || {};
+    const url = typeof rawUrl === 'string' ? sanitizePlaylistUrlInput(rawUrl) : '';
+    if (!url) return res.status(400).json({ error: 'Masukkan URL playlist.' });
     const title = typeof name === 'string' ? name.trim().slice(0, 100) : '';
     const controller = requestController(res);
     try {
       let result = cache.get(url);
       if (!result || fresh || Date.now() - result.fetchedAt > 3 * 60 * 1000) {
-        let targetUrl = url.trim();
+        let targetUrl = url;
         let content = '';
         let finalUrl = targetUrl;
         let lastError = null;
         const playlistUAs = [
-          'OTT Navigator/1.7.1 (Linux; Android 12)',
+          'OTT Navigator/1.7.4.1 (Linux; Android 13)',
+          'GeulisTV/2.0 (Linux; Android 13; ExoPlayerLib/2.19.1)',
+          'Tivora/2.1 (OTT Navigator/1.7.4.1; GeulisTV; Linux; Android 13)',
+          'Dalvik/2.1.0 (Linux; U; Android 13; OTT Navigator Build/TP1A.220624.014)',
+          'TiviMate/5.1.0 (Android 13)',
+          'Televizo/1.9.9 (Linux; Android 13)',
           'VLC/3.0.20 LibVLC/3.0.20',
-          'Tivora/2.1 (Web IPTV Player)',
+          'Lavf/60.16.100',
+          'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
         ];
         for (let hop = 0; hop < 3; hop++) {
           let hopText = null;
+          let fallbackText = null;
           for (const ua of playlistUAs) {
             try {
               const upstreamRes = await fetchUpstream(targetUrl, { headers: { 'user-agent': ua }, signal: controller.signal });
-              hopText = (await readLimited(upstreamRes.response)).toString('utf8');
+              const rawText = (await readLimited(upstreamRes.response)).toString('utf8');
+              const unwrapped = unwrapPlaylistPayload(rawText);
               finalUrl = upstreamRes.finalUrl;
-              lastError = null;
-              break;
+              if (fallbackText === null) fallbackText = unwrapped;
+              if (isRecognizedPlaylist(unwrapped) || extractRedirectUrl(unwrapped, finalUrl)) {
+                hopText = unwrapped;
+                lastError = null;
+                break;
+              }
             } catch (err) {
               lastError = err;
-              if (controller.signal.aborted || ![401, 403, 404, 406].includes(err.upstreamStatus)) break;
+              if (controller.signal.aborted || !err.upstreamStatus) break;
             }
           }
+          if (hopText === null) hopText = fallbackText;
           if (hopText === null) throw lastError || new Error('Sumber playlist tidak dapat diakses.');
           const redirected = extractRedirectUrl(hopText, finalUrl);
           if (redirected && redirected !== targetUrl) {

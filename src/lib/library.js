@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_ORDER, EXAMPLE_SOURCES, inferCategory, parseM3U, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, EXAMPLE_SOURCES, inferCategory, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
-import { fetchPlaylistViaBridge } from './https-relay.js';
+import { fetchPlaylistViaBridge, getCustomRelayUrl } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 export const DEFAULT_SETTINGS = DEFAULT_STREAM_SETTINGS;
@@ -48,10 +48,11 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
     };
   }
   if (path === '/api/playlist') {
-    const { url, name } = data;
-    if (typeof url !== 'string' || !url.trim()) throw new Error('Masukkan URL playlist.');
+    const { url: rawUrl, name } = data;
+    const cleanedUrl = typeof rawUrl === 'string' ? sanitizePlaylistUrlInput(rawUrl) : '';
+    if (!cleanedUrl) throw new Error('Masukkan URL playlist.');
     let parsedUrl;
-    try { parsedUrl = new URL(url.trim()); } catch { throw new Error('Format URL playlist tidak valid.'); }
+    try { parsedUrl = new URL(cleanedUrl); } catch { throw new Error('Format URL playlist tidak valid.'); }
     if (!['http:', 'https:'].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) {
       throw new Error('Gunakan URL playlist HTTP atau HTTPS tanpa kredensial.');
     }
@@ -64,6 +65,7 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
       finalUrl = fetched.finalUrl || parsedUrl.href;
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
+      if (error?.code === 'PLAYLIST_PROTECTED') throw error;
       throw new Error('Sumber playlist sedang tidak merespons atau membatasi akses. Periksa URL atau gunakan tab Unggah file / Tempel M3U.');
     }
     if (content.length > 12 * 1024 * 1024) throw new Error('Ukuran playlist melebihi batas 12 MB.');
@@ -144,18 +146,50 @@ export function useLibrary() {
   }, []);
   const loadDefault = useCallback(async () => {
     setLoading(true); setBootstrapError('');
+    let loadedCount = 0;
     let lastError = null;
     try {
-      for (const candidate of EXAMPLE_SOURCES) {
-        try {
-          addSource(await api('/api/playlist', candidate));
-          lastError = null;
-          break;
-        } catch (error) { lastError = error; }
+      const primaryBatch = EXAMPLE_SOURCES.slice(0, 6);
+      const settled = await Promise.allSettled(primaryBatch.map(candidate => api('/api/playlist', candidate)));
+      for (const item of settled) {
+        if (item.status === 'fulfilled' && item.value) {
+          addSource(item.value);
+          loadedCount++;
+        } else if (item.status === 'rejected') {
+          lastError = item.reason;
+        }
       }
-      if (lastError) setBootstrapError(lastError.message);
+      if (!loadedCount) {
+        for (const fallbackCandidate of EXAMPLE_SOURCES.slice(6)) {
+          try {
+            addSource(await api('/api/playlist', fallbackCandidate));
+            loadedCount++;
+            break;
+          } catch (error) {
+            lastError = error;
+          }
+        }
+      }
+      if (!loadedCount && lastError) setBootstrapError(lastError.message);
     } finally { setLoading(false); setInitialized(true); }
   }, [addSource]);
+
+  const loadRecommendedPack = useCallback(async () => {
+    const existingUrls = new Set(sources.map(item => sanitizePlaylistUrlInput(item.url || '')).filter(Boolean));
+    const targets = EXAMPLE_SOURCES.slice(0, 6).filter(item => !existingUrls.has(sanitizePlaylistUrlInput(item.url)));
+    const listToLoad = targets.length ? targets : EXAMPLE_SOURCES.slice(0, 6);
+    const settled = await Promise.allSettled(listToLoad.map(candidate => api('/api/playlist', { ...candidate, fresh: true })));
+    let added = 0;
+    let totalChannels = 0;
+    for (const item of settled) {
+      if (item.status === 'fulfilled' && item.value) {
+        addSource(item.value);
+        added++;
+        totalChannels += item.value.channels.length;
+      }
+    }
+    return { added, total: listToLoad.length, totalChannels };
+  }, [sources, addSource]);
   useEffect(() => { if (!booted.current && initial === null) { booted.current = true; loadDefault(); } }, [initial, loadDefault]);
   useEffect(() => {
     if (!initialized) return;
@@ -185,7 +219,7 @@ export function useLibrary() {
   const removeSource = useCallback(id => setSources(previous => previous.filter(item => item.id !== id)), []);
   const toggleSource = useCallback(id => setSources(previous => previous.map(item => item.id === id ? { ...item, enabled: !item.enabled } : item)), []);
   return {
-    sources, channels, loading, bootstrapError, loadDefault, addSource, refreshSource, removeSource, toggleSource,
+    sources, channels, loading, bootstrapError, loadDefault, loadRecommendedPack, addSource, refreshSource, removeSource, toggleSource,
     favorites, toggleFavorite, setFavorites, history, markWatched, setHistory, settings, setSettings,
     channelQualities, setChannelQuality, applyGlobalQuality,
     view, setView, storageError: storageError || favoriteStorageError || historyStorageError || qualityStorageError || settingsStorageError,
@@ -194,15 +228,34 @@ export function useLibrary() {
 
 export const categoryOrder = CATEGORY_ORDER;
 export function sortRecommended(channels, statusMap = {}) {
-  const recommendations = ['RCTI', 'SCTV', 'Indosiar', 'Trans7', 'Trans TV', 'TVRI Nasional', 'MDTV', 'Kompas TV', 'Metro TV', 'Nat Geo HD', 'HBO HD', 'ESPN HD', 'CNN International', 'Discovery Channel HD', 'Cartoon Network HD'];
-  const normalize = name => name.toLowerCase().replace(/\([^)]*\)/g, '').replace(/\b(hd|fhd|sd|4k|uhd)\b/g, '').replace(/\s+/g, ' ').trim();
+  const recommendations = ['RCTI', 'SCTV', 'Indosiar', 'Trans7', 'Trans TV', 'TVRI', 'MDTV', 'Kompas TV', 'Metro TV', 'ANTV', 'GTV', 'MNCTV', 'TVOne', 'CNN Indonesia', 'CNBC Indonesia', 'Moji', 'RTV', 'BTV', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
+  const normalize = name => String(name || '')
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\b(hd|fhd|sd|4k|uhd|nasional|indonesia)\b/g, '')
+    .replace(/[^a-z0-9]+/g, '')
+    .trim();
+  const normalizedRecs = recommendations.map(normalize);
+  const staticWithoutCustomRelay = isStaticHost() && !getCustomRelayUrl();
+
+  // Pre-sort so browser-friendly streams (without Referer/Origin header locks) claim the primary recommended slot first
+  const orderedInput = staticWithoutCustomRelay
+    ? [...channels].sort((a, b) => {
+        const aLocked = Boolean(a.headers?.referer || a.headers?.origin) ? 1 : 0;
+        const bLocked = Boolean(b.headers?.referer || b.headers?.origin) ? 1 : 0;
+        return aLocked - bLocked;
+      })
+    : channels;
+
   const seen = new Set();
-  return channels.map(channel => {
+  return orderedInput.map(channel => {
     const name = normalize(channel.name);
-    const index = recommendations.findIndex(item => normalize(item) === name);
-    let rank = index < 0 || seen.has(name) ? 100 : index;
+    const index = normalizedRecs.indexOf(name);
+    const lockedPenalty = staticWithoutCustomRelay && (channel.headers?.referer || channel.headers?.origin) ? 8 : 0;
+    let rank = (index < 0 || seen.has(name) ? 100 : index) + lockedPenalty;
     const health = statusMap[channel.id];
-    if (health === 'online') rank -= 30;
+    if (health === 'online') rank -= 40;
     else if (health === 'offline') rank += 250;
     seen.add(name);
     return { channel, rank };

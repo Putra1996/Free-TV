@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createApplication } from '../../server.js';
-import { extractRedirectUrl, inferCategory, parseM3U } from '../../lib/playlist.mjs';
+import fs from 'node:fs';
+import { EXAMPLE_SOURCES, extractRedirectUrl, findMirroredPlaylistSlug, inferCategory, parseM3U, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
 import { createStaticBridgeHlsLoader, fetchPlaylistViaBridge, probeStreamViaBridge, resetRelayStateForTests, setCustomRelayUrl } from '../../src/lib/https-relay.js';
 import { api } from '../../src/lib/library.js';
 import { PlaybackClient, staticPlaybackFallback } from '../../src/lib/playback-client.js';
@@ -347,4 +348,150 @@ test('probeStreamViaBridge rejects plain-text proxy errors, JSON errors, and mas
   assert.equal(await probeStreamViaBridge('https://cdn.example/master-dead-child.m3u8', { fetchImpl: mockFetch }), 'offline');
   assert.equal(await probeStreamViaBridge('https://cdn.example/master-live-child.m3u8', { fetchImpl: mockFetch }), 'online');
 });
+
+test('sanitizes all 6 OTT Navigator / Geulis TV playlist links (Markdown ++ wrappers, escaped underscores, and mirror slugs)', () => {
+  assert.equal(
+    sanitizePlaylistUrlInput('[**++https://aspaltvpasti.top/tivora/get.php++**](https://aspaltvpasti.top/tivora/get.php++)'),
+    'https://aspaltvpasti.top/tivora/get.php',
+  );
+  assert.equal(
+    sanitizePlaylistUrlInput('[**++http://akamaized.hexat.com++**](http://akamaized.hexat.com++)'),
+    'http://akamaized.hexat.com',
+  );
+  assert.equal(
+    sanitizePlaylistUrlInput('[**++https://mangasep.s.gy/wpE++**](https://mangasep.s.gy/wpE++)'),
+    'https://mangasep.s.gy/wpE',
+  );
+  assert.equal(
+    sanitizePlaylistUrlInput('[**++https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u++**](https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u++)'),
+    'https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u',
+  );
+  assert.equal(
+    sanitizePlaylistUrlInput('[**++http://hometv.biz.id:80/playlist/yut4W4kRht/KwSg9SPr8X/m3u\\_plus++**](http://hometv.biz.id:80/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus++)'),
+    'http://hometv.biz.id:80/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus',
+  );
+  assert.equal(
+    sanitizePlaylistUrlInput('[**++http://rajawebtv.my.id/go/free++**](http://rajawebtv.my.id/go/free++)'),
+    'http://rajawebtv.my.id/go/free',
+  );
+
+  assert.equal(findMirroredPlaylistSlug('https://aspaltvpasti.top/tivora/get.php'), 'aspaltv-tivora');
+  assert.equal(findMirroredPlaylistSlug('http://akamaized.hexat.com/'), 'akamaized-hexat');
+  assert.equal(findMirroredPlaylistSlug('https://mangasep.s.gy/wpE'), 'mangasep');
+  assert.equal(findMirroredPlaylistSlug('https://github.com/apistech/project/raw/refs/heads/main/IndihomeTV.m3u'), 'indihometv');
+  assert.equal(findMirroredPlaylistSlug('http://hometv.biz.id/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus'), 'hometv-plus');
+  assert.equal(findMirroredPlaylistSlug('http://rajawebtv.my.id/go/free'), 'rajawebtv');
+
+  const urls = EXAMPLE_SOURCES.map(s => s.url);
+  assert.ok(urls.includes('https://aspaltvpasti.top/tivora/get.php'));
+  assert.ok(urls.includes('http://akamaized.hexat.com'));
+  assert.ok(urls.includes('https://mangasep.s.gy/wpE'));
+  assert.ok(urls.includes('https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u'));
+  assert.ok(urls.includes('http://hometv.biz.id:80/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus'));
+  assert.ok(urls.includes('http://rajawebtv.my.id/go/free'));
+});
+
+test('unwraps PHP warnings, Data-URI base64 attachments, raw Base64 M3U, JSON playlists, .php ClearKey DASH, and IndihomeTV.m3u', () => {
+  // 1. Data-URI base64 attachment (allorigins/get on get.php with Content-Disposition: attachment)
+  const rawM3u = '#EXTM3U\n#KODIPROP:inputstream.adaptive.license_key=6ffb9c53af284fd590217ede1eba765e:4abf1fd26e8c45a5b6bae60cf6ffc2b9\n#EXTINF:-1 group-title="Nasional",RCTI HD\nhttps://aspaltvpasti.top/tivora/stream.php?ch=rcti\n';
+  const dataUri = `data:audio/x-mpegurl;base64,${Buffer.from(rawM3u, 'utf8').toString('base64')}`;
+  const parsedAttachment = parseM3U(dataUri, { baseUrl: 'https://aspaltvpasti.top/tivora/get.php' });
+  assert.equal(parsedAttachment.channels.length, 1);
+  assert.equal(parsedAttachment.channels[0].streamKind, 'dash', '.php stream with ClearKey must default to dash');
+  assert.deepEqual(parsedAttachment.channels[0].drm?.clearKeys, {
+    '6ffb9c53af284fd590217ede1eba765e': '4abf1fd26e8c45a5b6bae60cf6ffc2b9',
+  });
+
+  // 2. PHP Warning HTML before #EXTM3U
+  const phpWarn = '<br /><b>Warning</b>: Undefined array key "token" in <b>/var/www/tivora/get.php</b> on line <b>12</b><br />\n#EXTM3U\n#EXTINF:-1,SCTV HD\nhttps://cdn.example/sctv.m3u8\n';
+  assert.equal(parseM3U(phpWarn).channels[0].name, 'SCTV HD');
+
+  // 3. Raw Base64 M3U
+  const b64Only = Buffer.from('#EXTM3U\n#EXTINF:-1,Trans7 HD\nhttps://cdn.example/trans7.m3u8\n', 'utf8').toString('base64');
+  assert.equal(parseM3U(b64Only).channels[0].name, 'Trans7 HD');
+
+  // 4. JSON channel list from PHP endpoint
+  const jsonPlaylist = JSON.stringify({
+    channels: [
+      { name: 'Indosiar HD', group: 'Nasional', url: 'https://cdn.example/indosiar.mpd', clearkey: '00112233445566778899aabbccddeeff:ffeeddccbbaa99887766554433221100' },
+    ],
+  });
+  const parsedJson = parseM3U(jsonPlaylist);
+  assert.equal(parsedJson.channels.length, 1);
+  assert.equal(parsedJson.channels[0].streamKind, 'dash');
+
+  // 5. Real IndihomeTV.m3u snapshot
+  const indihomeText = fs.readFileSync(new URL('../../public/playlists/indihometv.m3u', import.meta.url), 'utf8');
+  const indihomeParsed = parseM3U(indihomeText);
+  assert.ok(indihomeParsed.channels.length >= 400);
+});
+
+test('fetchPlaylistViaBridge skips 200 OK decoy HTML (XtGem / Cloudflare), unwraps allorigins/get base64, and falls back to GitHub Pages mirror', async () => {
+  const prevLocation = globalThis.location;
+  const prevAssetBase = globalThis.__TIVORA_ASSET_BASE__;
+  globalThis.location = {
+    protocol: 'https:',
+    hostname: 'putra1996.github.io',
+    pathname: '/Free-TV/',
+    origin: 'https://putra1996.github.io',
+  };
+  globalThis.__TIVORA_ASSET_BASE__ = 'https://putra1996.github.io/Free-TV/public/';
+  resetRelayStateForTests();
+
+  try {
+    // Scenario A: codetabs & corsproxy return decoy HTML ("Alooo Kamuu!"), allorigins/get returns base64 attachment -> succeeds!
+    const m3uB64 = Buffer.from('#EXTM3U\n#EXTINF:-1,Geulis TV Channel\nhttps://cdn.example/live.m3u8\n', 'utf8').toString('base64');
+    const mockFetchA = async url => {
+      const str = String(url);
+      if (str.includes('api.allorigins.win/get')) {
+        return new Response(JSON.stringify({
+          contents: `data:application/octet-stream;base64,${m3uB64}`,
+          status: { url: 'http://akamaized.hexat.com/playlist.m3u', http_code: 200 },
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+      return new Response('<!doctype html><html><body>Alooo Kamuu! XtGem decoy page</body></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    };
+
+    const resA = await fetchPlaylistViaBridge('http://akamaized.hexat.com', { fetchImpl: mockFetchA });
+    assert.match(resA.content, /Geulis TV Channel/);
+
+    // Scenario B: All public CORS proxies return 403/decoy HTML for get.php, falls back cleanly to pre-synced GitHub Pages mirror!
+    const mockFetchB = async url => {
+      const str = String(url);
+      if (str === 'https://putra1996.github.io/Free-TV/public/playlists/aspaltv-tivora.m3u') {
+        return new Response('#EXTM3U\n#EXTINF:-1,AspalTV Mirror HD\nhttps://cdn.example/aspal.m3u8\n', { status: 200 });
+      }
+      return new Response('<!doctype html><html><body>Access Denied - Use OTT Navigator</body></html>', { status: 200 });
+    };
+
+    const resB = await fetchPlaylistViaBridge('[**++https://aspaltvpasti.top/tivora/get.php++**](https://aspaltvpasti.top/tivora/get.php++)', { fetchImpl: mockFetchB });
+    assert.equal(resB.mirrored, true);
+    assert.match(resB.content, /AspalTV Mirror HD/);
+  } finally {
+    globalThis.__TIVORA_ASSET_BASE__ = prevAssetBase;
+    globalThis.location = prevLocation;
+    resetRelayStateForTests();
+  }
+});
+
+test('StaticBridgeHlsLoader triggers onDashDetected when a .php stream URL dynamically serves an MPEG-DASH <MPD> manifest', async () => {
+  resetRelayStateForTests();
+  let detectedDashUrl = null;
+  const mockFetch = async () => new Response('<?xml version="1.0"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011"></MPD>', {
+    status: 200,
+    headers: { 'content-type': 'application/dash+xml' },
+  });
+  const LoaderClass = createStaticBridgeHlsLoader(mockFetch, {
+    onDashDetected: url => { detectedDashUrl = url; return true; },
+  });
+  const loader = new LoaderClass();
+  loader.load(
+    { url: 'https://aspaltvpasti.top/tivora/stream.php?id=rcti', type: 'manifest', responseType: 'text' },
+    {},
+    { onSuccess: () => {}, onError: () => {} },
+  );
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(detectedDashUrl, 'https://aspaltvpasti.top/tivora/stream.php?id=rcti');
+});
+
 

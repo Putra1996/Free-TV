@@ -1,0 +1,15 @@
+{
+  "updatedAt": "2026-11-30T16:46:20.553Z",
+  "sources": {
+    "indihometv": {
+      "name": "IndiHome TV (ApisTech)",
+      "url": "https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u",
+      "status": "ok"
+    },
+    "iptv-org-id": {
+      "name": "TV Indonesia (IPTV-Org)",
+      "url": "https://iptv-org.github.io/iptv/countries/id.m3u",
+      "status": "ok"
+    }
+  }
+}
