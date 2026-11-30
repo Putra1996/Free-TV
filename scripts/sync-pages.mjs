@@ -28,6 +28,14 @@ const bootCode = [
 ].join('\n');
 fs.writeFileSync(path.join(pagesDir, 'boot.js'), bootCode, 'utf8');
 
+const jsVersion = /index-([^.]+)\.js/.exec(jsMatch[1])?.[1] || Date.now().toString(36);
+const cssVersion = /index-([^.]+)\.css/.exec(cssMatch[1])?.[1] || jsVersion;
+const rootHtmlPath = path.join(root, 'index.html');
+const rootHtml = fs.readFileSync(rootHtmlPath, 'utf8')
+  .replace(/(<link[^>]*data-pages-css[^>]*href="\.\/pages-bundle\/app\.css)(?:\?v=[^"]*)?(")/i, `$1?v=${cssVersion}$2`)
+  .replace(/(<script[^>]*data-pages-boot[^>]*src="\.\/pages-bundle\/boot\.js)(?:\?v=[^"]*)?(")/i, `$1?v=${jsVersion}$2`);
+fs.writeFileSync(rootHtmlPath, rootHtml, 'utf8');
+
 const normalizedServerHtml = html
   .replace(/(src|href)="\.\/(assets\/[^"]+)"/g, '$1="/$2"')
   .replace(/href="\.\/favicon\.svg"/g, 'href="/favicon.svg"')

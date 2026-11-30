@@ -107,16 +107,57 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v2';
+const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 6);
+
+function buildSeedSource(candidate) {
+  const href = new URL(sanitizePlaylistUrlInput(candidate.url)).href;
+  return {
+    id: `pl-${stableId(href)}`,
+    name: candidate.name,
+    url: href,
+    type: 'url',
+    enabled: true,
+    syncing: true,
+    channels: [],
+    skipped: 0,
+    updatedAt: Date.now(),
+  };
+}
+
 export function useLibrary() {
-  // A lazy initializer avoids reparsing a large playlist on every React render.
-  const [initial] = useState(() => {
-    const value = readStorage('tivora.playlists.v1', null);
-    if (value === null) return null;
-    return Array.isArray(value) ? value.filter(source => source && typeof source.id === 'string' && typeof source.name === 'string' && Array.isArray(source.channels)).map(source => ({ ...source, channels: source.channels.filter(channel => channel && typeof channel.id === 'string' && typeof channel.name === 'string' && typeof channel.url === 'string') })) : [];
+  // A lazy initializer avoids reparsing a large playlist on every React render,
+  // and immediately registers all 6 default playlists even for returning users with existing localStorage.
+  const [bootState] = useState(() => {
+    const rawStored = readStorage('tivora.playlists.v1', null);
+    const existing = Array.isArray(rawStored)
+      ? rawStored
+          .filter(source => source && typeof source.id === 'string' && typeof source.name === 'string' && Array.isArray(source.channels))
+          .map(source => ({
+            ...source,
+            syncing: false,
+            channels: source.channels.filter(channel => channel && typeof channel.id === 'string' && typeof channel.name === 'string' && typeof channel.url === 'string'),
+          }))
+      : [];
+    const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
+    if (rawStored !== null && packApplied) {
+      return { sources: existing, needsPresetSync: false };
+    }
+    const existingIds = new Set(existing.map(item => item.id));
+    const seeded = [...existing];
+    for (const candidate of REQUIRED_PRESET_SOURCES) {
+      const seed = buildSeedSource(candidate);
+      if (!existingIds.has(seed.id)) {
+        seeded.push(seed);
+        existingIds.add(seed.id);
+      }
+    }
+    return { sources: seeded, needsPresetSync: true };
   });
-  const [sources, setSources] = useState(() => initial || []);
-  const [initialized, setInitialized] = useState(initial !== null);
-  const [loading, setLoading] = useState(initial === null);
+
+  const [sources, setSources] = useState(() => bootState.sources);
+  const [initialized, setInitialized] = useState(true);
+  const [loading, setLoading] = useState(() => bootState.sources.every(item => item.channels.length === 0));
   const [bootstrapError, setBootstrapError] = useState('');
   const [storageError, setStorageError] = useState(false);
   const [favorites, setFavorites, favoriteStorageError] = useStoredState('tivora.favorites.v1', [], asIds);
@@ -141,60 +182,110 @@ export function useLibrary() {
   }, [setSettings, setChannelQualities]);
 
   const addSource = useCallback(source => {
-    setSources(previous => previous.some(item => item.id === source.id) ? previous.map(item => item.id === source.id ? source : item) : [...previous, source]);
+    const cleanSource = { ...source, syncing: false, lastError: source.lastError || '' };
+    setSources(previous => previous.some(item => item.id === cleanSource.id) ? previous.map(item => item.id === cleanSource.id ? cleanSource : item) : [...previous, cleanSource]);
     setInitialized(true); setBootstrapError('');
   }, []);
-  const loadDefault = useCallback(async () => {
-    setLoading(true); setBootstrapError('');
-    let loadedCount = 0;
-    let lastError = null;
-    try {
-      const primaryBatch = EXAMPLE_SOURCES.slice(0, 6);
-      const settled = await Promise.allSettled(primaryBatch.map(candidate => api('/api/playlist', candidate)));
-      for (const item of settled) {
-        if (item.status === 'fulfilled' && item.value) {
-          addSource(item.value);
-          loadedCount++;
-        } else if (item.status === 'rejected') {
-          lastError = item.reason;
+
+  const syncPresetBatch = useCallback(async (candidates, { fresh = false } = {}) => {
+    const seeds = candidates.map(buildSeedSource);
+    setSources(previous => {
+      const byId = new Map(previous.map(item => [item.id, item]));
+      const next = [...previous];
+      for (const seed of seeds) {
+        if (byId.has(seed.id)) {
+          const idx = next.findIndex(item => item.id === seed.id);
+          if (idx >= 0 && (fresh || next[idx].channels.length === 0)) {
+            next[idx] = { ...next[idx], syncing: true, lastError: '' };
+          }
+        } else {
+          next.push(seed);
         }
       }
-      if (!loadedCount) {
+      return next;
+    });
+
+    let cursor = 0;
+    let added = 0;
+    let totalChannels = 0;
+    let lastError = null;
+
+    const worker = async () => {
+      while (cursor < candidates.length) {
+        const index = cursor++;
+        const candidate = candidates[index];
+        const href = new URL(sanitizePlaylistUrlInput(candidate.url)).href;
+        const targetId = `pl-${stableId(href)}`;
+        try {
+          const result = await api('/api/playlist', { name: candidate.name, url: href, fresh });
+          added++;
+          totalChannels += result.channels.length;
+          setSources(previous => previous.map(item => (item.id === targetId ? { ...result, enabled: item.enabled ?? true, syncing: false, lastError: '' } : item)));
+          setLoading(false);
+          setBootstrapError('');
+        } catch (error) {
+          lastError = error;
+          setSources(previous => previous.map(item => (item.id === targetId ? { ...item, syncing: false, lastError: error.message } : item)));
+        }
+      }
+    };
+
+    await Promise.all([worker(), worker()]);
+    try { localStorage.setItem(PRESET_PACK_STORAGE_KEY, JSON.stringify('applied')); } catch {}
+    return { added, total: candidates.length, totalChannels, lastError };
+  }, []);
+
+  const loadDefault = useCallback(async () => {
+    setBootstrapError('');
+    try {
+      const outcome = await syncPresetBatch(REQUIRED_PRESET_SOURCES, { fresh: false });
+      if (!outcome.added) {
         for (const fallbackCandidate of EXAMPLE_SOURCES.slice(6)) {
           try {
             addSource(await api('/api/playlist', fallbackCandidate));
-            loadedCount++;
-            break;
-          } catch (error) {
-            lastError = error;
-          }
+            setLoading(false);
+            return;
+          } catch {}
         }
+        if (outcome.lastError) setBootstrapError(outcome.lastError.message);
       }
-      if (!loadedCount && lastError) setBootstrapError(lastError.message);
-    } finally { setLoading(false); setInitialized(true); }
-  }, [addSource]);
+    } finally {
+      setLoading(false);
+      setInitialized(true);
+    }
+  }, [syncPresetBatch, addSource]);
 
   const loadRecommendedPack = useCallback(async () => {
-    const existingUrls = new Set(sources.map(item => sanitizePlaylistUrlInput(item.url || '')).filter(Boolean));
-    const targets = EXAMPLE_SOURCES.slice(0, 6).filter(item => !existingUrls.has(sanitizePlaylistUrlInput(item.url)));
-    const listToLoad = targets.length ? targets : EXAMPLE_SOURCES.slice(0, 6);
-    const settled = await Promise.allSettled(listToLoad.map(candidate => api('/api/playlist', { ...candidate, fresh: true })));
-    let added = 0;
-    let totalChannels = 0;
-    for (const item of settled) {
-      if (item.status === 'fulfilled' && item.value) {
-        addSource(item.value);
-        added++;
-        totalChannels += item.value.channels.length;
+    return syncPresetBatch(REQUIRED_PRESET_SOURCES, { fresh: true });
+  }, [syncPresetBatch]);
+
+  useEffect(() => {
+    if (!booted.current && bootState.needsPresetSync) {
+      booted.current = true;
+      const toSync = REQUIRED_PRESET_SOURCES.filter(candidate => {
+        const id = `pl-${stableId(new URL(sanitizePlaylistUrlInput(candidate.url)).href)}`;
+        const found = bootState.sources.find(item => item.id === id);
+        return !found || found.channels.length === 0;
+      });
+      if (toSync.length) {
+        syncPresetBatch(toSync, { fresh: false }).finally(() => {
+          setLoading(false);
+          setInitialized(true);
+        });
+      } else {
+        try { localStorage.setItem(PRESET_PACK_STORAGE_KEY, JSON.stringify('applied')); } catch {}
+        setLoading(false);
       }
     }
-    return { added, total: listToLoad.length, totalChannels };
-  }, [sources, addSource]);
-  useEffect(() => { if (!booted.current && initial === null) { booted.current = true; loadDefault(); } }, [initial, loadDefault]);
+  }, [bootState, syncPresetBatch]);
+
   useEffect(() => {
     if (!initialized) return;
-    try { localStorage.setItem('tivora.playlists.v1', JSON.stringify(sources)); setStorageError(false); }
-    catch { setStorageError(true); }
+    try {
+      const persisted = sources.map(item => (item.syncing ? { ...item, syncing: false } : item));
+      localStorage.setItem('tivora.playlists.v1', JSON.stringify(persisted));
+      setStorageError(false);
+    } catch { setStorageError(true); }
   }, [sources, initialized]);
 
   const channels = useMemo(() => {

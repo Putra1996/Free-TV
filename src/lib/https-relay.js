@@ -319,11 +319,11 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
     const httpsPage = isHttpsPage();
     const candidates = [];
     if (!httpsPage || parsed.protocol === 'https:') {
-      candidates.push({ id: 'direct', requestUrl: parsed.href, upstreamUrl: parsed.href, timeout: 5500 });
+      candidates.push({ id: 'direct', requestUrl: parsed.href, upstreamUrl: parsed.href, timeout: 4200 });
     } else {
       const upgraded = opportunisticHttpsUrl(parsed.href);
       if (upgraded) {
-        candidates.push({ id: 'https-upgrade', requestUrl: upgraded, upstreamUrl: upgraded, timeout: 3800 });
+        candidates.push({ id: 'https-upgrade', requestUrl: upgraded, upstreamUrl: upgraded, timeout: 3200 });
       }
     }
 
@@ -334,7 +334,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
         requestUrl: gw.buildUrl(parsed.href),
         upstreamUrl: parsed.href,
         jsonWrapper: Boolean(gw.jsonWrapper),
-        timeout: 9000,
+        timeout: 4800,
       });
       if (gw.id === 'corsproxy') {
         for (const extra of PLAYLIST_EXTRA_GATEWAYS) {
@@ -343,7 +343,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
             requestUrl: extra.buildUrl(parsed.href),
             upstreamUrl: parsed.href,
             jsonWrapper: true,
-            timeout: 9000,
+            timeout: 4800,
           });
         }
       }
