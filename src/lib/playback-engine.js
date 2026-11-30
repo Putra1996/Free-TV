@@ -1,5 +1,29 @@
 import { bufferConfig, bufferedAhead, conversionHeight, normalizeSettings, qualityHeight, qualityPlan } from '../../lib/streaming.mjs';
+import { createStaticBridgeHlsLoader, wrapUrlForHttpsPlayback } from './https-relay.js';
 import { PlaybackClient } from './playback-client.js';
+
+let shakaPromise = null;
+function loadShakaPlayer() {
+  if (globalThis.shaka?.Player) return Promise.resolve(globalThis.shaka);
+  if (shakaPromise) return shakaPromise;
+  if (typeof document === 'undefined') return Promise.reject(new Error('Pemutar DASH memerlukan lingkungan browser.'));
+  shakaPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/shaka-player@4.12.6/dist/shaka-player.compiled.min.js';
+    script.async = true;
+    script.onload = () => {
+      globalThis.shaka?.polyfill?.installAll?.();
+      if (globalThis.shaka?.Player) resolve(globalThis.shaka);
+      else reject(new Error('Pustaka pemutar DASH gagal dimuat.'));
+    };
+    script.onerror = () => {
+      shakaPromise = null;
+      reject(new Error('Tidak dapat memuat modul pemutar MPEG-DASH. Periksa koneksi internet Anda.'));
+    };
+    document.head.appendChild(script);
+  });
+  return shakaPromise;
+}
 
 export function requestId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
@@ -139,11 +163,35 @@ export class PlaybackEngine {
       this.bindMedia(pipeline);
       pipeline.startupTimer = setTimeout(() => { if (this.active(pipeline) && !pipeline.hasPlayed && !(this.state.status === 'ready' && this.video.paused)) this.fail(pipeline, 'Video belum menghasilkan gambar. Coba channel lain atau mode kompatibel.'); }, 30000);
       this.emit({ mode: pipeline.mode, conversion: conversion ? { maxHeight: conversion.maxHeight, serverLimit: conversion.serverLimit, reused: conversion.reused, adaptiveLimited: Boolean(context.performanceCap && conversion.maxHeight < conversionHeight(pending.preferences.quality, conversion.serverLimit)) } : null, metrics: { ...context.metrics }, available: qualityPlan(this.client.levels(channel)).available });
-      if (source.kind === 'mpegts') {
+      if (source.kind === 'dash') {
+        const shaka = await loadShakaPlayer();
+        if (!this.active(pipeline)) return;
+        if (!shaka.Player.isBrowserSupported()) { this.fail(pipeline, 'Browser ini belum mendukung pemutar MPEG-DASH.'); return; }
+        const dashPlayer = new shaka.Player();
+        await dashPlayer.attach(this.video);
+        if (!this.active(pipeline)) { await dashPlayer.destroy().catch(() => {}); return; }
+        pipeline.dashPlayer = dashPlayer;
+        const drmConfig = {};
+        if (channel.drm?.clearKeys) drmConfig.clearKeys = channel.drm.clearKeys;
+        if (channel.drm?.licenseServer) drmConfig.servers = { 'org.w3.clearkey': channel.drm.licenseServer };
+        if (Object.keys(drmConfig).length) dashPlayer.configure({ drm: drmConfig });
+        dashPlayer.getNetworkingEngine()?.registerRequestFilter((_type, request) => {
+          request.uris = (request.uris || []).map(uri => wrapUrlForHttpsPlayback(uri));
+        });
+        dashPlayer.addEventListener('error', event => {
+          if (!this.active(pipeline)) return;
+          const detail = event?.detail;
+          if (detail?.severity === 2) this.fail(pipeline, 'Siaran MPEG-DASH tidak dapat diputar atau kunci DRM tidak sesuai.');
+        });
+        await dashPlayer.load(wrapUrlForHttpsPlayback(source.streamUrl));
+        if (!this.active(pipeline)) return;
+        this.beginPlayback(pipeline);
+      } else if (source.kind === 'mpegts') {
         const { default: mpegts } = await this.importMpegts();
         if (!this.active(pipeline)) return;
         if (!mpegts.isSupported()) { this.mediaFailure(pipeline, 'Format video MPEG-TS tidak didukung.'); return; }
-        const player = mpegts.createPlayer({ type: /\.flv(?:\?|$)/i.test(channel.url) ? 'flv' : 'mpegts', isLive: true, url: source.streamUrl }, { enableWorker: true, liveBufferLatencyChasing: true, lazyLoad: false });
+        const playUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl) : source.streamUrl;
+        const player = mpegts.createPlayer({ type: /\.flv(?:\?|$)/i.test(channel.url) ? 'flv' : 'mpegts', isLive: true, url: playUrl }, { enableWorker: true, liveBufferLatencyChasing: true, lazyLoad: false });
         pipeline.transport = player;
         player.on(mpegts.Events.ERROR, type => {
           if (!this.active(pipeline)) return;
@@ -154,7 +202,14 @@ export class PlaybackEngine {
         player.load();
         this.beginPlayback(pipeline);
       } else if (source.kind === 'hls' && this.Hls.isSupported()) {
-        const hls = new this.Hls({ ...bufferConfig(pending.preferences.bufferProfile), startLevel: -1, abrEwmaDefaultEstimate: this.client.bandwidth(), manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 8000, maxLoadTimeMs: 12000, timeoutRetry: { maxNumRetry: 1, retryDelayMs: 500, maxRetryDelayMs: 1000 }, errorRetry: { maxNumRetry: 0, retryDelayMs: 500, maxRetryDelayMs: 1000 } } } });
+        const hlsOptions = {
+          ...bufferConfig(pending.preferences.bufferProfile),
+          startLevel: -1,
+          abrEwmaDefaultEstimate: this.client.bandwidth(),
+          manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 8000, maxLoadTimeMs: 12000, timeoutRetry: { maxNumRetry: 1, retryDelayMs: 500, maxRetryDelayMs: 1000 }, errorRetry: { maxNumRetry: 0, retryDelayMs: 500, maxRetryDelayMs: 1000 } } },
+        };
+        if (source.direct) hlsOptions.loader = createStaticBridgeHlsLoader(this.client.fetchImpl);
+        const hls = new this.Hls(hlsOptions);
         pipeline.hls = hls;
         hls.on(this.Hls.Events.MANIFEST_PARSED, () => {
           if (!this.active(pipeline)) return;
@@ -187,7 +242,7 @@ export class PlaybackEngine {
         hls.loadSource(source.streamUrl);
       } else if (source.kind === 'native' || this.video.canPlayType('application/vnd.apple.mpegurl')) {
         pipeline.native = true;
-        this.video.src = source.streamUrl;
+        this.video.src = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl) : source.streamUrl;
         this.video.load();
       } else this.fail(pipeline, 'Browser ini belum mendukung pemutar HLS. Gunakan browser terbaru.');
     } catch (error) {
@@ -484,8 +539,10 @@ export class PlaybackEngine {
     if (pipeline.requestId) this.client.release(pipeline.requestId, pipeline.releaseWarm);
     pipeline.hls?.destroy();
     pipeline.transport?.destroy();
+    pipeline.dashPlayer?.destroy().catch(() => {});
     pipeline.hls = null;
     pipeline.transport = null;
+    pipeline.dashPlayer = null;
     this.video.removeAttribute('src');
     this.video.load();
     if (this.current === pipeline) this.current = null;

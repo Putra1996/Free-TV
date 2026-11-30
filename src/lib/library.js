@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EXAMPLE_SOURCES, parseM3U, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, EXAMPLE_SOURCES, inferCategory, parseM3U, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
+import { fetchPlaylistViaBridge } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 export const DEFAULT_SETTINGS = DEFAULT_STREAM_SETTINGS;
@@ -54,21 +55,19 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
     if (!['http:', 'https:'].includes(parsedUrl.protocol) || parsedUrl.username || parsedUrl.password) {
       throw new Error('Gunakan URL playlist HTTP atau HTTPS tanpa kredensial.');
     }
-    if (typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:' && parsedUrl.protocol === 'http:') {
-      throw new Error('URL playlist menggunakan HTTP tidak terenkripsi yang diblokir pada halaman HTTPS. Gunakan URL HTTPS atau unggah file .m3u secara langsung.');
-    }
     const title = typeof name === 'string' ? name.trim().slice(0, 100) : '';
-    let response;
+    let content;
+    let finalUrl = parsedUrl.href;
     try {
-      response = await fetchImpl(parsedUrl.href, { method: 'GET', signal });
+      const fetched = await fetchPlaylistViaBridge(parsedUrl.href, { signal, fetchImpl });
+      content = fetched.content;
+      finalUrl = fetched.finalUrl || parsedUrl.href;
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
-      throw new Error('Sumber playlist membatasi akses langsung dari browser (CORS) atau sedang tidak aktif. Unduh file .m3u lalu gunakan tab Unggah file / Tempel M3U.');
+      throw new Error('Sumber playlist sedang tidak merespons atau membatasi akses. Periksa URL atau gunakan tab Unggah file / Tempel M3U.');
     }
-    if (!response.ok) throw new Error(`Sumber playlist mengembalikan status ${response.status}.`);
-    const content = await response.text();
     if (content.length > 12 * 1024 * 1024) throw new Error('Ukuran playlist melebihi batas 12 MB.');
-    const parsed = parseM3U(content, { baseUrl: response.url || parsedUrl.href, title: title || 'Siaran langsung' });
+    const parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });
     return {
       id: `pl-${stableId(parsedUrl.href)}`,
       name: title || parsedUrl.hostname,
@@ -170,7 +169,8 @@ export function useLibrary() {
     for (const source of sources.filter(item => item.enabled)) for (const channel of source.channels) {
       if (map.has(channel.id)) { map.get(channel.id).sourceIds.push(source.id); continue; }
       const logoUrl = staticRuntime && channel.logoUrl?.startsWith('/api/image') ? (channel.logo || '') : channel.logoUrl;
-      map.set(channel.id, { ...channel, logoUrl, sourceIds: [source.id], sourceName: source.name, number: map.size + 1 });
+      const category = inferCategory(channel.name, channel.group || channel.category || '');
+      map.set(channel.id, { ...channel, logoUrl, category, sourceIds: [source.id], sourceName: source.name, number: map.size + 1 });
     }
     return [...map.values()];
   }, [sources]);
@@ -192,17 +192,18 @@ export function useLibrary() {
   };
 }
 
-export const categoryOrder = ['Hiburan', 'Film', 'Olahraga', 'Berita', 'Dokumenter', 'Anak-anak', 'Musik', 'Religi', 'Edukasi', 'Dewasa'];
-export function sortRecommended(channels) {
-  const recommendations = ['Nat Geo HD', 'HBO HD', 'ESPN HD', 'CNN International', 'Discovery Channel  HD', 'Cartoon Network HD', 'AMC HD', 'Disney HD', 'Animal Planet HD', 'TNT HD', 'Sony HD', 'History Channel HD'];
-  const normalize = name => name.toLowerCase().replace(/\s+/g, ' ').trim();
-  const preferHttps = isStaticHost() && typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:';
+export const categoryOrder = CATEGORY_ORDER;
+export function sortRecommended(channels, statusMap = {}) {
+  const recommendations = ['RCTI', 'SCTV', 'Indosiar', 'Trans7', 'Trans TV', 'TVRI Nasional', 'MDTV', 'Kompas TV', 'Metro TV', 'Nat Geo HD', 'HBO HD', 'ESPN HD', 'CNN International', 'Discovery Channel HD', 'Cartoon Network HD'];
+  const normalize = name => name.toLowerCase().replace(/\([^)]*\)/g, '').replace(/\b(hd|fhd|sd|4k|uhd)\b/g, '').replace(/\s+/g, ' ').trim();
   const seen = new Set();
   return channels.map(channel => {
     const name = normalize(channel.name);
     const index = recommendations.findIndex(item => normalize(item) === name);
-    const baseRank = index < 0 || seen.has(name) ? 100 : index;
-    const rank = preferHttps && /^http:/i.test(channel.url) ? baseRank + 200 : baseRank;
+    let rank = index < 0 || seen.has(name) ? 100 : index;
+    const health = statusMap[channel.id];
+    if (health === 'online') rank -= 30;
+    else if (health === 'offline') rank += 250;
     seen.add(name);
     return { channel, rank };
   }).sort((a, b) => a.rank - b.rank).map(item => item.channel);

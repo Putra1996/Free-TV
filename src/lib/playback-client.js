@@ -41,10 +41,13 @@ export function staticPlaybackFallback(path, data = {}) {
     if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password) {
       throw new Error('Protokol sumber siaran tidak didukung.');
     }
-    if (typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:' && parsed.protocol === 'http:') {
-      throw new Error('Channel ini masih menggunakan HTTP sehingga diblokir keamanan HTTPS browser. Pilih channel HTTPS atau jalankan Tivora pada mode server.');
-    }
-    const kind = /\.(mp4|webm|ogg|ogv)$/i.test(parsed.pathname) ? 'native' : /\.(ts|mpegts|flv)$/i.test(parsed.pathname) ? 'mpegts' : 'hls';
+    const kind = data.streamKind === 'dash' || /\.mpd$/i.test(parsed.pathname)
+      ? 'dash'
+      : /\.(mp4|webm|ogg|ogv)$/i.test(parsed.pathname)
+        ? 'native'
+        : /\.(ts|mpegts|flv)$/i.test(parsed.pathname)
+          ? 'mpegts'
+          : 'hls';
     return {
       streamUrl: parsed.href,
       kind,
@@ -122,7 +125,8 @@ export class PlaybackClient {
     const cached = tokens.get(key);
     if (!force && cached?.expires > Date.now()) return cached.value;
     if (!force && pendingTokens.has(key)) return pendingTokens.get(key);
-    const inflight = this.request('/api/play', { url: channel.url, headers: channel.headers }, { signal, fetchImpl: this.fetchImpl }).then(value => {
+    const payload = channel.streamKind ? { url: channel.url, headers: channel.headers, streamKind: channel.streamKind } : { url: channel.url, headers: channel.headers };
+    const inflight = this.request('/api/play', payload, { signal, fetchImpl: this.fetchImpl }).then(value => {
       if (tokens.size >= 256) tokens.delete(tokens.keys().next().value);
       tokens.set(key, { value, expires: Date.now() + 15 * 60 * 1000 });
       return value;

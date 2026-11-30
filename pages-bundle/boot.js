@@ -1,3 +1,3 @@
 globalThis.__TIVORA_STATIC_HOST__ = true;
 globalThis.__TIVORA_ASSET_BASE__ = new URL('../public/', import.meta.url).href;
-import('./assets/index-Bfj-_E5w.js');
+import('./assets/index-D1m93vcv.js');
