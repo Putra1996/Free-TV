@@ -5,7 +5,7 @@ import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseM3U, stableId } from './lib/playlist.mjs';
+import { extractRedirectUrl, parseM3U, stableId } from './lib/playlist.mjs';
 import { requestPublic, readLimited, resolvePublicUrl, closeUpstreamConnections } from './lib/upstream.mjs';
 import { createMediaSigner, rewriteManifest } from './lib/media-tokens.mjs';
 import { createCompatibilityRouter } from './lib/compatibility.mjs';
@@ -29,13 +29,16 @@ function compressJson(app) {
   });
 }
 
-export function createApplication({ port = Number(process.env.PORT || 3000), signingKey, compatibility = {} } = {}) {
+export function createApplication({ port = Number(process.env.PORT || 3000), signingKey, compatibility = {}, upstream = {} } = {}) {
+  const fetchUpstream = upstream.requestPublic || requestPublic;
+  const resolveUpstream = upstream.resolvePublicUrl || resolvePublicUrl;
   const app = express();
   const portState = { port };
   const signer = createMediaSigner(signingKey);
   const media = createCompatibilityRouter({ signer, getPort: () => portState.port, ...compatibility });
   const cache = new Map();
   const imageCache = new Map();
+  const probeCache = new Map();
   const rateWindows = new Map();
   let activeStreams = 0;
   let imageBytes = 0;
@@ -80,8 +83,38 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     try {
       let result = cache.get(url);
       if (!result || fresh || Date.now() - result.fetchedAt > 3 * 60 * 1000) {
-        const { response, finalUrl } = await requestPublic(url, { signal: controller.signal });
-        const content = (await readLimited(response)).toString('utf8');
+        let targetUrl = url.trim();
+        let content = '';
+        let finalUrl = targetUrl;
+        let lastError = null;
+        const playlistUAs = [
+          'OTT Navigator/1.7.1 (Linux; Android 12)',
+          'VLC/3.0.20 LibVLC/3.0.20',
+          'Tivora/2.1 (Web IPTV Player)',
+        ];
+        for (let hop = 0; hop < 3; hop++) {
+          let hopText = null;
+          for (const ua of playlistUAs) {
+            try {
+              const upstreamRes = await fetchUpstream(targetUrl, { headers: { 'user-agent': ua }, signal: controller.signal });
+              hopText = (await readLimited(upstreamRes.response)).toString('utf8');
+              finalUrl = upstreamRes.finalUrl;
+              lastError = null;
+              break;
+            } catch (err) {
+              lastError = err;
+              if (controller.signal.aborted || ![401, 403, 404, 406].includes(err.upstreamStatus)) break;
+            }
+          }
+          if (hopText === null) throw lastError || new Error('Sumber playlist tidak dapat diakses.');
+          const redirected = extractRedirectUrl(hopText, finalUrl);
+          if (redirected && redirected !== targetUrl) {
+            targetUrl = redirected;
+            continue;
+          }
+          content = hopText;
+          break;
+        }
         const parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });
         result = { ...parsed, fetchedAt: Date.now() };
         if (cache.size >= 10) cache.delete(cache.keys().next().value);
@@ -103,20 +136,63 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
   });
 
   app.post('/api/play', async (req, res) => {
-    const { url, headers } = req.body || {};
+    const { url, headers, streamKind } = req.body || {};
     if (typeof url !== 'string') return res.status(400).json({ error: 'Alamat channel tidak tersedia.' });
     try {
-      const { url: parsed } = await resolvePublicUrl(url);
+      const { url: parsed } = await resolveUpstream(url);
       if (res.destroyed) return;
-      const kind = /\.(mp4|webm|ogg|ogv)$/i.test(parsed.pathname) ? 'native' : /\.(ts|mpegts|flv)$/i.test(parsed.pathname) ? 'mpegts' : 'hls';
-      res.json({ streamUrl: signer.sign(url, headers), kind, expiresIn: 12 * 60 * 60, capabilities: media.capabilities });
+      const kind = streamKind === 'dash' || /\.mpd$/i.test(parsed.pathname)
+        ? 'dash'
+        : /\.(mp4|webm|ogg|ogv)$/i.test(parsed.pathname)
+          ? 'native'
+          : /\.(ts|mpegts|flv)$/i.test(parsed.pathname)
+            ? 'mpegts'
+            : 'hls';
+      res.json({ streamUrl: kind === 'dash' ? url : signer.sign(url, headers), kind, expiresIn: 12 * 60 * 60, capabilities: media.capabilities });
     } catch (error) { if (!res.destroyed) res.status(422).json({ error: friendlyError(error) }); }
   });
 
   app.post('/api/play/prewarm', async (req, res) => {
     const urls = Array.isArray(req.body?.urls) ? req.body.urls.filter(item => typeof item === 'string').slice(0, 12) : [];
-    const settled = await Promise.allSettled(urls.map(item => resolvePublicUrl(item)));
+    const settled = await Promise.allSettled(urls.map(item => resolveUpstream(item)));
     if (!res.destroyed) res.json({ ok: true, warmed: settled.filter(item => item.status === 'fulfilled').length });
+  });
+
+  async function probeSingleStream(item, signal) {
+    const url = typeof item?.url === 'string' ? item.url.trim() : '';
+    if (!url) return 'offline';
+    const cacheKey = `${url}|${item?.headers?.['user-agent'] || ''}|${item?.headers?.referer || ''}`;
+    const cached = probeCache.get(cacheKey);
+    if (cached && !item?.fresh && Date.now() - cached.at < 3 * 60 * 1000) return cached.status;
+    let status = 'offline';
+    try {
+      const headers = item?.headers && typeof item.headers === 'object' ? item.headers : {};
+      const { response } = await fetchUpstream(url, { headers, signal, timeoutMs: 6500 });
+      const peek = await peekResponse(response);
+      response.destroy();
+      const prefix = peek.toString('utf8', 0, 240).replace(/^﻿/, '').trimStart();
+      const contentType = String(response.headers['content-type'] || '').toLowerCase();
+      const isManifest = prefix.startsWith('#EXTM3U') || /mpegurl|dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix);
+      const isHtmlOrJson = /^\s*<(!doctype|html|head|body)/i.test(prefix) || /text\/html|application\/json/.test(contentType);
+      if (isManifest || (peek.length > 0 && !isHtmlOrJson)) status = 'online';
+    } catch {
+      status = 'offline';
+    }
+    if (probeCache.size >= 2000) probeCache.delete(probeCache.keys().next().value);
+    probeCache.set(cacheKey, { status, at: Date.now() });
+    return status;
+  }
+
+  app.post('/api/probe', async (req, res) => {
+    const list = Array.isArray(req.body?.channels) ? req.body.channels.slice(0, 16) : [];
+    if (!list.length) return res.json({ ok: true, results: {} });
+    const controller = requestController(res);
+    const entries = await Promise.all(list.map(async item => {
+      const id = typeof item?.id === 'string' ? item.id.slice(0, 120) : '';
+      if (!id) return null;
+      return [id, await probeSingleStream(item, controller.signal)];
+    }));
+    if (!res.destroyed) res.json({ ok: true, results: Object.fromEntries(entries.filter(Boolean)) });
   });
 
   app.get('/api/stream', async (req, res) => {
@@ -125,13 +201,16 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     activeStreams++;
     try {
       const resource = signer.verify(req.query, 'stream');
-      const { response, finalUrl } = await requestPublic(resource.url, { headers: resource.headers, range: req.headers.range, signal: controller.signal });
+      const { response, finalUrl } = await fetchUpstream(resource.url, { headers: resource.headers, range: req.headers.range, signal: controller.signal });
       const peek = await peekResponse(response);
-      const prefix = peek.toString('utf8', 0, 200).replace(/^﻿/, '').trimStart();
+      const prefix = peek.toString('utf8', 0, 240).replace(/^﻿/, '').trimStart();
       const contentType = String(response.headers['content-type'] || '').toLowerCase();
       if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType)) {
         const content = (await readLimited(response, 4 * 1024 * 1024)).toString('utf8');
         if (!res.destroyed) res.type('application/vnd.apple.mpegurl').send(rewriteManifest(content, finalUrl, resource.headers, signer.sign));
+      } else if (/dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix)) {
+        const content = (await readLimited(response, 4 * 1024 * 1024)).toString('utf8');
+        if (!res.destroyed) res.type('application/dash+xml').send(content);
       } else {
         if (!peek.length || /^\s*</.test(prefix) || /text\/html|application\/json/.test(contentType)) { response.destroy(); throw new Error('Sumber mengirim halaman web atau respons kosong, bukan siaran video.'); }
         const safeType = /^(video\/|audio\/|application\/(octet-stream|mp4))/.test(contentType) ? contentType : 'application/octet-stream';

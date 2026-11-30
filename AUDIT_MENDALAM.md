@@ -80,13 +80,31 @@ Audit dilakukan pada seluruh lapisan aplikasi (`server.js`, `lib/*.mjs`, `src/**
 
 Seluruh pengujian otomatis dijalankan dan lulus 100%:
 
-- **Unit & Hardening Tests (`npm test`)**: **69 / 69 lulus** (termasuk pengujian baru untuk propagasi port dinamis, kompresi gzip playlist besar, `/api/health`, `/api/play/prewarm`, dan deduplikasi/prefetch `PlaybackClient`).
+- **Unit & Hardening Tests (`npm test`)**: **75 / 75 lulus** (termasuk pengujian GitHub Pages `/Free-TV/`, jembatan HTTPS playlist/shortlink/HLS segment, parser `#KODIPROP` DASH ClearKey hex & JWK, `#EXTHTTP`, pipe header, klasifikasi kategori Indonesia, serta endpoint `POST /api/probe` Online/Offline).
 - **Real Media Transcoding Integration (`npm run test:media`)**: **Lulus** — transcoding nyata 1920×1080 H.264 + AAC diverifikasi dengan `ffprobe`, pembersihan direktori temporer terkonfirmasi bersih, dan pembatalan pra-konversi tidak meninggalkan proses yatim (*orphan process*).
-- **Production Build & Smoke Test (`npm run test:production`)**: **Lulus** dalam `527ms` tanpa peringatan chunk, memverifikasi HTML produksi, aset statis, font, parser playlist, dan pelindung keamanan kompatibilitas.
+- **Production Build & Smoke Test (`npm run test:production`)**: **Lulus** dalam `~400ms` tanpa peringatan chunk, memverifikasi HTML produksi, `pages-bundle/`, aset statis, font, parser playlist, dan pelindung keamanan kompatibilitas.
 
 ---
 
-## 4. Panduan Menjalankan di Server Produksi
+## 4. Pembaruan Fase Lanjutan: HTTPS Relay Bridge, Parser Universal, Kategori Rapi & Status Online/Offline
+
+1. **Penghapusan Blokir HTTP pada Halaman HTTPS (`src/lib/https-relay.js`, `src/lib/library.js`, `src/lib/playback-client.js`, `src/lib/playback-engine.js`)**:
+   - Menghapus blokir keras *"Channel ini masih menggunakan HTTP sehingga diblokir keamanan HTTPS browser"* dan *"URL playlist menggunakan HTTP tidak terenkripsi yang diblokir"*.
+   - Menambahkan **HTTPS Relay & CORS Bridge** bertingkat (opportunistic `https://` upgrade + multi-gateway HTTPS relay bawaan + dukungan URL Cloudflare Worker kustom di **Pengaturan**) serta `StaticBridgeHlsLoader` pada `hls.js` yang mempertahankan URL asli upstream agar segmen relatif `.ts`/`.m4s` ter-resolve akurat.
+   - Menambahkan fallback proxy gambar HTTPS (`wsrv.nl`) pada `ChannelLogo.jsx` agar logo channel bertautan `http://` tetap tampil di browser HTTPS.
+2. **Dukungan Playlist Multi-Format & Shortlink (`lib/playlist.mjs`, `server.js`, `lib/upstream.mjs`)**:
+   - Mendukung unwrapping otomatis tautan pengalihan HTML `<meta http-equiv="refresh">` / JavaScript redirect seperti `http://rajawebtv.my.id/go/free`, panel `m3u_plus` (`http://hometv.biz.id:80/...`), dan Cloudflare Workers (`*.workers.dev`).
+   - Mendukung direktif `#KODIPROP` (`manifest_type=mpd` + `license_key` ClearKey format `kid:key` hex, JSON JWK, maupun URL server lisensi) dengan pemutar MPEG-DASH (`Shaka Player` lazy-loaded), `#EXTHTTP` JSON header, `#EXTVLCOPT`, serta inline pipe header (`URL|User-Agent=...&Referer=...&Origin=...`).
+   - Retry otomatis multi-User-Agent (`OTT Navigator`, `VLC`, Browser) pada `/api/playlist` serta batas redirect 10 hop.
+3. **Klasifikasi Kategori Otomatis & Menu Rapi (`lib/playlist.mjs`, `src/App.jsx`)**:
+   - Mengelompokkan otomatis setiap channel ke kategori yang spesifik dan rapi: **TV Indonesia** (termasuk varian sumber `(DETIK)`, `(VIDIO)`, `(DENSTV)`, dll.), **Live Event**, **Sepak Bola**, **Olahraga Voli**, **Badminton**, **Olahraga**, **Berita**, **Film**, **Hiburan**, **Dokumenter**, **Anak-anak**, **Musik**, **Religi**, **Edukasi**, dan **Dewasa**, lengkap dengan penghitung jumlah channel di tab kategori maupun navigasi sidebar.
+4. **Indikator Status `Online` / `Offline` di Setiap Channel (`src/lib/channel-health.js`, `src/components/ChannelCard.jsx`, `src/components/Player.jsx`, `server.js`)**:
+   - Memeriksa ketersediaan siaran di latar belakang dengan konkurensi terukur (`POST /api/probe` pada mode server & byte-peek hemat kuota pada mode statis) serta memperbarui status secara instan berdasarkan hasil pemutaran nyata.
+   - Menampilkan lencana **Online** (hijau) / **Offline** (merah) di setiap kartu channel, tampilan daftar, header pemutar, dan sidebar daftar channel di pemutar, dilengkapi filter cepat **Semua / Online / Offline** dan tombol **Cek status**.
+
+---
+
+## 5. Panduan Menjalankan di Server Produksi
 
 ### Menggunakan Node.js Langsung / PM2 / Systemd
 ```bash
