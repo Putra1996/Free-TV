@@ -218,7 +218,8 @@ export async function fetchResourceViaBridge(rawUrl, {
 
       if (!response.ok) {
         if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && [401, 402, 403, 429].includes(response.status)) {
-          segmentBlockedGateways.add(candidate.id);
+          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders }).some(gw => gw.id !== candidate.id);
+          if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
         }
         lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status });
         continue;
@@ -264,7 +265,8 @@ export async function fetchResourceViaBridge(rawUrl, {
 
       if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade') {
         if (/text\/html|application\/json/.test(contentType)) {
-          segmentBlockedGateways.add(candidate.id);
+          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders }).some(gw => gw.id !== candidate.id);
+          if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
           lastError = new Error('Relay mengembalikan halaman non-media.');
           continue;
         }

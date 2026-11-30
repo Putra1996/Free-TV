@@ -107,7 +107,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v3';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v4';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 6);
 const REQUIRED_PRESET_BY_SLUG = new Map(REQUIRED_PRESET_SOURCES.map(item => [item.slug, item]));
 
@@ -131,7 +131,10 @@ export function useLibrary() {
   // Lazy initializer upgrades legacy external URLs to clean same-origin mirrors
   // and ensures all 6 default playlists populate with real channels.
   const [bootState] = useState(() => {
-    try { localStorage.removeItem('tivora.preset-pack.v2'); } catch {}
+    try {
+      localStorage.removeItem('tivora.preset-pack.v2');
+      localStorage.removeItem('tivora.preset-pack.v3');
+    } catch {}
     const rawStored = readStorage('tivora.playlists.v1', null);
     const rawList = Array.isArray(rawStored)
       ? rawStored
@@ -187,7 +190,7 @@ export function useLibrary() {
     });
 
     if (rawStored !== null && packApplied && !upgradedLegacySource && !hasEmptyPreset) {
-      return { sources: migrated, needsPresetSync: false };
+      return { sources: migrated, needsPresetSync: false, forceFreshPresets: false };
     }
 
     const existingIds = new Set(migrated.map(item => item.id));
@@ -199,7 +202,7 @@ export function useLibrary() {
         existingIds.add(seed.id);
       }
     }
-    return { sources: seeded, needsPresetSync: true };
+    return { sources: seeded, needsPresetSync: true, forceFreshPresets: !packApplied };
   });
 
   const [sources, setSources] = useState(() => bootState.sources);
@@ -309,13 +312,15 @@ export function useLibrary() {
   useEffect(() => {
     if (!booted.current && bootState.needsPresetSync) {
       booted.current = true;
-      const toSync = REQUIRED_PRESET_SOURCES.filter(candidate => {
-        const id = `pl-${stableId(new URL(sanitizePlaylistUrlInput(candidate.url)).href)}`;
-        const found = bootState.sources.find(item => item.id === id);
-        return !found || found.channels.length === 0;
-      });
+      const toSync = bootState.forceFreshPresets
+        ? REQUIRED_PRESET_SOURCES
+        : REQUIRED_PRESET_SOURCES.filter(candidate => {
+            const id = `pl-${stableId(new URL(sanitizePlaylistUrlInput(candidate.url)).href)}`;
+            const found = bootState.sources.find(item => item.id === id);
+            return !found || found.channels.length === 0;
+          });
       if (toSync.length) {
-        syncPresetBatch(toSync, { fresh: false }).finally(() => {
+        syncPresetBatch(toSync, { fresh: Boolean(bootState.forceFreshPresets) }).finally(() => {
           setLoading(false);
           setInitialized(true);
         });
@@ -338,13 +343,22 @@ export function useLibrary() {
   const channels = useMemo(() => {
     const map = new Map();
     const staticRuntime = isStaticHost();
+    const staticWithoutCustomRelay = staticRuntime && !getCustomRelayUrl();
     for (const source of sources.filter(item => item.enabled)) for (const channel of source.channels) {
       if (map.has(channel.id)) { map.get(channel.id).sourceIds.push(source.id); continue; }
       const logoUrl = staticRuntime && channel.logoUrl?.startsWith('/api/image') ? (channel.logo || '') : channel.logoUrl;
       const category = inferCategory(channel.name, channel.group || channel.category || '');
       map.set(channel.id, { ...channel, logoUrl, category, sourceIds: [source.id], sourceName: source.name, number: map.size + 1 });
     }
-    return [...map.values()];
+    const list = [...map.values()];
+    if (!staticWithoutCustomRelay) return list;
+    return list
+      .sort((a, b) => {
+        const aPenalty = (a.drm?.type === 'widevine' ? 4 : 0) + ((a.headers?.referer || a.headers?.origin) ? 2 : 0) + (/^http:\/\//i.test(a.url || '') ? 1 : 0);
+        const bPenalty = (b.drm?.type === 'widevine' ? 4 : 0) + ((b.headers?.referer || b.headers?.origin) ? 2 : 0) + (/^http:\/\//i.test(b.url || '') ? 1 : 0);
+        return aPenalty - bPenalty;
+      })
+      .map((item, idx) => ({ ...item, number: idx + 1 }));
   }, [sources]);
   const refreshSource = useCallback(async id => {
     const source = sources.find(item => item.id === id);
@@ -366,12 +380,14 @@ export function useLibrary() {
 
 export const categoryOrder = CATEGORY_ORDER;
 export function sortRecommended(channels, statusMap = {}) {
-  const recommendations = ['RCTI', 'SCTV', 'Indosiar', 'Trans7', 'Trans TV', 'TVRI', 'MDTV', 'Kompas TV', 'Metro TV', 'ANTV', 'GTV', 'MNCTV', 'TVOne', 'CNN Indonesia', 'CNBC Indonesia', 'Moji', 'RTV', 'BTV', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
+  const recommendations = ['Indosiar', 'RCTI', 'SCTV', 'Trans7', 'Trans TV', 'TVRI', 'MDTV', 'Kompas TV', 'Metro TV', 'ANTV', 'GTV', 'MNCTV', 'TVOne', 'iNews', 'CNN Indonesia', 'CNBC Indonesia', 'Moji', 'RTV', 'BTV', 'Garuda TV', 'Nusantara TV', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
   const normalize = name => String(name || '')
     .toLowerCase()
+    .replace(/^\s*\d{1,4}\s*[._:-]\s*/g, '')
     .replace(/\[[^\]]*\]/g, '')
     .replace(/\([^)]*\)/g, '')
-    .replace(/\b(hd|fhd|sd|4k|uhd|nasional|indonesia)\b/g, '')
+    .replace(/\b(hd|fhd|sd|4k|uhd|alt|backup|cadangan|publik|nasional|indonesia|vidio|vision\+?|indihome|denstv|indovision)\b/g, '')
+    .replace(/\s+\d+\s*$/g, '')
     .replace(/[^a-z0-9]+/g, '')
     .trim();
   const normalizedRecs = recommendations.map(normalize);
@@ -380,8 +396,8 @@ export function sortRecommended(channels, statusMap = {}) {
   // Pre-sort so browser-friendly streams (without Referer/Origin header locks) claim the primary recommended slot first
   const orderedInput = staticWithoutCustomRelay
     ? [...channels].sort((a, b) => {
-        const aLocked = Boolean(a.headers?.referer || a.headers?.origin) ? 1 : 0;
-        const bLocked = Boolean(b.headers?.referer || b.headers?.origin) ? 1 : 0;
+        const aLocked = (a.drm?.type === 'widevine' ? 4 : 0) + (Boolean(a.headers?.referer || a.headers?.origin) ? 2 : 0) + (/^http:\/\//i.test(a.url || '') ? 1 : 0);
+        const bLocked = (b.drm?.type === 'widevine' ? 4 : 0) + (Boolean(b.headers?.referer || b.headers?.origin) ? 2 : 0) + (/^http:\/\//i.test(b.url || '') ? 1 : 0);
         return aLocked - bLocked;
       })
     : channels;
@@ -390,7 +406,9 @@ export function sortRecommended(channels, statusMap = {}) {
   return orderedInput.map(channel => {
     const name = normalize(channel.name);
     const index = normalizedRecs.indexOf(name);
-    const lockedPenalty = staticWithoutCustomRelay && (channel.headers?.referer || channel.headers?.origin) ? 8 : 0;
+    const lockedPenalty = staticWithoutCustomRelay
+      ? ((channel.drm?.type === 'widevine' ? 25 : 0) + ((channel.headers?.referer || channel.headers?.origin) ? 12 : 0))
+      : 0;
     let rank = (index < 0 || seen.has(name) ? 100 : index) + lockedPenalty;
     const health = statusMap[channel.id];
     if (health === 'online') rank -= 40;
