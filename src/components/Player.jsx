@@ -37,6 +37,16 @@ function Diagnostics({ state, onDownload }) {
   return <section className="stream-diagnostics" data-player-panel aria-label="Statistik streaming"><header><div><Activity size={17} /><h3>Statistik streaming</h3></div><button className="text-button" onClick={onDownload}><Download size={14} />Unduh diagnostik</button></header><div className="diagnostic-grid">{entries.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div><p>Diukur pada pemutar ini. Estimasi bandwidth bukan hasil tes kecepatan internet. Ekspor tidak menyertakan URL, token playlist, atau identitas sesi.</p></section>;
 }
 
+function baseChannelKey(name = '') {
+  return String(name)
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\([^)]*\)/g, '')
+    .replace(/\b(hd|fhd|sd|uhd|4k|1080p|720p|480p|360p|backup|indonesia)\b/gi, '')
+    .replace(/[^a-z0-9]+/g, '')
+    .trim();
+}
+
 export default function Player({ channel, channels, favorites, healthStatuses = {}, onHealthUpdate, onFavorite, onPlay, onClose, settings, channelQualities = {}, onChannelQuality, onGlobalQuality, onSettings, onWatched, notify }) {
   const videoRef = useRef(null);
   const stageRef = useRef(null);
@@ -58,6 +68,12 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   const favorite = favorites.includes(channel.id);
   const currentIndex = channels.findIndex(item => item.id === channel.id);
   const isBusy = ['loading', 'buffering', 'recovering'].includes(status);
+  const alternateChannels = useMemo(() => {
+    const key = baseChannelKey(channel.name);
+    if (!key || key.length < 3) return [];
+    return channels.filter(item => item.id !== channel.id && baseChannelKey(item.name) === key).slice(0, 6);
+  }, [channel.id, channel.name, channels]);
+  const nextAlternate = alternateChannels.find(item => healthStatuses[item.id] !== 'offline') || alternateChannels[0] || null;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -150,16 +166,16 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
     <div className="player-header"><div><span className="player-eyebrow"><Radio size={14} />PEMUTAR TIVORA</span><span className="player-header-name">{channel.name}</span></div><button className="icon-button" onClick={onClose} aria-label="Tutup pemutar"><X size={21} /></button></div>
     <div className="player-layout"><div className="player-main">
       <div className={`video-stage ${status === 'error' ? 'has-error' : ''}`} ref={stageRef} tabIndex={0} aria-label="Area video. Spasi untuk putar atau jeda.">
-        <video ref={videoRef} playsInline onClick={togglePlay} />
+        <video ref={videoRef} playsInline referrerPolicy="no-referrer" onClick={togglePlay} />
         {status === 'playing' && <div className="video-live-label"><span className="live-dot" />{playback.isLive ? 'LANGSUNG' : 'VIDEO'}{playback.height > 0 && <span>{playback.height}p</span>}</div>}
         {isBusy && <div className="video-state"><span className="video-loading-icon"><LoaderCircle className="spin" size={32} /></span><strong>{loadingLabel}</strong><p>{channel.name}{playback.metrics.cachedCodec ? ' · profil codec tersimpan' : ''}</p>{status === 'recovering' && playback.notice && <small className="recovery-message">{playback.notice}</small>}</div>}
         {status === 'ready' && playback.paused && <button className="big-play-button" onClick={togglePlay} aria-label="Mulai putar"><Play size={34} fill="currentColor" /></button>}
-        {status === 'error' && <div className="video-state error-state"><span className="video-error-icon"><AlertCircle size={28} /></span><h3>Channel belum dapat diputar</h3><p>{playback.error}</p><div><button className="button button-primary" onClick={() => engineRef.current?.retry()}><RefreshCw size={16} />Coba lagi</button><button className="button button-secondary" onClick={() => stepChannel(1)}>Channel lain<ArrowRight size={16} /></button></div></div>}
+        {status === 'error' && <div className="video-state error-state"><span className="video-error-icon"><AlertCircle size={28} /></span><h3>Channel belum dapat diputar</h3><p>{playback.error}</p><div><button className="button button-primary" onClick={() => engineRef.current?.retry()}><RefreshCw size={16} />Coba lagi</button>{nextAlternate && <button className="button button-secondary" onClick={() => onPlay(nextAlternate)}><Play size={14} fill="currentColor" />Sumber cadangan</button>}<button className="button button-secondary" onClick={() => stepChannel(1)}>Channel lain<ArrowRight size={16} /></button></div></div>}
         {playback.silentAutoplay && status === 'playing' && <button className="sound-notice" onClick={toggleMute}><VolumeX size={15} />Ketuk untuk mengaktifkan suara</button>}
         <div className="video-controls"><button className="player-control" onClick={togglePlay} aria-label={playback.paused ? 'Putar video' : 'Jeda video'} disabled={status === 'loading' || status === 'error'}>{playback.paused ? <Play size={20} fill="currentColor" /> : <Pause size={20} fill="currentColor" />}</button><button className="player-control secondary-control" onClick={() => stepChannel(-1)} aria-label="Channel sebelumnya"><SkipBack size={18} /></button><button className="player-control" onClick={() => stepChannel(1)} aria-label="Channel berikutnya"><SkipForward size={18} /></button><span className="control-divider" /><button className="player-control" onClick={toggleMute} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>{muted || !volume ? <VolumeX size={19} /> : <Volume2 size={19} />}</button><input className="volume-slider" aria-label="Volume" type="range" min="0" max="1" step="0.05" value={muted ? 0 : volume} onChange={event => { const value = Number(event.target.value); videoRef.current.volume = value; videoRef.current.muted = value === 0; }} /><button className={`live-control ${status === 'playing' ? 'is-playing' : ''}`} disabled={!playback.isLive || !playback.height} onClick={() => engineRef.current?.goLive()} title="Kembali ke siaran langsung"><span />{playback.isLive ? 'LIVE' : 'VIDEO'}</button><div className="control-spacer" /><button className={`player-quality-button ${qualityOpen ? 'active' : ''}`} ref={qualityButtonRef} aria-label="Kualitas streaming" aria-expanded={qualityOpen} onClick={() => setQualityOpen(previous => !previous)}><SlidersHorizontal size={16} /><span>{playback.height && aligned ? `${playback.height}p` : 'Kualitas'}</span><ChevronDown size={12} /></button><button className={`player-control ${statsOpen ? 'active' : ''}`} aria-label="Statistik streaming" aria-expanded={statsOpen} onClick={() => { if (fullscreen) toggleFullscreen(); setStatsOpen(previous => !previous); }} title="Statistik streaming"><Activity size={18} /></button><button className="player-control secondary-control" onClick={pictureInPicture} aria-label="Picture-in-picture"><PictureInPicture2 size={19} /></button><button className="player-control" onClick={toggleFullscreen} aria-label={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}>{fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}</button></div>
         {qualityOpen && fullscreen && qualityPanel(true)}
       </div>
-      <div className="playing-info"><div className="playing-logo"><ChannelLogo key={channel.id} channel={channel} small /></div><div><div className="playing-title"><h2>{channel.name}</h2>{channel.quality && <span className="quality-badge" title="Label dari nama channel">{channel.quality}</span>}<ChannelHealthBadge status={status === 'playing' || status === 'ready' ? 'online' : status === 'error' ? 'offline' : healthStatuses[channel.id]} compact /></div><p>{channel.category}<span>•</span>{channel.sourceName}</p></div><button className={`button favorite-player ${favorite ? 'active' : ''}`} onClick={() => onFavorite(channel.id)} aria-pressed={favorite}><Heart size={17} fill={favorite ? 'currentColor' : 'none'} /><span>{favorite ? 'Difavoritkan' : 'Favorit'}</span></button></div>
+      <div className="playing-info"><div className="playing-logo"><ChannelLogo key={channel.id} channel={channel} small /></div><div><div className="playing-title"><h2>{channel.name}</h2>{channel.quality && <span className="quality-badge" title="Label dari nama channel">{channel.quality}</span>}<ChannelHealthBadge status={status === 'playing' || status === 'ready' ? 'online' : status === 'error' ? 'offline' : healthStatuses[channel.id]} compact /></div><p>{channel.category}<span>•</span>{channel.sourceName}</p>{alternateChannels.length > 0 && <div className="alternate-sources-row"><span>Sumber alternatif:</span>{alternateChannels.map(alt => <button key={alt.id} type="button" className="alternate-source-pill" onClick={() => onPlay(alt)}>{alt.name}</button>)}</div>}</div><button className={`button favorite-player ${favorite ? 'active' : ''}`} onClick={() => onFavorite(channel.id)} aria-pressed={favorite}><Heart size={17} fill={favorite ? 'currentColor' : 'none'} /><span>{favorite ? 'Difavoritkan' : 'Favorit'}</span></button></div>
       <div className="playback-quality-summary"><span><i />{playback.height && aligned ? `Aktual ${playback.height}p` : 'Mendeteksi resolusi'}</span><span>Preferensi {qualityLabel(quality)} <em>· {Object.hasOwn(channelQualities, channel.id) ? 'channel ini' : 'global'}</em></span><button onClick={() => setQualityOpen(previous => !previous)}>Atur<SlidersHorizontal size={12} /></button></div>
       {qualityOpen && !fullscreen && qualityPanel(false)}
       {statsOpen && <Diagnostics state={playback} onDownload={downloadDiagnostics} />}

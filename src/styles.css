@@ -518,7 +518,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 .mini-channel-logo { width: 43px; height: 33px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; border-radius: 4px; background: #27351c; }
 .mini-channel-logo .channel-logo.small { transform: scale(.42); }
 .mini-channel-logo .channel-image { width: 37px; height: 28px; }
-.player-channel-item > span:not(.equalizer) { display: block; flex: 1; min-width: 0; }
+.player-channel-item > span:not(.equalizer):not(.channel-health-badge) { display: block; flex: 1; min-width: 0; }
 .player-channel-item strong { display: block; color: #d6e4bd; font-size: 10px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player-channel-item small { display: block; color: #91a96e; font-size: 8px; margin-top: 5px; }
 .player-channel-item > svg { color: #8a9c71; }
@@ -1081,8 +1081,33 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   color: #7ceaa9;
 }
 .player-channel-item .channel-health-badge.is-compact {
-  padding: 1px 6px;
+  flex: 0 0 auto;
+  width: auto;
+  padding: 2px 6px;
   font-size: 7.5px;
+}
+.alternate-sources-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.alternate-sources-row > span {
+  font-size: 9px;
+  color: #8ca36e;
+}
+.alternate-source-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #445a31;
+  background: #223018;
+  color: #cbe0ac;
+  font-size: 9px;
+}
+.alternate-source-pill:hover {
+  border-color: #7b965d;
+  color: #eef6df;
 }
 .logo-idtv b {
   font-family: 'Manrope', sans-serif;

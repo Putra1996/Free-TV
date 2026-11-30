@@ -40,7 +40,7 @@ export async function probeChannelBatch(channels, { signal, fetchImpl = globalTh
 
   const results = {};
   let cursor = 0;
-  const concurrency = Math.min(4, channels.length);
+  const concurrency = Math.min(2, channels.length);
   const workers = Array.from({ length: concurrency }, async () => {
     while (cursor < channels.length) {
       if (signal?.aborted) return;
@@ -80,13 +80,14 @@ export function useChannelHealth(visibleChannels = []) {
   const runProbe = useCallback(async (targets, fresh = false) => {
     const unique = [];
     const seen = new Set();
+    const maxProbeTargets = isStaticHost() ? 18 : 48;
     for (const ch of targets) {
       if (!ch?.id || !ch?.url || seen.has(ch.id)) continue;
       seen.add(ch.id);
       if (!fresh && getCachedChannelHealth(ch.id)) continue;
       if (inFlightIds.current.has(ch.id)) continue;
       unique.push(ch);
-      if (unique.length >= 48) break;
+      if (unique.length >= maxProbeTargets) break;
     }
     if (!unique.length) return;
 

@@ -158,6 +158,21 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     if (!res.destroyed) res.json({ ok: true, warmed: settled.filter(item => item.status === 'fulfilled').length });
   });
 
+  function extractFirstVariantUrl(manifestText, baseUrl) {
+    const lines = manifestText.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].trim().startsWith('#EXT-X-STREAM-INF:')) {
+        for (let j = i + 1; j < lines.length; j++) {
+          const candidate = lines[j].trim();
+          if (!candidate) continue;
+          if (candidate.startsWith('#')) break;
+          try { return new URL(candidate, baseUrl).href; } catch { return null; }
+        }
+      }
+    }
+    return null;
+  }
+
   async function probeSingleStream(item, signal) {
     const url = typeof item?.url === 'string' ? item.url.trim() : '';
     if (!url) return 'offline';
@@ -167,14 +182,39 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     let status = 'offline';
     try {
       const headers = item?.headers && typeof item.headers === 'object' ? item.headers : {};
-      const { response } = await fetchUpstream(url, { headers, signal, timeoutMs: 6500 });
+      const { response, finalUrl } = await fetchUpstream(url, { headers, signal, timeoutMs: 6000 });
       const peek = await peekResponse(response);
-      response.destroy();
-      const prefix = peek.toString('utf8', 0, 240).replace(/^﻿/, '').trimStart();
+      const prefix = peek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
       const contentType = String(response.headers['content-type'] || '').toLowerCase();
-      const isManifest = prefix.startsWith('#EXTM3U') || /mpegurl|dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix);
-      const isHtmlOrJson = /^\s*<(!doctype|html|head|body)/i.test(prefix) || /text\/html|application\/json/.test(contentType);
-      if (isManifest || (peek.length > 0 && !isHtmlOrJson)) status = 'online';
+      const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(url);
+      if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType)) {
+        const fullText = prefix.includes('#EXTINF') || prefix.includes('#EXT-X-TARGETDURATION')
+          ? prefix
+          : (await readLimited(response, 256 * 1024)).toString('utf8');
+        response.destroy();
+        if (/#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(fullText)) {
+          status = 'online';
+        } else {
+          const variantUrl = extractFirstVariantUrl(fullText, finalUrl || url);
+          if (variantUrl) {
+            const childRes = await fetchUpstream(variantUrl, { headers, signal, timeoutMs: 5000 });
+            const childPeek = await peekResponse(childRes.response);
+            childRes.response.destroy();
+            const childPrefix = childPeek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
+            if (childPrefix.startsWith('#EXTM3U') && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childPrefix)) {
+              status = 'online';
+            }
+          }
+        }
+      } else if (/dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix)) {
+        response.destroy();
+        status = 'online';
+      } else {
+        response.destroy();
+        const isErrorText = looksHlsUrl || /^\s*[<[{]/.test(prefix) || /text\/(html|plain)|application\/json/.test(contentType);
+        const isBinaryMedia = /^(video\/|audio\/|application\/(octet-stream|mp4))/.test(contentType) || peek[0] === 0x47;
+        if (peek.length > 0 && !isErrorText && isBinaryMedia) status = 'online';
+      }
     } catch {
       status = 'offline';
     }
@@ -201,7 +241,17 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     activeStreams++;
     try {
       const resource = signer.verify(req.query, 'stream');
-      const { response, finalUrl } = await fetchUpstream(resource.url, { headers: resource.headers, range: req.headers.range, signal: controller.signal });
+      let upstreamResult;
+      try {
+        upstreamResult = await fetchUpstream(resource.url, { headers: resource.headers, range: req.headers.range, signal: controller.signal });
+      } catch (err) {
+        if ([401, 403].includes(err.upstreamStatus) && !resource.headers?.['user-agent'] && !controller.signal.aborted) {
+          upstreamResult = await fetchUpstream(resource.url, { headers: { ...resource.headers, 'user-agent': 'VLC/3.0.20 LibVLC/3.0.20' }, range: req.headers.range, signal: controller.signal });
+        } else {
+          throw err;
+        }
+      }
+      const { response, finalUrl } = upstreamResult;
       const peek = await peekResponse(response);
       const prefix = peek.toString('utf8', 0, 240).replace(/^﻿/, '').trimStart();
       const contentType = String(response.headers['content-type'] || '').toLowerCase();
