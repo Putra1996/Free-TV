@@ -1,14 +1,39 @@
 {
-  "updatedAt": "2026-11-30T16:46:20.553Z",
+  "updatedAt": "2026-11-30T18:09:27.733Z",
   "sources": {
     "indihometv": {
-      "name": "IndiHome TV (ApisTech)",
-      "url": "https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u",
+      "slug": "indihometv",
+      "channels": 451,
+      "status": "ok"
+    },
+    "aspaltv-tivora": {
+      "slug": "aspaltv-tivora",
+      "channels": 111,
+      "status": "ok"
+    },
+    "hexat-tv": {
+      "slug": "hexat-tv",
+      "channels": 158,
+      "status": "ok"
+    },
+    "mangasep": {
+      "slug": "mangasep",
+      "channels": 135,
+      "status": "ok"
+    },
+    "hometv-plus": {
+      "slug": "hometv-plus",
+      "channels": 166,
+      "status": "ok"
+    },
+    "rajawebtv": {
+      "slug": "rajawebtv",
+      "channels": 171,
       "status": "ok"
     },
     "iptv-org-id": {
-      "name": "TV Indonesia (IPTV-Org)",
-      "url": "https://iptv-org.github.io/iptv/countries/id.m3u",
+      "slug": "iptv-org-id",
+      "channels": 129,
       "status": "ok"
     }
   }

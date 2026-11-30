@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_ORDER, EXAMPLE_SOURCES, inferCategory, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, EXAMPLE_SOURCES, findMirroredPlaylistSlug, inferCategory, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
-import { fetchPlaylistViaBridge, getCustomRelayUrl } from './https-relay.js';
+import { fetchPlaylistViaBridge } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 export const DEFAULT_SETTINGS = DEFAULT_STREAM_SETTINGS;
@@ -107,8 +107,9 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v2';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v3';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 6);
+const REQUIRED_PRESET_BY_SLUG = new Map(REQUIRED_PRESET_SOURCES.map(item => [item.slug, item]));
 
 function buildSeedSource(candidate) {
   const href = new URL(sanitizePlaylistUrlInput(candidate.url)).href;
@@ -119,6 +120,7 @@ function buildSeedSource(candidate) {
     type: 'url',
     enabled: true,
     syncing: true,
+    lastError: '',
     channels: [],
     skipped: 0,
     updatedAt: Date.now(),
@@ -126,11 +128,12 @@ function buildSeedSource(candidate) {
 }
 
 export function useLibrary() {
-  // A lazy initializer avoids reparsing a large playlist on every React render,
-  // and immediately registers all 6 default playlists even for returning users with existing localStorage.
+  // Lazy initializer upgrades legacy external URLs to clean same-origin mirrors
+  // and ensures all 6 default playlists populate with real channels.
   const [bootState] = useState(() => {
+    try { localStorage.removeItem('tivora.preset-pack.v2'); } catch {}
     const rawStored = readStorage('tivora.playlists.v1', null);
-    const existing = Array.isArray(rawStored)
+    const rawList = Array.isArray(rawStored)
       ? rawStored
           .filter(source => source && typeof source.id === 'string' && typeof source.name === 'string' && Array.isArray(source.channels))
           .map(source => ({
@@ -139,12 +142,54 @@ export function useLibrary() {
             channels: source.channels.filter(channel => channel && typeof channel.id === 'string' && typeof channel.name === 'string' && typeof channel.url === 'string'),
           }))
       : [];
-    const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
-    if (rawStored !== null && packApplied) {
-      return { sources: existing, needsPresetSync: false };
+
+    // Upgrade any stored source matching a mirrored slug to its clean canonical URL and deduplicate
+    const migrated = [];
+    const seenPresetSlugs = new Map();
+    let upgradedLegacySource = false;
+
+    for (const source of rawList) {
+      const slug = source.type === 'url' && source.url ? findMirroredPlaylistSlug(source.url) : null;
+      const preset = slug ? REQUIRED_PRESET_BY_SLUG.get(slug) : null;
+      if (preset) {
+        const cleanHref = new URL(sanitizePlaylistUrlInput(preset.url)).href;
+        const cleanId = `pl-${stableId(cleanHref)}`;
+        const urlChanged = source.url !== cleanHref || source.id !== cleanId;
+        if (urlChanged) upgradedLegacySource = true;
+        const normalized = {
+          ...source,
+          id: cleanId,
+          name: urlChanged ? preset.name : source.name,
+          url: cleanHref,
+          lastError: '',
+          syncing: source.channels.length === 0,
+        };
+        if (seenPresetSlugs.has(slug)) {
+          const prevIdx = seenPresetSlugs.get(slug);
+          if (migrated[prevIdx].channels.length === 0 && normalized.channels.length > 0) {
+            migrated[prevIdx] = normalized;
+          }
+        } else {
+          seenPresetSlugs.set(slug, migrated.length);
+          migrated.push(normalized);
+        }
+      } else {
+        migrated.push(source);
+      }
     }
-    const existingIds = new Set(existing.map(item => item.id));
-    const seeded = [...existing];
+
+    const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
+    const hasEmptyPreset = REQUIRED_PRESET_SOURCES.some(candidate => {
+      const idx = seenPresetSlugs.get(candidate.slug);
+      return idx !== undefined && migrated[idx].channels.length === 0;
+    });
+
+    if (rawStored !== null && packApplied && !upgradedLegacySource && !hasEmptyPreset) {
+      return { sources: migrated, needsPresetSync: false };
+    }
+
+    const existingIds = new Set(migrated.map(item => item.id));
+    const seeded = [...migrated];
     for (const candidate of REQUIRED_PRESET_SOURCES) {
       const seed = buildSeedSource(candidate);
       if (!existingIds.has(seed.id)) {

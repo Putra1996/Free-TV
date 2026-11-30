@@ -57,7 +57,7 @@ export function useChannelHealth(visibleChannels = []) {
   const [statuses, setStatuses] = useState(() => {
     const initial = {};
     for (const [id, entry] of healthCache) {
-      if (Date.now() - entry.at <= HEALTH_TTL_MS) initial[id] = entry.status;
+      if (Date.now() - entry.at <= HEALTH_TTL_MS && entry.status !== 'unknown') initial[id] = entry.status;
     }
     return initial;
   });
@@ -112,7 +112,8 @@ export function useChannelHealth(visibleChannels = []) {
             const resolved = batchResults[ch.id] || 'offline';
             healthCache.set(ch.id, { status: resolved, at: Date.now() });
             inFlightIds.current.delete(ch.id);
-            next[ch.id] = resolved;
+            if (resolved === 'unknown') delete next[ch.id];
+            else next[ch.id] = resolved;
           }
           return next;
         });

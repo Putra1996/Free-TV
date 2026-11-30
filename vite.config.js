@@ -10,6 +10,7 @@ function tivoraHtmlPlugin() {
       order: 'pre',
       handler(html) {
         return html
+          .replace(/\s*<meta[^>]*data-pages-csp[^>]*>/i, '')
           .replace('href="./public/favicon.svg"', 'href="/favicon.svg"')
           .replace('href="./public/fonts/fonts.css"', 'href="/fonts/fonts.css"')
           .replace(/\s*<link[^>]*data-pages-css[^>]*>/i, '')

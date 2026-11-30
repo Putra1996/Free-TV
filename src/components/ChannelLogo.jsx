@@ -16,15 +16,24 @@ export function brandFor(name = '') {
   return 'generic';
 }
 
+const RISKY_LOGO_HOST_RE = /(?:^|\.)(?:co\.com|hexat\.com|xtgem\.com|xyz|cfd|vip|top|shop|dad)$/i;
+
 function buildLogoCandidates(rawUrl) {
   if (!rawUrl) return [];
   const trimmed = String(rawUrl).trim();
   if (!trimmed) return [];
   if (trimmed.startsWith('/api/image') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return [trimmed];
-  const isHttps = typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:';
-  const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(trimmed)}&w=240&output=webp`;
-  if (isHttps && /^http:\/\//i.test(trimmed)) return [proxyUrl];
-  return [trimmed, proxyUrl];
+  try {
+    const parsed = new URL(trimmed);
+    const isHttps = typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:';
+    if (isHttps && parsed.protocol !== 'https:') return [];
+    if (!['http:', 'https:'].includes(parsed.protocol)) return [];
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname)) return [];
+    if (RISKY_LOGO_HOST_RE.test(parsed.hostname)) return [];
+    return [parsed.href];
+  } catch {
+    return [];
+  }
 }
 
 const ChannelLogo = memo(function ChannelLogo({ channel, small = false }) {

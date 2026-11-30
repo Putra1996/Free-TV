@@ -5,7 +5,7 @@ import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractRedirectUrl, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, stableId, unwrapPlaylistPayload } from './lib/playlist.mjs';
+import { extractRedirectUrl, findMirroredPlaylistSlug, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, stableId, unwrapPlaylistPayload } from './lib/playlist.mjs';
 import { requestPublic, readLimited, resolvePublicUrl, closeUpstreamConnections } from './lib/upstream.mjs';
 import { createMediaSigner, rewriteManifest } from './lib/media-tokens.mjs';
 import { createCompatibilityRouter } from './lib/compatibility.mjs';
@@ -88,6 +88,11 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         let content = '';
         let finalUrl = targetUrl;
         let lastError = null;
+        const mirrorSlug = !upstream.requestPublic ? findMirroredPlaylistSlug(url) : null;
+        const mirrorFile = mirrorSlug ? path.join(directory, 'public', 'playlists', `${mirrorSlug}.m3u`) : '';
+        if (mirrorFile && /\/playlists\/[a-z0-9-]+\.m3u$/i.test(url) && fs.existsSync(mirrorFile)) {
+          content = fs.readFileSync(mirrorFile, 'utf8');
+        }
         const playlistUAs = [
           'OTT Navigator/1.7.4.1 (Linux; Android 13)',
           'GeulisTV/2.0 (Linux; Android 13; ExoPlayerLib/2.19.1)',
@@ -99,7 +104,7 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
           'Lavf/60.16.100',
           'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
         ];
-        for (let hop = 0; hop < 3; hop++) {
+        for (let hop = 0; !content && hop < 3; hop++) {
           let hopText = null;
           let fallbackText = null;
           for (const ua of playlistUAs) {
@@ -120,7 +125,13 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
             }
           }
           if (hopText === null) hopText = fallbackText;
-          if (hopText === null) throw lastError || new Error('Sumber playlist tidak dapat diakses.');
+          if (hopText === null) {
+            if (mirrorFile && fs.existsSync(mirrorFile)) {
+              content = fs.readFileSync(mirrorFile, 'utf8');
+              break;
+            }
+            throw lastError || new Error('Sumber playlist tidak dapat diakses.');
+          }
           const redirected = extractRedirectUrl(hopText, finalUrl);
           if (redirected && redirected !== targetUrl) {
             targetUrl = redirected;
@@ -128,6 +139,9 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
           }
           content = hopText;
           break;
+        }
+        if (!isRecognizedPlaylist(content) && mirrorFile && fs.existsSync(mirrorFile)) {
+          content = fs.readFileSync(mirrorFile, 'utf8');
         }
         const parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });
         result = { ...parsed, fetchedAt: Date.now() };
