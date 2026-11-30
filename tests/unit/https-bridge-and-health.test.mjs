@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createApplication } from '../../server.js';
 import { extractRedirectUrl, inferCategory, parseM3U } from '../../lib/playlist.mjs';
-import { createStaticBridgeHlsLoader, fetchPlaylistViaBridge, probeStreamViaBridge, setCustomRelayUrl } from '../../src/lib/https-relay.js';
+import { createStaticBridgeHlsLoader, fetchPlaylistViaBridge, probeStreamViaBridge, resetRelayStateForTests, setCustomRelayUrl } from '../../src/lib/https-relay.js';
 import { api } from '../../src/lib/library.js';
-import { staticPlaybackFallback } from '../../src/lib/playback-client.js';
+import { PlaybackClient, staticPlaybackFallback } from '../../src/lib/playback-client.js';
+import { PlaybackEngine } from '../../src/lib/playback-engine.js';
 import { setStaticHostForTests } from '../../src/lib/runtime.js';
 
 test('parses KODIPROP DASH ClearKey (hex & JWK), EXTHTTP JSON headers, pipe headers, and granular categories', () => {
@@ -115,9 +116,10 @@ test('HTTPS static page bridges HTTP playlists, shortlinks, HTTP streams, and HL
     assert.equal(bridgedPlaylist.channels[0].name, 'RCTI HD (DETIK)');
     assert.equal(bridgedPlaylist.channels[0].category, 'TV Indonesia');
 
-    // 3. StaticBridgeHlsLoader bridges HTTP manifest over HTTPS while preserving upstreamUrl for relative segment resolution
+    // 3. StaticBridgeHlsLoader bridges HTTP manifest over HTTPS while preserving upstreamUrl & stats reference
     const LoaderClass = createStaticBridgeHlsLoader(mockFetch);
     const loader = new LoaderClass();
+    const initialStatsRef = loader.stats;
     const loaded = await new Promise((resolve, reject) => {
       loader.load(
         { url: 'http://hometv.biz.id:8080/live/rcti/index.m3u8', type: 'manifest', responseType: 'text' },
@@ -129,6 +131,9 @@ test('HTTPS static page bridges HTTP playlists, shortlinks, HTTP streams, and HL
         },
       );
     });
+    assert.equal(loader.stats, initialStatsRef, 'loader.stats reference must not be replaced after frag.stats assignment');
+    assert.equal(loaded.stats, initialStatsRef);
+    assert.ok(loaded.stats.loaded > 0);
     assert.equal(loaded.response.url, 'http://hometv.biz.id:8080/live/rcti/index.m3u8');
     assert.match(loaded.response.data, /seg-001\.ts/);
     assert.equal(new URL('seg-001.ts', loaded.response.url).href, 'http://hometv.biz.id:8080/live/rcti/seg-001.ts');
@@ -221,3 +226,125 @@ test('POST /api/probe classifies live streams as online and dead/HTML responses 
     ]);
   }
 });
+
+test('Android Chrome / Safari static playback switches immediately to native <video> HLS when direct CDN blocks CORS (Trans TV HD scenario)', async () => {
+  const prevLocation = globalThis.location;
+  globalThis.location = {
+    protocol: 'https:',
+    hostname: 'putra1996.github.io',
+    pathname: '/Free-TV/',
+    origin: 'https://putra1996.github.io',
+  };
+  setStaticHostForTests(true);
+  resetRelayStateForTests();
+
+  const transTvUrl = 'https://live.cnbcindonesia.com/transtv/smil:transtv.smil/playlist.m3u8';
+  const relayCalls = [];
+  const mockFetch = async url => {
+    const str = String(url);
+    if (str === transTvUrl) {
+      throw new TypeError('Failed to fetch (CORS blocked by CDN)');
+    }
+    relayCalls.push(str);
+    return new Response('#EXTM3U\n#EXTINF:4.0,\nseg1.ts\n', { status: 200 });
+  };
+
+  class MobileVideo extends EventTarget {
+    constructor() {
+      super();
+      this.paused = true;
+      this.currentTime = 0;
+      this.videoWidth = 1280;
+      this.videoHeight = 720;
+      this.readyState = 3;
+      this.volume = 0.8;
+      this.muted = false;
+      this.ended = false;
+      this.buffered = { length: 0 };
+      this.attributes = new Map();
+      this.src = '';
+    }
+    setAttribute(k, v) { this.attributes.set(k, v); if (k === 'src') this.src = v; }
+    getAttribute(k) { return this.attributes.get(k) ?? (k === 'src' ? this.src : undefined); }
+    removeAttribute(k) { this.attributes.delete(k); if (k === 'src') this.src = ''; }
+    canPlayType(mime) { return mime === 'application/vnd.apple.mpegurl' ? 'maybe' : ''; }
+    load() {
+      if (this.src === transTvUrl) {
+        queueMicrotask(() => {
+          this.dispatchEvent(new Event('loadedmetadata'));
+          this.dispatchEvent(new Event('playing'));
+        });
+      }
+    }
+    play() { this.paused = false; this.dispatchEvent(new Event('play')); return Promise.resolve(); }
+    pause() { this.paused = true; this.dispatchEvent(new Event('pause')); }
+  }
+
+  class RealLoaderDrivenHls {
+    static Events = { MANIFEST_PARSED: 'manifest', LEVEL_LOADED: 'level', LEVEL_SWITCHED: 'switched', FRAG_BUFFERED: 'frag', ERROR: 'error' };
+    static ErrorTypes = { MEDIA_ERROR: 'media', NETWORK_ERROR: 'network' };
+    static isSupported() { return true; }
+    constructor(config) { this.config = config; this.events = new Map(); this.levels = []; this.destroyed = false; }
+    on(name, fn) { this.events.set(name, fn); }
+    attachMedia() {}
+    loadSource(url) {
+      const Loader = this.config.loader;
+      this.loader = new Loader(this.config);
+      this.loader.load(
+        { url, type: 'manifest', responseType: 'text' },
+        this.config,
+        {
+          onSuccess: () => {},
+          onError: err => this.events.get('error')?.('error', { fatal: true, type: 'network', response: err }),
+          onTimeout: () => this.events.get('error')?.('error', { fatal: true, type: 'network' }),
+        },
+      );
+    }
+    stopLoad() { this.loader?.abort(); }
+    destroy() { this.destroyed = true; this.loader?.destroy(); }
+  }
+
+  const video = new MobileVideo();
+  const client = new PlaybackClient({ fetchImpl: mockFetch });
+  const states = [];
+  const engine = new PlaybackEngine(video, { Hls: RealLoaderDrivenHls, client, debounceMs: 0, onState: st => states.push(st) });
+
+  try {
+    engine.switch({ id: 'ch-transtv', name: 'Trans TV HD (720p)', url: transTvUrl, headers: {} }, { autoplay: true });
+    await new Promise(resolve => setTimeout(resolve, 40));
+
+    assert.equal(video.src, transTvUrl, 'Must hand over directly to native <video> HLS on CORS block');
+    assert.equal(relayCalls.length, 0, 'Must NOT route live video through public CORS proxies when native HLS can play directly');
+    assert.equal(engine.state.status, 'playing');
+  } finally {
+    engine.dispose();
+    resetRelayStateForTests();
+    setStaticHostForTests(false);
+    globalThis.location = prevLocation;
+  }
+});
+
+test('probeStreamViaBridge rejects plain-text proxy errors, JSON errors, and master manifests with dead child chunklists', async () => {
+  resetRelayStateForTests();
+  const mockFetch = async url => {
+    const str = String(url);
+    if (str === 'https://cdn.example/rate-limited.m3u8') {
+      return new Response('Rate limit exceeded', { status: 200, headers: { 'content-type': 'text/plain' } });
+    }
+    if (str === 'https://cdn.example/master-dead-child.m3u8') {
+      return new Response('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1200000\nchunklist_dead.m3u8\n', { status: 200, headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    }
+    if (str === 'https://cdn.example/master-live-child.m3u8') {
+      return new Response('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1200000\nchunklist_live.m3u8\n', { status: 200, headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    }
+    if (str === 'https://cdn.example/chunklist_live.m3u8') {
+      return new Response('#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4.0,\nseg01.ts\n', { status: 200, headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    }
+    return new Response('Not Found', { status: 404, headers: { 'content-type': 'text/plain' } });
+  };
+
+  assert.equal(await probeStreamViaBridge('https://cdn.example/rate-limited.m3u8', { fetchImpl: mockFetch }), 'offline');
+  assert.equal(await probeStreamViaBridge('https://cdn.example/master-dead-child.m3u8', { fetchImpl: mockFetch }), 'offline');
+  assert.equal(await probeStreamViaBridge('https://cdn.example/master-live-child.m3u8', { fetchImpl: mockFetch }), 'online');
+});
+

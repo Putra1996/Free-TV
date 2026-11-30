@@ -80,7 +80,7 @@ Audit dilakukan pada seluruh lapisan aplikasi (`server.js`, `lib/*.mjs`, `src/**
 
 Seluruh pengujian otomatis dijalankan dan lulus 100%:
 
-- **Unit & Hardening Tests (`npm test`)**: **75 / 75 lulus** (termasuk pengujian GitHub Pages `/Free-TV/`, jembatan HTTPS playlist/shortlink/HLS segment, parser `#KODIPROP` DASH ClearKey hex & JWK, `#EXTHTTP`, pipe header, klasifikasi kategori Indonesia, serta endpoint `POST /api/probe` Online/Offline).
+- **Unit & Hardening Tests (`npm test`)**: **77 / 77 lulus** (termasuk pengujian GitHub Pages `/Free-TV/`, skenario nyata `Trans TV HD` pada Android Chrome/Safari dengan bypass CORS via Native `<video>` HLS, jembatan HTTPS playlist/shortlink/HLS segment, pelestarian referensi `loader.stats` pada `hls.js`, validasi child-variant manifest anti-positif-palsu, parser `#KODIPROP` DASH ClearKey hex & JWK, serta endpoint `POST /api/probe`).
 - **Real Media Transcoding Integration (`npm run test:media`)**: **Lulus** — transcoding nyata 1920×1080 H.264 + AAC diverifikasi dengan `ffprobe`, pembersihan direktori temporer terkonfirmasi bersih, dan pembatalan pra-konversi tidak meninggalkan proses yatim (*orphan process*).
 - **Production Build & Smoke Test (`npm run test:production`)**: **Lulus** dalam `~400ms` tanpa peringatan chunk, memverifikasi HTML produksi, `pages-bundle/`, aset statis, font, parser playlist, dan pelindung keamanan kompatibilitas.
 
@@ -104,7 +104,33 @@ Seluruh pengujian otomatis dijalankan dan lulus 100%:
 
 ---
 
-## 5. Panduan Menjalankan di Server Produksi
+## 5. Audit Mendalam Fase 4: Perbaikan Channel `Online` yang Tertahan di *"Menyiapkan tontonan Anda…"* (Contoh: `Trans TV HD`)
+
+Berdasarkan audit mendalam pada alur pemutaran Android Chrome (`putra1996.github.io/Free-TV/`) terhadap sumber seperti `Trans TV HD (720p)` (`https://live.cnbcindonesia.com/transtv/smil:transtv.smil/playlist.m3u8`), ditemukan dan diperbaiki **6 akar masalah teknis**:
+
+1. **Bypass CORS Otomatis via Native `<video>` HLS di Android Chrome & Safari (`src/lib/playback-engine.js`, `src/lib/https-relay.js`)**:
+   - *Akar masalah*: CDN TV Indonesia (`live.cnbcindonesia.com`, `medcom.id`, `streamlock.net`, `siar.us`, dll.) mengizinkan pemutaran `<video>` langsung, tetapi tidak menyertakan header `Access-Control-Allow-Origin` untuk `fetch`/`XHR` milik `hls.js`. Akibatnya `hls.js` gagal CORS lalu mencoba mengalirkan segmen video `.ts` lewat proxy teks publik hingga macet di *"Menyiapkan tontonan Anda…"*.
+   - *Perbaikan*: Menerapkan **3-Stage Smart HLS Cascade**:
+     - **Tahap 1**: `hls.js` langsung dengan `referrerPolicy: 'no-referrer'`.
+     - **Tahap 2**: Begitu `direct fetch` manifest terdeteksi diblokir CORS pada perangkat yang mendukung Native HLS (`Android Chrome` / `iOS Safari`), mesin **langsung beralih dalam `< 200ms` ke `<video src="..." referrerPolicy="no-referrer">`** (bebas aturan CORS JavaScript & mendukung hardware decoding langsung dari CDN asli).
+     - **Tahap 3**: Jika elemen `<video>` sendiri gagal, barulah otomatis jatuh ke jalur `StaticBridgeHlsLoader` relay biner HTTPS.
+2. **Pemisahan Gateway Relay Biner vs Teks & Anti-Korupsi Segmen `.ts` (`src/lib/https-relay.js`)**:
+   - *Akar masalah*: `corsproxy.io` (free tier) mengizinkan manifest teks `.m3u8` tetapi memblokir segmen video `.ts` (`403`), sedangkan `allorigins.win/raw` mengubah respons menjadi teks UTF-8 sehingga merusak byte sinkronisasi `0x47` MPEG-TS. Selain itu timeout berurutan (`7s + 12s + 12s + 12s = 43s`) menahan layar pemutar.
+   - *Perbaikan*: Menandai `allorigins` khusus teks (`textOnly: true`), memprioritaskan relay bersih biner (`codetabs`), mendemosikan otomatis gateway yang menolak segmen biner (`segmentBlockedGateways`), memvalidasi isi manifest (`#EXTM3U` / `<MPD`), mengikat `globalThis.fetch.bind(globalThis)` agar bebas `Illegal invocation`, serta memangkas timeout per kandidat (`4.2s` direct / `6.5s` relay).
+3. **Pelestarian Referensi `loader.stats` & Perbaikan Retry Manifest `hls.js` (`src/lib/https-relay.js`, `src/lib/playback-engine.js`)**:
+   - *Akar masalah*: `FragmentLoader` pada `hls.js@1.7` menyalin `frag.stats = loader.stats` sebelum `loader.load()` dipanggil; penggantian objek `this.stats = freshLoadStats()` membuat metrik fragmen tetap nol. Selain itu, saat manifest gagal dimuat sebelum `MANIFEST_PARSED`, pemanggilan `hls.startLoad(-1)` bersifat *no-op* di `hls.js`.
+   - *Perbaikan*: Memutasi `this.stats` secara *in-place* (`resetLoadStats`) dan memanggil `hls.loadSource(streamUrl)` saat retry terjadi sebelum manifest ter-parse.
+4. **Perlindungan Hotlink `referrerPolicy="no-referrer"` & Sumber Alternatif Otomatis (`src/components/Player.jsx`, `lib/upstream.mjs`, `server.js`)**:
+   - Menambahkan `referrerPolicy="no-referrer"` pada elemen `<video>` dan `fetch`, memperbarui User-Agent standar browser + fallback otomatis `VLC/3.0.20` saat upstream mengembalikan `403`, serta menyediakan tombol cepat **Sumber cadangan / alternatif** bila terdapat varian channel sejenis di koleksi playlist.
+5. **Validasi Ketat Lencana `Online` / `Offline` Beserta Child Variant (`src/lib/https-relay.js`, `server.js`, `src/lib/channel-health.js`)**:
+   - *Akar masalah*: Respons teks error (`Rate limit exceeded` / JSON) atau master `.m3u8` yang child `chunklist.m3u8`-nya mati (`404`, misalnya saat `[Not 24/7]` sedang off-air) sebelumnya ikut terbaca `Online`, dan 48 probe serentak menguras kuota proxy publik.
+   - *Perbaikan*: Memverifikasi `#EXTINF` hingga ke varian pertama `#EXT-X-STREAM-INF`, menolak `text/plain` & `application/json` pada stream biner, serta membatasi konkurensi probe statis (`2` worker) agar kuota relay selalu utuh untuk pemutaran video.
+6. **Perbaikan Tampilan Lencana `Online` Melebar di Sidebar Pemutar (`src/styles.css`)**:
+   - Memperbaiki selektor `.player-channel-item > span:not(.equalizer):not(.channel-health-badge)` agar lencana `Online` / `Offline` di daftar *Channel lainnya* tampil rapi dan proporsional di sisi kanan.
+
+---
+
+## 6. Panduan Menjalankan di Server Produksi
 
 ### Menggunakan Node.js Langsung / PM2 / Systemd
 ```bash
