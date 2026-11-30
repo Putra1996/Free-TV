@@ -1,4 +1,4 @@
-import { extractRedirectUrl, findMirroredPlaylistSlug, isRecognizedPlaylist, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
+import { extractNestedPlaylistUrls, extractRedirectUrl, findMirroredPlaylistSlug, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
 import { assetUrl } from './runtime.js';
 
 const RELAY_STORAGE_KEY = 'tivora.relay-url.v1';
@@ -8,16 +8,6 @@ const BUILTIN_GATEWAYS = [
     id: 'codetabs',
     textOnly: false,
     buildUrl: target => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`,
-  },
-  {
-    id: 'corsproxy',
-    textOnly: false,
-    buildUrl: target => `https://corsproxy.io/?url=${encodeURIComponent(target)}`,
-  },
-  {
-    id: 'corslol',
-    textOnly: false,
-    buildUrl: target => `https://api.cors.lol/?url=${encodeURIComponent(target)}`,
   },
   {
     id: 'allorigins',
@@ -176,6 +166,7 @@ export async function fetchResourceViaBridge(rawUrl, {
   upstreamHeaders = null,
   binary = false,
   expectManifest = false,
+  allowGateways = true,
   onDirectCorsBlocked = null,
   _redirectDepth = 0,
 } = {}) {
@@ -186,23 +177,25 @@ export async function fetchResourceViaBridge(rawUrl, {
   const customWithLockedHeaders = Boolean(getCustomRelayUrl()) && Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin));
 
   if (!customWithLockedHeaders && (!httpsPage || parsed.protocol === 'https:')) {
-    if (!corsBlockedOrigins.has(parsed.origin) || typeof onDirectCorsBlocked === 'function') {
+    if (!corsBlockedOrigins.has(parsed.origin) || typeof onDirectCorsBlocked === 'function' || !allowGateways) {
       candidates.push({ id: 'direct', requestUrl: parsed.href, upstreamUrl: parsed.href, timeout: Math.min(timeoutMs, 4200) });
     }
-  } else if (!customWithLockedHeaders) {
+  } else if (!customWithLockedHeaders && allowGateways) {
     const upgraded = opportunisticHttpsUrl(parsed.href);
     if (upgraded && !corsBlockedOrigins.has(new URL(upgraded).origin)) {
       candidates.push({ id: 'https-upgrade', requestUrl: upgraded, upstreamUrl: upgraded, timeout: 3200 });
     }
   }
 
-  for (const gateway of orderedGateways({ binary, upstreamHeaders })) {
-    candidates.push({
-      id: gateway.id,
-      requestUrl: gateway.buildUrl(parsed.href),
-      upstreamUrl: parsed.href,
-      timeout: Math.min(timeoutMs, 6500),
-    });
+  if (allowGateways) {
+    for (const gateway of orderedGateways({ binary, upstreamHeaders })) {
+      candidates.push({
+        id: gateway.id,
+        requestUrl: gateway.buildUrl(parsed.href),
+        upstreamUrl: parsed.href,
+        timeout: Math.min(timeoutMs, 6500),
+      });
+    }
   }
 
   let lastError = null;
@@ -302,11 +295,43 @@ export async function fetchResourceViaBridge(rawUrl, {
   throw lastError || new Error('Sumber tidak dapat dijangkau.');
 }
 
-export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = globalThis.fetch } = {}) {
+async function tryFetchMirroredPlaylist(slug, { signal, doFetch }) {
+  if (!slug || typeof globalThis.location === 'undefined') return null;
+  const timed = createTimedSignal(signal, 7000);
+  try {
+    const mirrorUrl = new URL(assetUrl(`playlists/${slug}.m3u`), globalThis.location.origin || 'https://putra1996.github.io').href;
+    const mirrorRes = await doFetch(mirrorUrl, {
+      method: 'GET',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: timed.signal,
+    });
+    if (mirrorRes.ok) {
+      const mirrorText = unwrapPlaylistPayload(await mirrorRes.text());
+      if (isRecognizedPlaylist(mirrorText)) {
+        return { content: mirrorText, finalUrl: mirrorUrl, mirrored: true };
+      }
+    }
+  } catch {
+    // Ignore mirror miss and continue if needed
+  } finally {
+    timed.cleanup();
+  }
+  return null;
+}
+
+export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = globalThis.fetch, _nestedDepth = 0 } = {}) {
   const doFetch = bindFetch(fetchImpl);
   let targetUrl = sanitizePlaylistUrlInput(initialUrl);
   let lastError = null;
   let sawHtmlBlock = false;
+
+  // Always prefer clean same-origin Tivora mirror first to avoid unsafe external/proxy requests
+  const initialMirrorSlug = findMirroredPlaylistSlug(targetUrl);
+  if (initialMirrorSlug) {
+    const mirrored = await tryFetchMirroredPlaylist(initialMirrorSlug, { signal, doFetch });
+    if (mirrored) return mirrored;
+  }
 
   for (let hop = 0; hop < 3; hop++) {
     let parsed;
@@ -336,17 +361,15 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
         jsonWrapper: Boolean(gw.jsonWrapper),
         timeout: 4800,
       });
-      if (gw.id === 'corsproxy') {
-        for (const extra of PLAYLIST_EXTRA_GATEWAYS) {
-          candidates.push({
-            id: extra.id,
-            requestUrl: extra.buildUrl(parsed.href),
-            upstreamUrl: parsed.href,
-            jsonWrapper: true,
-            timeout: 4800,
-          });
-        }
-      }
+    }
+    for (const extra of PLAYLIST_EXTRA_GATEWAYS) {
+      candidates.push({
+        id: extra.id,
+        requestUrl: extra.buildUrl(parsed.href),
+        upstreamUrl: parsed.href,
+        jsonWrapper: true,
+        timeout: 4800,
+      });
     }
 
     let hopRedirectedTo = null;
@@ -397,6 +420,25 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
           if (candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && !candidate.jsonWrapper && candidate.id !== 'custom') {
             preferredManifestGatewayId = candidate.id;
           }
+          if (_nestedDepth === 0) {
+            const nestedUrls = extractNestedPlaylistUrls(unwrapped, resolvedUrl);
+            if (nestedUrls.length > 0) {
+              let directChannels = 0;
+              try { directChannels = parseM3U(unwrapped, { baseUrl: resolvedUrl }).channels.length; } catch {}
+              if (directChannels === 0) {
+                const mergedParts = ['#EXTM3U'];
+                for (const subUrl of nestedUrls.slice(0, 4)) {
+                  try {
+                    const sub = await fetchPlaylistViaBridge(subUrl, { signal, fetchImpl, _nestedDepth: 1 });
+                    if (sub?.content) mergedParts.push(sub.content.replace(/^#EXTM3U[^\r\n]*/i, '').trim());
+                  } catch {}
+                }
+                if (mergedParts.length > 1) {
+                  return { content: mergedParts.join('\n'), finalUrl: resolvedUrl };
+                }
+              }
+            }
+          }
           return { content: unwrapped, finalUrl: resolvedUrl };
         }
 
@@ -417,32 +459,17 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
 
     if (hopRedirectedTo) {
       targetUrl = hopRedirectedTo;
+      const redirectedSlug = findMirroredPlaylistSlug(targetUrl);
+      if (redirectedSlug) {
+        const mirrored = await tryFetchMirroredPlaylist(redirectedSlug, { signal, doFetch });
+        if (mirrored) return mirrored;
+      }
       continue;
     }
     break;
   }
 
   if (signal?.aborted) throw Object.assign(new Error('Permintaan dibatalkan.'), { name: 'AbortError' });
-
-  // Fallback to pre-synced Tivora playlist mirror (synced via GitHub Actions with OTT Navigator / Geulis TV User-Agent)
-  const mirrorSlug = findMirroredPlaylistSlug(initialUrl) || findMirroredPlaylistSlug(targetUrl);
-  if (mirrorSlug && typeof globalThis.location !== 'undefined') {
-    const timed = createTimedSignal(signal, 7000);
-    try {
-      const mirrorUrl = new URL(assetUrl(`playlists/${mirrorSlug}.m3u`), globalThis.location.origin || 'https://putra1996.github.io').href;
-      const mirrorRes = await doFetch(mirrorUrl, { method: 'GET', credentials: 'omit', signal: timed.signal });
-      if (mirrorRes.ok) {
-        const mirrorText = unwrapPlaylistPayload(await mirrorRes.text());
-        if (isRecognizedPlaylist(mirrorText)) {
-          return { content: mirrorText, finalUrl: targetUrl, mirrored: true };
-        }
-      }
-    } catch {
-      // Ignore mirror miss and report upstream error below
-    } finally {
-      timed.cleanup();
-    }
-  }
 
   if (sawHtmlBlock || lastError?.status === 403 || lastError?.status === 401) {
     throw Object.assign(
@@ -453,10 +480,23 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
   throw lastError || new Error('Sumber playlist sedang tidak aktif atau membatasi akses.');
 }
 
-export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis.fetch } = {}) {
+export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis.fetch, allowGateways } = {}) {
+  const passiveBrowserProbe = allowGateways === undefined
+    ? (fetchImpl === globalThis.fetch && isHttpsPage() && !getCustomRelayUrl())
+    : !allowGateways;
+
+  if (passiveBrowserProbe && !/^https:\/\//i.test(String(url || ''))) {
+    return 'unknown';
+  }
+
   try {
     const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(url);
-    const { response, upstreamUrl } = await fetchResourceViaBridge(url, { signal, timeoutMs: 5500, fetchImpl });
+    const { response, upstreamUrl } = await fetchResourceViaBridge(url, {
+      signal,
+      timeoutMs: 5500,
+      fetchImpl,
+      allowGateways: !passiveBrowserProbe,
+    });
     const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase();
     let sample = '';
     let firstByte = -1;
@@ -469,7 +509,13 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
       if (/#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(trimmed)) return 'online';
       const variantUrl = extractFirstVariantFromManifest(trimmed, upstreamUrl || url);
       if (!variantUrl) return 'offline';
-      const child = await fetchResourceViaBridge(variantUrl, { signal, timeoutMs: 4500, fetchImpl, expectManifest: true });
+      const child = await fetchResourceViaBridge(variantUrl, {
+        signal,
+        timeoutMs: 4500,
+        fetchImpl,
+        expectManifest: true,
+        allowGateways: !passiveBrowserProbe,
+      });
       const childText = child.preloadedText ?? await child.response.text();
       return /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childText) ? 'online' : 'offline';
     }
@@ -503,7 +549,8 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
     const isErrorText = /^\s*[<[{]/.test(sample) || /text\/(html|plain)|application\/json/.test(contentType);
     const isBinaryMedia = /^(video\/|audio\/|application\/(octet-stream|mp4))/.test(contentType) || firstByte === 0x47;
     return byteCount > 0 && !isErrorText && isBinaryMedia ? 'online' : 'offline';
-  } catch {
+  } catch (error) {
+    if (passiveBrowserProbe && !error?.status) return 'unknown';
     return 'offline';
   }
 }

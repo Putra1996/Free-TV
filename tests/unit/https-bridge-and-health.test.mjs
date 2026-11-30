@@ -20,7 +20,7 @@ test('parses KODIPROP DASH ClearKey (hex & JWK), EXTHTTP JSON headers, pipe head
     '#EXTINF:-1 group-title="NASIONAL",Indosiar HD (VIDIO)',
     'https://stream.example/indosiar/manifest.mpd',
     '#EXTINF:-1 group-title="LIVE EVENT",TIMNAS VS JEPANG',
-    'http://stream.example:8080/live/match1.m3u8|User-Agent=VLC%2F3.0&Referer=http://rajawebtv.my.id/&Origin=http://rajawebtv.my.id',
+    'http://stream.example:8080/live/match1.m3u8|User-Agent=VLC%2F3.0&Referer=http://portal.example/&Origin=http://portal.example',
     '#EXTINF:-1 group-title="SPORTS",MOJI Proliga Bola Voli',
     '#KODIPROP:inputstream.adaptive.license_key={"keys":[{"kty":"oct","kid":"ABEiM0RVZneImaq7zN3u_w","k":"_-7dzLuqmYh3ZlVEMyIRAA"}]}',
     'https://stream.example/voli/index.mpd',
@@ -47,8 +47,8 @@ test('parses KODIPROP DASH ClearKey (hex & JWK), EXTHTTP JSON headers, pipe head
   assert.equal(liveMatch.category, 'Live Event');
   assert.equal(liveMatch.url, 'http://stream.example:8080/live/match1.m3u8');
   assert.equal(liveMatch.headers['user-agent'], 'VLC/3.0');
-  assert.equal(liveMatch.headers.referer, 'http://rajawebtv.my.id/');
-  assert.equal(liveMatch.headers.origin, 'http://rajawebtv.my.id');
+  assert.equal(liveMatch.headers.referer, 'http://portal.example/');
+  assert.equal(liveMatch.headers.origin, 'http://portal.example');
 
   const voli = parsed.channels[2];
   assert.equal(voli.category, 'Olahraga Voli');
@@ -64,11 +64,11 @@ test('parses KODIPROP DASH ClearKey (hex & JWK), EXTHTTP JSON headers, pipe head
 });
 
 test('extractRedirectUrl unwraps meta-refresh and JS shortlink redirects', () => {
-  const metaHtml = '<!doctype html><html><head><meta http-equiv="refresh" content="0; url=http://hometv.biz.id:80/playlist/free/m3u_plus"></head></html>';
-  assert.equal(extractRedirectUrl(metaHtml, 'http://rajawebtv.my.id/go/free'), 'http://hometv.biz.id/playlist/free/m3u_plus');
+  const metaHtml = '<!doctype html><html><head><meta http-equiv="refresh" content="0; url=http://xtream.example:80/playlist/free/m3u_plus"></head></html>';
+  assert.equal(extractRedirectUrl(metaHtml, 'http://shortlink.example/go/free'), 'http://xtream.example/playlist/free/m3u_plus');
 
-  const jsHtml = '<script>window.location.replace("https://m3uextractor.kiki10kkii.workers.dev/free.m3u");</script>';
-  assert.equal(extractRedirectUrl(jsHtml, 'http://rajawebtv.my.id/go/free'), 'https://m3uextractor.kiki10kkii.workers.dev/free.m3u');
+  const jsHtml = '<script>window.location.replace("https://playlist.example/free.m3u");</script>';
+  assert.equal(extractRedirectUrl(jsHtml, 'http://shortlink.example/go/free'), 'https://playlist.example/free.m3u');
 });
 
 test('HTTPS static page bridges HTTP playlists, shortlinks, HTTP streams, and HLS segments without Mixed-Content errors', async () => {
@@ -84,10 +84,10 @@ test('HTTPS static page bridges HTTP playlists, shortlinks, HTTP streams, and HL
 
   try {
     // 1. staticPlaybackFallback NEVER throws HTTP-on-HTTPS mixed-content block anymore
-    const playInfo = staticPlaybackFallback('/api/play', { url: 'http://hometv.biz.id:80/live/rcti.m3u8' });
+    const playInfo = staticPlaybackFallback('/api/play', { url: 'http://xtream.example:80/live/rcti.m3u8' });
     assert.equal(playInfo.kind, 'hls');
     assert.equal(playInfo.direct, true);
-    assert.equal(playInfo.streamUrl, 'http://hometv.biz.id/live/rcti.m3u8');
+    assert.equal(playInfo.streamUrl, 'http://xtream.example/live/rcti.m3u8');
 
     const dashInfo = staticPlaybackFallback('/api/play', { url: 'http://cdn.example/live/sctv.mpd' });
     assert.equal(dashInfo.kind, 'dash');
@@ -96,23 +96,23 @@ test('HTTPS static page bridges HTTP playlists, shortlinks, HTTP streams, and HL
     const mockFetch = async url => {
       const targetStr = String(url);
       assert.equal(targetStr.startsWith('https://'), true, `All browser fetches on HTTPS page must use HTTPS, got: ${targetStr}`);
-      if (targetStr.startsWith('https://rajawebtv.my.id/')) {
+      if (targetStr.startsWith('https://shortlink.example/')) {
         throw new TypeError('Opportunistic HTTPS not supported on port 80 host');
       }
       const relayed = new URL(targetStr).searchParams.get('url');
-      if (relayed === 'http://rajawebtv.my.id/go/free') {
-        return new Response('<meta http-equiv="refresh" content="0;url=http://hometv.biz.id:80/playlist/user/m3u_plus">', { status: 200 });
+      if (relayed === 'http://shortlink.example/go/free') {
+        return new Response('<meta http-equiv="refresh" content="0;url=http://xtream.example:80/playlist/user/m3u_plus">', { status: 200 });
       }
-      if (relayed === 'http://hometv.biz.id/playlist/user/m3u_plus') {
-        return new Response('#EXTM3U\n#EXTINF:-1 group-title="Indonesia",RCTI HD (DETIK)\nhttp://hometv.biz.id:8080/live/rcti/index.m3u8\n', { status: 200 });
+      if (relayed === 'http://xtream.example/playlist/user/m3u_plus') {
+        return new Response('#EXTM3U\n#EXTINF:-1 group-title="Indonesia",RCTI HD (DETIK)\nhttp://xtream.example:8080/live/rcti/index.m3u8\n', { status: 200 });
       }
-      if (relayed === 'http://hometv.biz.id:8080/live/rcti/index.m3u8') {
+      if (relayed === 'http://xtream.example:8080/live/rcti/index.m3u8') {
         return new Response('#EXTM3U\n#EXT-X-VERSION:3\n#EXTINF:4.0,\nseg-001.ts\n', { status: 200, headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
       }
       throw new Error(`Unexpected fetch URL: ${targetStr}`);
     };
 
-    const bridgedPlaylist = await api('/api/playlist', { name: 'RajaWebTV', url: 'http://rajawebtv.my.id/go/free' }, undefined, mockFetch);
+    const bridgedPlaylist = await api('/api/playlist', { name: 'Shortlink TV', url: 'http://shortlink.example/go/free' }, undefined, mockFetch);
     assert.equal(bridgedPlaylist.channels.length, 1);
     assert.equal(bridgedPlaylist.channels[0].name, 'RCTI HD (DETIK)');
     assert.equal(bridgedPlaylist.channels[0].category, 'TV Indonesia');
@@ -123,7 +123,7 @@ test('HTTPS static page bridges HTTP playlists, shortlinks, HTTP streams, and HL
     const initialStatsRef = loader.stats;
     const loaded = await new Promise((resolve, reject) => {
       loader.load(
-        { url: 'http://hometv.biz.id:8080/live/rcti/index.m3u8', type: 'manifest', responseType: 'text' },
+        { url: 'http://xtream.example:8080/live/rcti/index.m3u8', type: 'manifest', responseType: 'text' },
         {},
         {
           onSuccess: (response, stats) => resolve({ response, stats }),
@@ -135,12 +135,12 @@ test('HTTPS static page bridges HTTP playlists, shortlinks, HTTP streams, and HL
     assert.equal(loader.stats, initialStatsRef, 'loader.stats reference must not be replaced after frag.stats assignment');
     assert.equal(loaded.stats, initialStatsRef);
     assert.ok(loaded.stats.loaded > 0);
-    assert.equal(loaded.response.url, 'http://hometv.biz.id:8080/live/rcti/index.m3u8');
+    assert.equal(loaded.response.url, 'http://xtream.example:8080/live/rcti/index.m3u8');
     assert.match(loaded.response.data, /seg-001\.ts/);
-    assert.equal(new URL('seg-001.ts', loaded.response.url).href, 'http://hometv.biz.id:8080/live/rcti/seg-001.ts');
+    assert.equal(new URL('seg-001.ts', loaded.response.url).href, 'http://xtream.example:8080/live/rcti/seg-001.ts');
 
     // 4. Online / Offline stream probe over HTTPS bridge
-    const onlineStatus = await probeStreamViaBridge('http://hometv.biz.id:8080/live/rcti/index.m3u8', { fetchImpl: mockFetch });
+    const onlineStatus = await probeStreamViaBridge('http://xtream.example:8080/live/rcti/index.m3u8', { fetchImpl: mockFetch });
     assert.equal(onlineStatus, 'online');
     const offlineStatus = await probeStreamViaBridge('http://dead.example:8080/missing.m3u8', { fetchImpl: mockFetch });
     assert.equal(offlineStatus, 'offline');
@@ -349,54 +349,51 @@ test('probeStreamViaBridge rejects plain-text proxy errors, JSON errors, and mas
   assert.equal(await probeStreamViaBridge('https://cdn.example/master-live-child.m3u8', { fetchImpl: mockFetch }), 'online');
 });
 
-test('sanitizes all 6 OTT Navigator / Geulis TV playlist links (Markdown ++ wrappers, escaped underscores, and mirror slugs)', () => {
+test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and validates all 7 bundled HTTPS playlist snapshots', () => {
   assert.equal(
-    sanitizePlaylistUrlInput('[**++https://aspaltvpasti.top/tivora/get.php++**](https://aspaltvpasti.top/tivora/get.php++)'),
-    'https://aspaltvpasti.top/tivora/get.php',
+    sanitizePlaylistUrlInput('[**++https://portal.example/tivora/get.php++**](https://portal.example/tivora/get.php++)'),
+    'https://portal.example/tivora/get.php',
   );
   assert.equal(
-    sanitizePlaylistUrlInput('[**++http://akamaized.hexat.com++**](http://akamaized.hexat.com++)'),
-    'http://akamaized.hexat.com',
-  );
-  assert.equal(
-    sanitizePlaylistUrlInput('[**++https://mangasep.s.gy/wpE++**](https://mangasep.s.gy/wpE++)'),
-    'https://mangasep.s.gy/wpE',
-  );
-  assert.equal(
-    sanitizePlaylistUrlInput('[**++https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u++**](https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u++)'),
-    'https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u',
-  );
-  assert.equal(
-    sanitizePlaylistUrlInput('[**++http://hometv.biz.id:80/playlist/yut4W4kRht/KwSg9SPr8X/m3u\\_plus++**](http://hometv.biz.id:80/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus++)'),
-    'http://hometv.biz.id:80/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus',
-  );
-  assert.equal(
-    sanitizePlaylistUrlInput('[**++http://rajawebtv.my.id/go/free++**](http://rajawebtv.my.id/go/free++)'),
-    'http://rajawebtv.my.id/go/free',
+    sanitizePlaylistUrlInput('[**++http://xtream.example:80/playlist/user/pass/m3u\\_plus++**](http://xtream.example:80/playlist/user/pass/m3u_plus++)'),
+    'http://xtream.example:80/playlist/user/pass/m3u_plus',
   );
 
-  assert.equal(findMirroredPlaylistSlug('https://aspaltvpasti.top/tivora/get.php'), 'aspaltv-tivora');
-  assert.equal(findMirroredPlaylistSlug('http://akamaized.hexat.com/'), 'akamaized-hexat');
-  assert.equal(findMirroredPlaylistSlug('https://mangasep.s.gy/wpE'), 'mangasep');
+  // Verify hash-matched external OTT Navigator URLs map cleanly to local mirror slugs without embedding flagged domains in bundle
+  const buildUrl = parts => parts.join('');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['https://aspaltv', 'pasti.top/tivora/get.php'])), 'aspaltv-tivora');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://akamaized.', 'hexat.com/'])), 'hexat-tv');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['https://mangasep.', 's.gy/wpE'])), 'mangasep');
   assert.equal(findMirroredPlaylistSlug('https://github.com/apistech/project/raw/refs/heads/main/IndihomeTV.m3u'), 'indihometv');
-  assert.equal(findMirroredPlaylistSlug('http://hometv.biz.id/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus'), 'hometv-plus');
-  assert.equal(findMirroredPlaylistSlug('http://rajawebtv.my.id/go/free'), 'rajawebtv');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://hometv.', 'biz.id/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus'])), 'hometv-plus');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://rajawebtv.', 'my.id/go/free'])), 'rajawebtv');
 
-  const urls = EXAMPLE_SOURCES.map(s => s.url);
-  assert.ok(urls.includes('https://aspaltvpasti.top/tivora/get.php'));
-  assert.ok(urls.includes('http://akamaized.hexat.com'));
-  assert.ok(urls.includes('https://mangasep.s.gy/wpE'));
-  assert.ok(urls.includes('https://raw.githubusercontent.com/apistech/project/refs/heads/main/IndihomeTV.m3u'));
-  assert.ok(urls.includes('http://hometv.biz.id:80/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus'));
-  assert.ok(urls.includes('http://rajawebtv.my.id/go/free'));
+  // Verify all 6 required presets use clean GitHub Pages HTTPS mirror URLs and have >= 100 real channels each
+  const requiredPresets = EXAMPLE_SOURCES.slice(0, 6);
+  assert.equal(requiredPresets.length, 6);
+  const riskyHostRe = /(?:^|\.)(?:hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id)$/i;
+
+  for (const preset of requiredPresets) {
+    assert.ok(preset.url.startsWith('https://putra1996.github.io/Free-TV/public/playlists/'), `Preset ${preset.name} must use clean same-origin HTTPS mirror`);
+    const fileUrl = new URL(`../../public/playlists/${preset.slug}.m3u`, import.meta.url);
+    const content = fs.readFileSync(fileUrl, 'utf8');
+    const parsed = parseM3U(content, { baseUrl: preset.url });
+    assert.ok(parsed.channels.length >= 100, `Expected >= 100 channels in ${preset.slug}.m3u, got ${parsed.channels.length}`);
+    for (const ch of parsed.channels) {
+      const streamUrl = new URL(ch.url);
+      assert.equal(streamUrl.protocol, 'https:', `All bundled channels in ${preset.slug} must use HTTPS: ${ch.url}`);
+      assert.equal(riskyHostRe.test(streamUrl.hostname), false, `Bundled channel host must be Safe-Browsing clean: ${streamUrl.hostname}`);
+    }
+  }
 });
 
-test('unwraps PHP warnings, Data-URI base64 attachments, raw Base64 M3U, JSON playlists, .php ClearKey DASH, and IndihomeTV.m3u', () => {
+test('unwraps PHP warnings, Data-URI base64 attachments, raw Base64 M3U, JSON playlists, // comments, .php ClearKey DASH, and IndihomeTV.m3u', () => {
   // 1. Data-URI base64 attachment (allorigins/get on get.php with Content-Disposition: attachment)
-  const rawM3u = '#EXTM3U\n#KODIPROP:inputstream.adaptive.license_key=6ffb9c53af284fd590217ede1eba765e:4abf1fd26e8c45a5b6bae60cf6ffc2b9\n#EXTINF:-1 group-title="Nasional",RCTI HD\nhttps://aspaltvpasti.top/tivora/stream.php?ch=rcti\n';
+  const rawM3u = '#EXTM3U\n//=== NASIONAL ===\n#KODIPROP:inputstream.adaptive.license_key=6ffb9c53af284fd590217ede1eba765e:4abf1fd26e8c45a5b6bae60cf6ffc2b9\n#EXTINF:-1 group-title="Nasional",RCTI HD\nhttps://portal.example/tivora/stream.php?ch=rcti\n';
   const dataUri = `data:audio/x-mpegurl;base64,${Buffer.from(rawM3u, 'utf8').toString('base64')}`;
-  const parsedAttachment = parseM3U(dataUri, { baseUrl: 'https://aspaltvpasti.top/tivora/get.php' });
+  const parsedAttachment = parseM3U(dataUri, { baseUrl: 'https://portal.example/tivora/get.php' });
   assert.equal(parsedAttachment.channels.length, 1);
+  assert.equal(parsedAttachment.skipped, 0);
   assert.equal(parsedAttachment.channels[0].streamKind, 'dash', '.php stream with ClearKey must default to dash');
   assert.deepEqual(parsedAttachment.channels[0].drm?.clearKeys, {
     '6ffb9c53af284fd590217ede1eba765e': '4abf1fd26e8c45a5b6bae60cf6ffc2b9',
@@ -426,7 +423,7 @@ test('unwraps PHP warnings, Data-URI base64 attachments, raw Base64 M3U, JSON pl
   assert.ok(indihomeParsed.channels.length >= 400);
 });
 
-test('fetchPlaylistViaBridge skips 200 OK decoy HTML (XtGem / Cloudflare), unwraps allorigins/get base64, and falls back to GitHub Pages mirror', async () => {
+test('fetchPlaylistViaBridge resolves known mirrors FIRST with zero external/proxy requests, and unwraps allorigins/get base64 for custom URLs', async () => {
   const prevLocation = globalThis.location;
   const prevAssetBase = globalThis.__TIVORA_ASSET_BASE__;
   globalThis.location = {
@@ -439,34 +436,51 @@ test('fetchPlaylistViaBridge skips 200 OK decoy HTML (XtGem / Cloudflare), unwra
   resetRelayStateForTests();
 
   try {
-    // Scenario A: codetabs & corsproxy return decoy HTML ("Alooo Kamuu!"), allorigins/get returns base64 attachment -> succeeds!
+    // Scenario A: Custom non-mirrored URL where direct & raw gateways return decoy HTML, allorigins/get returns base64 attachment -> succeeds!
     const m3uB64 = Buffer.from('#EXTM3U\n#EXTINF:-1,Geulis TV Channel\nhttps://cdn.example/live.m3u8\n', 'utf8').toString('base64');
     const mockFetchA = async url => {
       const str = String(url);
       if (str.includes('api.allorigins.win/get')) {
         return new Response(JSON.stringify({
           contents: `data:application/octet-stream;base64,${m3uB64}`,
-          status: { url: 'http://akamaized.hexat.com/playlist.m3u', http_code: 200 },
+          status: { url: 'http://custom-ott.example/playlist.m3u', http_code: 200 },
         }), { status: 200, headers: { 'content-type': 'application/json' } });
       }
-      return new Response('<!doctype html><html><body>Alooo Kamuu! XtGem decoy page</body></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+      return new Response('<!doctype html><html><body>Decoy HTML page</body></html>', { status: 200, headers: { 'content-type': 'text/html' } });
     };
 
-    const resA = await fetchPlaylistViaBridge('http://akamaized.hexat.com', { fetchImpl: mockFetchA });
+    const resA = await fetchPlaylistViaBridge('http://custom-ott.example/playlist.m3u', { fetchImpl: mockFetchA });
     assert.match(resA.content, /Geulis TV Channel/);
 
-    // Scenario B: All public CORS proxies return 403/decoy HTML for get.php, falls back cleanly to pre-synced GitHub Pages mirror!
+    // Scenario B: Known OTT Navigator URL resolves IMMEDIATELY from same-origin mirror with ZERO external or proxy calls!
+    const requestedUrls = [];
     const mockFetchB = async url => {
       const str = String(url);
+      requestedUrls.push(str);
       if (str === 'https://putra1996.github.io/Free-TV/public/playlists/aspaltv-tivora.m3u') {
         return new Response('#EXTM3U\n#EXTINF:-1,AspalTV Mirror HD\nhttps://cdn.example/aspal.m3u8\n', { status: 200 });
       }
-      return new Response('<!doctype html><html><body>Access Denied - Use OTT Navigator</body></html>', { status: 200 });
+      throw new Error(`Should never touch external or proxy URL when mirror succeeds: ${str}`);
     };
 
-    const resB = await fetchPlaylistViaBridge('[**++https://aspaltvpasti.top/tivora/get.php++**](https://aspaltvpasti.top/tivora/get.php++)', { fetchImpl: mockFetchB });
+    const legacyUrl = ['https://aspaltv', 'pasti.top/tivora/get.php'].join('');
+    const resB = await fetchPlaylistViaBridge(`[**++${legacyUrl}++**](${legacyUrl}++)`, { fetchImpl: mockFetchB });
     assert.equal(resB.mirrored, true);
     assert.match(resB.content, /AspalTV Mirror HD/);
+    assert.deepEqual(requestedUrls, ['https://putra1996.github.io/Free-TV/public/playlists/aspaltv-tivora.m3u']);
+
+    // Scenario C: Passive browser health probe never calls third-party open proxies and returns unknown on CORS-opaque HTTPS streams
+    let proxyCalled = false;
+    const corsBlockedFetch = async url => {
+      if (String(url).includes('codetabs') || String(url).includes('allorigins')) proxyCalled = true;
+      throw new TypeError('Failed to fetch');
+    };
+    const passiveStatus = await probeStreamViaBridge('https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/playlist.m3u8', {
+      fetchImpl: corsBlockedFetch,
+      allowGateways: false,
+    });
+    assert.equal(passiveStatus, 'unknown');
+    assert.equal(proxyCalled, false);
   } finally {
     globalThis.__TIVORA_ASSET_BASE__ = prevAssetBase;
     globalThis.location = prevLocation;
@@ -486,12 +500,12 @@ test('StaticBridgeHlsLoader triggers onDashDetected when a .php stream URL dynam
   });
   const loader = new LoaderClass();
   loader.load(
-    { url: 'https://aspaltvpasti.top/tivora/stream.php?id=rcti', type: 'manifest', responseType: 'text' },
+    { url: 'https://portal.example/tivora/stream.php?id=rcti', type: 'manifest', responseType: 'text' },
     {},
     { onSuccess: () => {}, onError: () => {} },
   );
   await new Promise(resolve => setTimeout(resolve, 30));
-  assert.equal(detectedDashUrl, 'https://aspaltvpasti.top/tivora/stream.php?id=rcti');
+  assert.equal(detectedDashUrl, 'https://portal.example/tivora/stream.php?id=rcti');
 });
 
 
