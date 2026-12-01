@@ -241,7 +241,31 @@ export function useLibrary() {
   const [settings, setRawSettings, settingsStorageError] = useStoredState('tivora.settings.v1', DEFAULT_SETTINGS, normalizeSettings);
   const [channelQualities, setChannelQualities, qualityStorageError] = useStoredState('tivora.channel-qualities.v2', {}, normalizeChannelQualities);
   const [view, setView] = useStoredState('tivora.view.v1', 'grid', value => value === 'list' ? 'list' : 'grid');
+  const [theme, setTheme] = useStoredState('tivora.theme.v1', 'dark', value => (value === 'light' || value === 'system' ? value : 'dark'));
+  const [systemPrefersLight, setSystemPrefersLight] = useState(() => Boolean(globalThis.matchMedia?.('(prefers-color-scheme: light)')?.matches));
+  const [liveSyncing, setLiveSyncing] = useState(false);
+  const [lastLiveSyncAt, setLastLiveSyncAt] = useState(() => Date.now());
+  const liveSyncBusyRef = useRef(false);
+  const sourcesRef = useRef(sources);
+  sourcesRef.current = sources;
   const booted = useRef(false);
+
+  useEffect(() => {
+    const mq = globalThis.matchMedia?.('(prefers-color-scheme: light)');
+    if (!mq) return undefined;
+    const onChange = event => setSystemPrefersLight(Boolean(event.matches));
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  const resolvedTheme = theme === 'system' ? (systemPrefersLight ? 'light' : 'dark') : theme;
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.dataset.theme = resolvedTheme;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', resolvedTheme === 'light' ? '#f4f6f1' : '#121313');
+  }, [resolvedTheme]);
   const setSettings = useCallback(updater => setRawSettings(previous => normalizeSettings(typeof updater === 'function' ? updater(previous) : updater)), [setRawSettings]);
   const setChannelQuality = useCallback((id, value) => {
     if (!/^ch-[a-z0-9-]{1,80}$/i.test(id)) return;
@@ -372,9 +396,10 @@ export function useLibrary() {
     const staticWithoutCustomRelay = staticRuntime && !getCustomRelayUrl();
     for (const source of sources.filter(item => item.enabled)) for (const channel of source.channels) {
       if (map.has(channel.id)) { map.get(channel.id).sourceIds.push(source.id); continue; }
+      const cleanName = String(channel.name || '').replace(/^[,;]+\s*/, '').trim() || channel.name;
       const logoUrl = staticRuntime && channel.logoUrl?.startsWith('/api/image') ? (channel.logo || '') : channel.logoUrl;
-      const category = inferCategory(channel.name, channel.group || channel.category || '');
-      map.set(channel.id, { ...channel, logoUrl, category, sourceIds: [source.id], sourceName: source.name, number: map.size + 1 });
+      const category = inferCategory(cleanName, channel.group || channel.category || '', channel.url || '');
+      map.set(channel.id, { ...channel, name: cleanName, logoUrl, category, sourceIds: [source.id], sourceName: source.name, number: map.size + 1 });
     }
     const list = [...map.values()];
     if (!staticWithoutCustomRelay) return list;
@@ -389,18 +414,84 @@ export function useLibrary() {
   const refreshSource = useCallback(async id => {
     const source = sources.find(item => item.id === id);
     if (!source || source.type !== 'url') throw new Error('Unggah ulang file untuk memperbarui playlist lokal.');
-    try { const next = await api('/api/playlist', { url: source.url, name: source.name, fresh: true }); addSource({ ...next, enabled: source.enabled }); return next; }
+    try { const next = await api('/api/playlist', { url: source.url, name: source.name, fresh: true }); addSource({ ...next, enabled: source.enabled }); setLastLiveSyncAt(Date.now()); return next; }
     catch (error) { setSources(previous => previous.map(item => item.id === id ? { ...item, lastError: error.message } : item)); throw error; }
   }, [sources, addSource]);
+
+  const syncLiveSources = useCallback(async ({ allEnabled = false } = {}) => {
+    if (liveSyncBusyRef.current) return 0;
+    const currentSources = sourcesRef.current.filter(item => item.enabled && item.type === 'url' && item.url);
+    const targets = allEnabled
+      ? currentSources
+      : currentSources.filter(item => {
+          const slug = findMirroredPlaylistSlug(item.url);
+          if (slug) return slug === 'olahraga' || slug === 'utama';
+          return /live|event|sport|olahraga|bola|match/i.test(`${item.name} ${item.url}`)
+            || item.channels?.some(ch => ch.category === 'Live Event' || ch.category === 'Sepak Bola');
+        });
+    if (!targets.length) {
+      setLastLiveSyncAt(Date.now());
+      return 0;
+    }
+    liveSyncBusyRef.current = true;
+    setLiveSyncing(true);
+    let updatedCount = 0;
+    try {
+      for (const target of targets.slice(0, 6)) {
+        try {
+          const next = await api('/api/playlist', { url: target.url, name: target.name, fresh: true });
+          updatedCount++;
+          setSources(previous => previous.map(item => (
+            item.id === target.id
+              ? { ...next, enabled: item.enabled, syncing: false, lastError: '' }
+              : item
+          )));
+        } catch {
+          // Keep existing cached channels intact during background auto-sync
+        }
+      }
+      setLastLiveSyncAt(Date.now());
+      return updatedCount;
+    } finally {
+      liveSyncBusyRef.current = false;
+      setLiveSyncing(false);
+    }
+  }, []);
+
+  // Automatic real-time background sync for Live Event & Sports sources
+  useEffect(() => {
+    if (loading) return undefined;
+    const runIfVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      syncLiveSources().catch(() => {});
+    };
+    const intervalId = setInterval(runIfVisible, 60 * 1000);
+    const onOnline = () => runIfVisible();
+    const onVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible' && Date.now() - lastLiveSyncAt > 45 * 1000) {
+        runIfVisible();
+      }
+    };
+    globalThis.addEventListener?.('online', onOnline);
+    globalThis.document?.addEventListener?.('visibilitychange', onVisible);
+    return () => {
+      clearInterval(intervalId);
+      globalThis.removeEventListener?.('online', onOnline);
+      globalThis.document?.addEventListener?.('visibilitychange', onVisible);
+    };
+  }, [loading, lastLiveSyncAt, syncLiveSources]);
+
   const toggleFavorite = useCallback(id => setFavorites(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]), [setFavorites]);
   const markWatched = useCallback(id => setHistory(previous => [{ id, at: Date.now() }, ...previous.filter(item => item.id !== id)].slice(0, 100)), [setHistory]);
   const removeSource = useCallback(id => setSources(previous => previous.filter(item => item.id !== id)), []);
   const toggleSource = useCallback(id => setSources(previous => previous.map(item => item.id === id ? { ...item, enabled: !item.enabled } : item)), []);
   return {
     sources, channels, loading, bootstrapError, loadDefault, loadRecommendedPack, addSource, refreshSource, removeSource, toggleSource,
+    syncLiveSources, liveSyncing, lastLiveSyncAt,
     favorites, toggleFavorite, setFavorites, history, markWatched, setHistory, settings, setSettings,
     channelQualities, setChannelQuality, applyGlobalQuality,
-    view, setView, storageError: storageError || favoriteStorageError || historyStorageError || qualityStorageError || settingsStorageError,
+    view, setView, theme, setTheme, resolvedTheme,
+    storageError: storageError || favoriteStorageError || historyStorageError || qualityStorageError || settingsStorageError,
   };
 }
 

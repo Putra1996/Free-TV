@@ -52,9 +52,11 @@ export const INITIAL_PLAYBACK_STATE = {
 };
 
 export class PlaybackEngine {
-  constructor(video, { Hls, client = new PlaybackClient(), onState = () => {}, onWatched = () => {}, now = () => performance.now(), debounceMs = 110, importMpegts = () => import('mpegts.js') } = {}) {
+  constructor(video, { Hls, client = new PlaybackClient(), onState = () => {}, onWatched = () => {}, now = () => performance.now(), debounceMs = 110, importMpegts = () => import('mpegts.js'), importHls = () => import('hls.js') } = {}) {
     this.video = video;
-    this.Hls = Hls;
+    this.Hls = Hls || null;
+    this.importHls = importHls;
+    this.hlsPromise = null;
     this.client = client;
     this.onState = onState;
     this.onWatched = onWatched;
@@ -90,6 +92,23 @@ export class PlaybackEngine {
   canTranscode() { return this.state.capabilities?.transcoding !== false; }
   canPlayNativeHls() {
     return Boolean(this.video?.canPlayType?.('application/vnd.apple.mpegurl') || this.video?.canPlayType?.('application/x-mpegURL'));
+  }
+  async resolveHls() {
+    if (this.Hls) return this.Hls;
+    if (!this.hlsPromise) {
+      this.hlsPromise = Promise.resolve()
+        .then(() => this.importHls())
+        .then(mod => {
+          const resolved = mod?.default || mod;
+          this.Hls = resolved;
+          return resolved;
+        })
+        .catch(error => {
+          this.hlsPromise = null;
+          throw error instanceof Error ? error : new Error('Gagal memuat mesin HLS.');
+        });
+    }
+    return this.hlsPromise;
   }
   samePreferences(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
@@ -179,8 +198,20 @@ export class PlaybackEngine {
         player.attachMediaElement(this.video);
         player.load();
         this.beginPlayback(pipeline);
-      } else if (source.kind === 'hls' && this.Hls.isSupported()) {
-        this.startHlsPipeline(pipeline, { allowNativeBypass: Boolean(source.direct && /^https:\/\//i.test(source.streamUrl) && this.canPlayNativeHls()) });
+      } else if (source.kind === 'hls') {
+        const HlsLib = await this.resolveHls();
+        if (!this.active(pipeline)) return;
+        if (HlsLib?.isSupported?.()) {
+          this.startHlsPipeline(pipeline, { allowNativeBypass: Boolean(source.direct && /^https:\/\//i.test(source.streamUrl) && this.canPlayNativeHls()) });
+        } else if (this.canPlayNativeHls()) {
+          pipeline.native = true;
+          const nativeUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl) : source.streamUrl;
+          this.video.setAttribute?.('src', nativeUrl);
+          this.video.src = nativeUrl;
+          this.video.load();
+        } else {
+          this.fail(pipeline, 'Browser ini belum mendukung pemutar HLS. Gunakan browser terbaru.');
+        }
       } else if (source.kind === 'native' || this.canPlayNativeHls()) {
         pipeline.native = true;
         const nativeUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl) : source.streamUrl;
@@ -255,7 +286,7 @@ export class PlaybackEngine {
     listen('ended', () => { this.emit({ paused: true, status: 'ready', notice: 'Siaran atau video telah berakhir.' }); });
     listen('error', () => {
       if (!this.video.error || !this.video.getAttribute('src')) return;
-      if (pipeline.native && pipeline.nativeFallbackTried && !pipeline.relayFallbackTried && pipeline.source?.kind === 'hls' && this.Hls.isSupported()) {
+      if (pipeline.native && pipeline.nativeFallbackTried && !pipeline.relayFallbackTried && pipeline.source?.kind === 'hls' && this.Hls?.isSupported?.()) {
         pipeline.relayFallbackTried = true;
         pipeline.native = false;
         this.video.removeAttribute('src');
@@ -701,6 +732,11 @@ export class PlaybackEngine {
     if (this.disposed) return;
     this.cancelPending();
     this.destroyPipeline(this.current);
+    try {
+      this.video?.pause?.();
+      this.video?.removeAttribute?.('src');
+      this.video?.load?.();
+    } catch {}
     this.disposed = true;
     clearInterval(this.monitor);
     globalThis.removeEventListener?.('online', this.onlineHandler);

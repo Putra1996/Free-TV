@@ -4,6 +4,16 @@ import App from './App.jsx';
 import './styles.css';
 import './streaming.css';
 
+try {
+  const rawTheme = JSON.parse(localStorage.getItem('tivora.theme.v1') || '"dark"');
+  const resolved = rawTheme === 'system'
+    ? (window.matchMedia?.('(prefers-color-scheme: light)')?.matches ? 'light' : 'dark')
+    : (rawTheme === 'light' ? 'light' : 'dark');
+  document.documentElement.dataset.theme = resolved;
+} catch {
+  document.documentElement.dataset.theme = 'dark';
+}
+
 class RootErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
