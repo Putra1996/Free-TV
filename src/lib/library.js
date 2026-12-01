@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_ORDER, EXAMPLE_SOURCES, findMirroredPlaylistSlug, inferCategory, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, getCustomRelayUrl } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
@@ -107,9 +107,16 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v6';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v7';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 6);
-const REQUIRED_PRESET_BY_SLUG = new Map(REQUIRED_PRESET_SOURCES.map(item => [item.slug, item]));
+const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
+
+function sanitizeStoredChannelsForStatic(channels = []) {
+  if (!isStaticHost()) return channels;
+  return channels
+    .filter(ch => ch && typeof ch.id === 'string' && typeof ch.name === 'string' && isCleanStaticStreamUrl(ch.url))
+    .map(ch => ({ ...ch, logo: '', logoUrl: '' }));
+}
 
 function buildSeedSource(candidate) {
   const href = new URL(sanitizePlaylistUrlInput(candidate.url)).href;
@@ -136,6 +143,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v3');
       localStorage.removeItem('tivora.preset-pack.v4');
       localStorage.removeItem('tivora.preset-pack.v5');
+      localStorage.removeItem('tivora.preset-pack.v6');
     } catch {}
     const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     const rawStored = readStorage('tivora.playlists.v1', null);
@@ -151,24 +159,25 @@ export function useLibrary() {
           }))
       : [];
 
-    // Upgrade any stored source matching a mirrored slug to its clean canonical URL and deduplicate
+    // Upgrade any stored source matching a mirrored slug to its clean canonical URL and sanitize all channels
     const migrated = [];
     const seenPresetSlugs = new Map();
     let upgradedLegacySource = false;
 
     for (const source of rawList) {
       const slug = source.type === 'url' && source.url ? findMirroredPlaylistSlug(source.url) : null;
-      const preset = slug ? REQUIRED_PRESET_BY_SLUG.get(slug) : null;
+      const preset = slug ? ALL_MIRRORED_BY_SLUG.get(slug) : null;
       if (preset) {
         const cleanHref = new URL(sanitizePlaylistUrlInput(preset.url)).href;
         const cleanId = `pl-${stableId(cleanHref)}`;
-        const urlChanged = source.url !== cleanHref || source.id !== cleanId;
+        const hasLegacyBrandName = /indihome/i.test(source.name || '');
+        const urlChanged = source.url !== cleanHref || source.id !== cleanId || hasLegacyBrandName;
         if (urlChanged) upgradedLegacySource = true;
-        const keptChannels = packApplied ? source.channels : [];
+        const keptChannels = packApplied ? sanitizeStoredChannelsForStatic(source.channels) : [];
         const normalized = {
           ...source,
           id: cleanId,
-          name: urlChanged ? preset.name : source.name,
+          name: (urlChanged || !source.name) ? preset.name : source.name,
           url: cleanHref,
           channels: keptChannels,
           lastError: '',
@@ -184,7 +193,19 @@ export function useLibrary() {
           migrated.push(normalized);
         }
       } else {
-        migrated.push(source);
+        const sanitizedChannels = sanitizeStoredChannelsForStatic(source.channels);
+        if (isStaticHost() && source.type === 'url' && source.url) {
+          try {
+            const su = new URL(source.url);
+            if (su.protocol !== 'https:' || UNSAFE_STATIC_HOST_RE.test(su.hostname)) {
+              upgradedLegacySource = true;
+              continue;
+            }
+          } catch {
+            continue;
+          }
+        }
+        migrated.push({ ...source, channels: sanitizedChannels });
       }
     }
 

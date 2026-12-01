@@ -368,13 +368,14 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
   assert.equal(findMirroredPlaylistSlug(buildUrl(['http://hometv.', 'biz.id/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus'])), 'hometv-plus');
   assert.equal(findMirroredPlaylistSlug(buildUrl(['http://rajawebtv.', 'my.id/go/free'])), 'rajawebtv');
 
-  // Verify all 6 required presets use clean GitHub Pages HTTPS mirror URLs and have >= 100 real channels each
-  const requiredPresets = EXAMPLE_SOURCES.slice(0, 6);
-  assert.equal(requiredPresets.length, 6);
-  const riskyHostRe = /(?:^|\.)(?:hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk|ibb\.co|iili\.io|renderforestsites\.com|mov3\.co|anixa\.tv|pishow\.tv|live|link|app)$/i;
-  const trustedLogoHosts = new Set(['upload.wikimedia.org', 'raw.githubusercontent.com', 'mimipipi22.github.io', 'a.espncdn.com', 'd229kpbsb5jevy.cloudfront.net']);
+  // Verify all 8 presets use clean GitHub Pages HTTPS mirror URLs and have >= 100 real channels each
+  assert.equal(EXAMPLE_SOURCES.length, 8);
+  assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/countries/id.m3u'), 'iptv-org-id');
+  assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/categories/documentary.m3u'), 'iptv-org-doc');
+  const riskyHostRe = /(?:^|\.)(?:indihometv\.com|transvision\.co\.id|mncvision\.id|rutube\.ru|bozztv\.com|juraganstreaming\.com|rinjanitv\.cloud|hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk|ibb\.co|iili\.io|imgur\.com|postimg\.cc|renderforestsites\.com|mov3\.co|anixa\.tv|pishow\.tv|live|link|app|ru|ir|su)$/i;
 
-  for (const preset of requiredPresets) {
+  for (const preset of EXAMPLE_SOURCES) {
+    assert.equal(/indihome/i.test(preset.name), false, `Preset title must not impersonate ISP brand: ${preset.name}`);
     assert.ok(preset.url.startsWith('https://putra1996.github.io/Free-TV/public/playlists/'), `Preset ${preset.name} must use clean same-origin HTTPS mirror`);
     const fileUrl = new URL(`../../public/playlists/${preset.slug}.m3u`, import.meta.url);
     const content = fs.readFileSync(fileUrl, 'utf8');
@@ -386,11 +387,7 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
       assert.equal(/^\d{1,3}(\.\d{1,3}){3}$/.test(streamUrl.hostname), false, `Bundled channel must not use raw IP literal: ${ch.url}`);
       assert.equal(riskyHostRe.test(streamUrl.hostname), false, `Bundled channel host must be Safe-Browsing clean: ${streamUrl.hostname}`);
       assert.notEqual(ch.drm?.type, 'widevine', `Bundled channel in ${preset.slug} must not depend on broken external Widevine proxy: ${ch.name}`);
-      if (ch.logo) {
-        const logoUrl = new URL(ch.logo);
-        assert.equal(logoUrl.protocol, 'https:', `Bundled channel logo must use HTTPS: ${ch.logo}`);
-        assert.equal(trustedLogoHosts.has(logoUrl.hostname), true, `Bundled channel logo must use trusted static host, got: ${logoUrl.hostname}`);
-      }
+      assert.equal(Boolean(ch.logo), false, `Bundled static playlist must not embed third-party logo subresources: ${ch.logo}`);
     }
   }
 

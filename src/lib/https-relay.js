@@ -311,7 +311,7 @@ async function tryFetchMirroredPlaylist(slug, { signal, doFetch }) {
     const mirrorUrl = new URL(assetUrl(`playlists/${slug}.m3u`), globalThis.location.origin || 'https://putra1996.github.io').href;
     const mirrorRes = await doFetch(mirrorUrl, {
       method: 'GET',
-      cache: 'no-cache',
+      cache: 'reload',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       signal: timed.signal,

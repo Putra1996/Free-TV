@@ -35,6 +35,7 @@ const rootHtml = fs.readFileSync(rootHtmlPath, 'utf8')
   .replace(/(<link[^>]*data-pages-css[^>]*href="\.\/pages-bundle\/app\.css)(?:\?v=[^"]*)?(")/i, `$1?v=${cssVersion}$2`)
   .replace(/(<script[^>]*data-pages-boot[^>]*src="\.\/pages-bundle\/boot\.js)(?:\?v=[^"]*)?(")/i, `$1?v=${jsVersion}$2`);
 fs.writeFileSync(rootHtmlPath, rootHtml, 'utf8');
+fs.writeFileSync(path.join(root, 'tv.html'), rootHtml, 'utf8');
 
 const normalizedServerHtml = html
   .replace(/(src|href)="\.\/(assets\/[^"]+)"/g, '$1="/$2"')

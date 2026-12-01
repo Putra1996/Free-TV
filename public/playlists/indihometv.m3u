@@ -1,13 +1,13 @@
 #EXTM3U
 #EXTINF:-1 group-title="TV Indonesia",TVRI Nasional HD
 https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/GTV_2017.svg/512px-GTV_2017.svg.png" group-title="TV Indonesia",GTV HD (720p)
+#EXTINF:-1 group-title="TV Indonesia",GTV HD (720p)
 https://linier-gtv.rctiplus.id/gtv-sdi-avc1_1000000=7-mp4a_96000=1.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Metro_TV_2010.svg/512px-Metro_TV_2010.svg.png" group-title="TV Indonesia",Metro TV HD
+#EXTINF:-1 group-title="TV Indonesia",Metro TV HD
 https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Trans_TV_2013.svg/512px-Trans_TV_2013.svg.png" group-title="TV Indonesia",Trans TV HD
+#EXTINF:-1 group-title="TV Indonesia",Trans TV HD
 https://live.cnnindonesia.com/transtv/smil:transtv/chunklist_w2685575259_b744100_sleng.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Trans7_2013.svg/512px-Trans7_2013.svg.png" group-title="TV Indonesia",Trans7 HD
+#EXTINF:-1 group-title="TV Indonesia",Trans7 HD
 https://live.cnnindonesia.com/trans7/smil:trans7/chunklist_w2685575259_b744100_sleng.m3u8
 #EXTINF:-1 group-title="TV Indonesia",MDTV HD
 https://op-flashcon-digdayahd-1.dens.tv/h/h223/index.m3u8
@@ -41,15 +41,15 @@ https://cdn.gunadarma.ac.id/streams/ugtv/ingestugtv.m3u8
 https://video.detik.com/livecnn/smil:cnntv/chunklist_w268557525_b384000_sleng.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",IDX (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/idx/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/e/e5/Logo_bein_sports_1.png" group-title="Sports",beIN Sports 1 (Vision+)
+#EXTINF:-1 group-title="Sports",beIN Sports 1 (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/bein1/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/c/c9/Logo_bein_sports_2.png" group-title="Sports",beIN Sports 2 (Vision+)
+#EXTINF:-1 group-title="Sports",beIN Sports 2 (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/bein2/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/c/c4/Logo_bein_sports_3.png" group-title="Sports",beIN Sports 3 (Vision+)
+#EXTINF:-1 group-title="Sports",beIN Sports 3 (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/bein3/index.m3u8
 #EXTINF:-1 group-title="Sports",SpoTV (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/spotv/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_spotv2.png" group-title="Sports",SPOTV 2 (Vision+)
+#EXTINF:-1 group-title="Sports",SPOTV 2 (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/spotv2/index.m3u8
 #EXTINF:-1 group-title="Premium Movies",Celestial Movies (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/celestialmovies/index.m3u8
@@ -59,11 +59,11 @@ https://dsgtq5sngxkde.cloudfront.net/hits/index.m3u8
 https://dsgtq5sngxkde.cloudfront.net/galaxy/index.m3u8
 #EXTINF:-1 group-title="Premium Movies",Thriil (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/thrill/index.m3u8
-#EXTINF:-1 tvg-logo="https://mimipipi22.github.io/logo/sports/soccer.jpg" group-title="Sports",SOCCER CHANNEL(Vision+)
+#EXTINF:-1 group-title="Sports",SOCCER CHANNEL(Vision+)
 https://dsgtq5sngxkde.cloudfront.net/soccer/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_fightsport.png" group-title="Sports",Fight Sports (Vision+)
+#EXTINF:-1 group-title="Sports",Fight Sports (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/fightsports/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/3/3f/Sportstars.png" group-title="Sports",SPORTSTARS
+#EXTINF:-1 group-title="Sports",SPORTSTARS
 https://dsgtq5sngxkde.cloudfront.net/ss1/index.m3u8
 #EXTINF:-1 group-title="Premium Movies",KIX (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/kix/index.m3u8
@@ -81,7 +81,7 @@ https://5bf7b725107e5.streamlock.net/kstv/kstv/playlist.m3u8
 https://dsgtq5sngxkde.cloudfront.net/hanacaraka/index.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",Salam TV (720p)
 https://live.salamtelevisi.com/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia Channels",Stara TV Jakarta (1080p)
+#EXTINF:-1 group-title="Indonesia Channels",Stara TV Jakarta (1080p)
 https://jakarta.staratv.id/hls/0/stream.m3u8
 #EXTINF:-1 group-title="News",Al Jazeera English (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/aljazeera/index.m3u8
@@ -93,9 +93,9 @@ https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8
 https://dsgtq5sngxkde.cloudfront.net/france24/index.m3u8
 #EXTINF:-1 group-title="News",Channel News Asia (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/cna/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_bloomberg.png" group-title="News",Bloomberg
+#EXTINF:-1 group-title="News",Bloomberg
 https://dsgtq5sngxkde.cloudfront.net/bloomberg/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_abcaustrlia.png" group-title="Entertainment",ABC Australia (Vision+)
+#EXTINF:-1 group-title="Entertainment",ABC Australia (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/abcaus/index.m3u8
 #EXTINF:-1 group-title="News",TRT World (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/trtw/index.m3u8
@@ -103,7 +103,7 @@ https://dsgtq5sngxkde.cloudfront.net/trtw/index.m3u8
 https://dsgtq5sngxkde.cloudfront.net/cnbc/index.m3u8
 #EXTINF:-1 group-title="News",CGTN (2)
 https://dsgtq5sngxkde.cloudfront.net/cgtn/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_aljazeera.png" group-title="News",Al Jazeera Arabic
+#EXTINF:-1 group-title="News",Al Jazeera Arabic
 https://dsgtq5sngxkde.cloudfront.net/bbcworld/index.m3u8
 #EXTINF:-1 group-title="News",ABC News (720p)
 https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8
@@ -119,7 +119,7 @@ https://dsgtq5sngxkde.cloudfront.net/universal/index.m3u8
 https://amc-absolutereality-1-us.plex.wurl.tv/playlist.m3u8
 #EXTINF:-1 group-title="Entertainment",Rock Action (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/rockaction/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/99/Nickelodeon_Junior.png/1200px-Nickelodeon_Junior.png" group-title="Kids",Nickelodeon Junior (Vision+)
+#EXTINF:-1 group-title="Kids",Nickelodeon Junior (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/nickjr/index.m3u8
 #EXTINF:-1 group-title="Kids",Moonbug (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/moonbug/index.m3u8
@@ -135,13 +135,13 @@ https://newidco-babysharktv-1-eu.rakuten.wurl.tv/playlist.m3u8
 https://dsgtq5sngxkde.cloudfront.net/hapykids/index.m3u8
 #EXTINF:-1 group-title="Documentary",BBC Earth (1080p)
 https://amg00793-amg00793c6-xumo-us-2669.playouts.now.amagi.tv/BBCStudios-BBCEarthA-hls/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/5/56/Sony_BBC_Earth.png" group-title="Documentary",BBC Earth (2)
+#EXTINF:-1 group-title="Documentary",BBC Earth (2)
 https://dsgtq5sngxkde.cloudfront.net/bbcearth/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/a/af/HistoryHD_Logo_2015_4C_Black_type.png" group-title="Documentary",History HD (Vision+)
+#EXTINF:-1 group-title="Documentary",History HD (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/history/index.m3u8
 #EXTINF:-1 group-title="Documentary",Love Nature (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/lovenature/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/7/71/Crime_and_Investigation_logo.png" group-title="Documentary",Crime Investigation (Vision+)
+#EXTINF:-1 group-title="Documentary",Crime Investigation (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/crimeinvest/index.m3u8
 #EXTINF:-1 group-title="Documentary",Global Trekker (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/globetrekker/index.m3u8
@@ -151,9 +151,9 @@ https://dsgtq5sngxkde.cloudfront.net/outdoor/index.m3u8
 https://amg00405-rakutentv-cgtndocumentary-rakuten-0ql8j.amagi.tv/master.m3u8
 #EXTINF:-1 group-title="Documentary",CGTN DOCUMENTARY (2)
 https://dsgtq5sngxkde.cloudfront.net/cgtndoc/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/id/e/ed/TV9_Nusantara.png" group-title="Indonesia Channels",TV9 Nusantara (720p)
+#EXTINF:-1 group-title="Indonesia Channels",TV9 Nusantara (720p)
 https://5bf7b725107e5.streamlock.net/tv9/tv9/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/logo_nhkworldpremium_small.png" group-title="News",NHK World Premium (Vision+)
+#EXTINF:-1 group-title="News",NHK World Premium (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/nhkworldprem/index.m3u8
 #EXTINF:-1 group-title="Entertainment",TV5 Monde (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/tv5/index.m3u8
@@ -171,11 +171,11 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h223/02.m3u8
 https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",SindoNews (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/sindonews/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/id/6/6e/Logo_SMTV_Sumedang.png" group-title="Indonesia Channels",SMTV (720p)
+#EXTINF:-1 group-title="Indonesia Channels",SMTV (720p)
 https://e.siar.us/live/smtv.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia Channels",Stara TV Bojonegoro (720p)
+#EXTINF:-1 group-title="Indonesia Channels",Stara TV Bojonegoro (720p)
 https://bojonegoro.staratv.id/hls/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia Channels",Stara TV Parahyangan (720p)
+#EXTINF:-1 group-title="Indonesia Channels",Stara TV Parahyangan (720p)
 https://parahyangan.staratv.id/hls/0/stream.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",TVRI Aceh
 https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh.m3u8
@@ -239,9 +239,9 @@ https://ott-balancer.tvri.go.id/live/eds/Sumut/hls/Sumut.m3u8
 https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8
 #EXTINF:-1 group-title="WorldCup 2026",Caze TV BR
 https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/Caze_TV.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/en/thumb/8/8b/DD_Sports_Logo.svg/960px-DD_Sports_Logo.svg.png" group-title="WorldCup 2026",DD Sports
+#EXTINF:-1 group-title="WorldCup 2026",DD Sports
 https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0c/FOX_Sports_logo.svg/960px-FOX_Sports_logo.svg.png" group-title="WorldCup 2026",FOX Sports (1080p)
+#EXTINF:-1 group-title="WorldCup 2026",FOX Sports (1080p)
 https://d1jzu95oc8fgt3.cloudfront.net/FOX_Sports.m3u8
 #EXTINF:-1 group-title="WorldCup 2026",Telemundo (US)
 https://nbculocallive.akamaized.net/hls/live/2037499/puertorico/stream1/master.m3u8
@@ -251,7 +251,7 @@ https://raycom-accdn-firetv.amagi.tv/playlist.m3u8
 https://bein-xtra-bein.amagi.tv/playlistR720P.m3u8
 #EXTINF:-1 group-title="Sports",SportsOne
 https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/d/d7/Sportstars_2.png" group-title="Sports",SPORTSTARS 2 (Vision+)
+#EXTINF:-1 group-title="Sports",SPORTSTARS 2 (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/ss2/index.m3u8
 #EXTINF:-1 group-title="Premium Movies",Alien Nation by DUST (1080p)
 https://dqi7ayt2o24fn.cloudfront.net/playlist.m3u8
@@ -283,13 +283,11 @@ https://dsgtq5sngxkde.cloudfront.net/dreamworks/index.m3u8
 https://df1zke3zj042m.cloudfront.net/playlist.m3u8
 #EXTINF:-1 group-title="Entertainment",Anger Management Channel (1080p)
 https://amg00353-lionsgatestudio-angermgmt-samsungau-o9jg9.amagi.tv/playlist/amg00353-lionsgatestudio-angermgmt-samsungau/playlist.m3u8
-#EXTINF:-1 group-title="Entertainment",Camera Smile (480p)
-https://rpn.bozztv.com/gusa/gusa-camerasmile/index.m3u8
-#EXTINF:-1 tvg-logo="https://mimipipi22.github.io/logo/entertainment/hitsnow.jpg" group-title="Entertainment",Hits Now (Vision+)
+#EXTINF:-1 group-title="Entertainment",Hits Now (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/hitsnow/index.m3u8
 #EXTINF:-1 group-title="Entertainment",Lifetime (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/lifetime/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/94/Rock_Entertainment.png" group-title="Entertainment",Rock Entertainment (Vision+)
+#EXTINF:-1 group-title="Entertainment",Rock Entertainment (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/rockent/index.m3u8
 #EXTINF:-1 group-title="News",ABC 27 Tallahassee FL (WTXL) (720p)
 https://aegis-cloudfront-1.tubi.video/e739361e-fa12-4cac-92f3-e0dbf332cd88/playlist.m3u8
@@ -341,7 +339,7 @@ https://banjartv.siar.us/banjartv/live/playlist.m3u8
 https://5bf7b725107e5.streamlock.net/bantentv/bantentv/playlist.m3u8
 #EXTINF:-1 group-title="Undefined",BMS TV (720p) [Not 24/7]
 https://5bf7b725107e5.streamlock.net/bmstv/bmstv/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/3/3a/CarubanTV%28Low-res%29.png" group-title="Undefined",Caruban TV (1080p)
+#EXTINF:-1 group-title="Undefined",Caruban TV (1080p)
 https://stream.carubantv.id/hls/0/stream.m3u8
 #EXTINF:-1 group-title="Cooking",Dens Food Channel [Not 24/7]
 https://op-flashcon-digdayahd-1.dens.tv/h/h221/02.m3u8
@@ -365,27 +363,27 @@ https://re1.siar.us/madutv/hd720/playlist.m3u8
 https://5bf7b725107e5.streamlock.net/mqtv/mqtv/playlist.m3u8
 #EXTINF:-1 group-title="Music",Music Information Channel (720p)
 https://mic.siar.us/mic/live/mic.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/1/1a/Logo_Radar_Tasikmalaya_TV.png" group-title="Undefined",Radar Tasikmalaya TV (720p) [Not 24/7]
+#EXTINF:-1 group-title="Undefined",Radar Tasikmalaya TV (720p) [Not 24/7]
 https://v2.siar.us/radartasikmalaya/live/playlist.m3u8
 #EXTINF:-1 group-title="Undefined",RCTV (Indonesia) (720p) [Not 24/7]
 https://v10.siar.us/rctv/live/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/6/6b/Logo_Salira_TV.png" group-title="Culture;Lifestyle",Salira TV (720p)
+#EXTINF:-1 group-title="Culture;Lifestyle",Salira TV (720p)
 https://live.salira.tv/p/3870/hybrid/play.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Undefined",Stara TV (720p)
+#EXTINF:-1 group-title="Undefined",Stara TV (720p)
 https://stream.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Undefined",Stara TV Bandung (1080p)
+#EXTINF:-1 group-title="Undefined",Stara TV Bandung (1080p)
 https://bandung.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Undefined",Stara TV Cianjur (720p)
+#EXTINF:-1 group-title="Undefined",Stara TV Cianjur (720p)
 https://cianjur.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Undefined",Stara TV Malang (1080p)
+#EXTINF:-1 group-title="Undefined",Stara TV Malang (1080p)
 https://malang.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/id/f/f8/Suara_Surabaya.svg" group-title="Interactive;News",Suara Surabaya Visual Radio (720p)
+#EXTINF:-1 group-title="Interactive;News",Suara Surabaya Visual Radio (720p)
 https://ssfm.siar.us/ssfm/live/playlist.m3u8
 #EXTINF:-1 group-title="Undefined",TATV (720p) [Not 24/7]
 https://v2.siar.us/tatv/live.sdp/playlist.m3u8
 #EXTINF:-1 group-title="Undefined",TV Tabalong (720p) [Not 24/7]
 https://5bf7b725107e5.streamlock.net/tvtabalong/tvtabalong/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="General",TVRI Yogyakarta (720p)
+#EXTINF:-1 group-title="General",TVRI Yogyakarta (720p)
 https://ott-balancer.tvri.go.id/live/eds/Jogjakarta/hls/Jogjakarta.m3u8
 #EXTINF:-1 group-title="Undefined",U Channel
 https://srs.u-channel.tv/live/uchannel-tv.m3u8
@@ -407,9 +405,9 @@ https://dsgtq5sngxkde.cloudfront.net/arirang/index.m3u8
 https://dsgtq5sngxkde.cloudfront.net/tvn/index.m3u8
 #EXTINF:-1 group-title="Thailand",Channel 5 (Thailand) (1080p)
 https://639bc5877c5fe.streamlock.net/tv5hdlive/tv5hdlive/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/3/3d/Logo_Berita_RTM.png?utm_source=id.wikipedia.org&utm_campaign=index&utm_content=original" group-title="Malaysia",Berita RTM
+#EXTINF:-1 group-title="Malaysia",Berita RTM
 https://d25tgymtnqzu8s.cloudfront.net/live/media0/berita/HLS/berita-mp4a_128000_eng=4263252627.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/Iqbalbala/CHANNEL/refs/heads/main/tv1my.png" group-title="Malaysia",TV1 HD
+#EXTINF:-1 group-title="Malaysia",TV1 HD
 https://d25tgymtnqzu8s.cloudfront.net/live/media0/tv1/HLS/tv1-avc1_2500000=2179564757.m3u8
 #EXTINF:-1 group-title="Egypt",MBC 1 Egypt (1080p)
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8
@@ -445,8 +443,6 @@ https://64b16f23efbee.streamlock.net/calabriatv/calabriatv/playlist.m3u8
 https://5db313b643fd8.streamlock.net/Etnachannelponte/Etnachannelponte/playlist.m3u8
 #EXTINF:-1 group-title="Italy",Kiss Kiss TV (1080p)
 https://58f12ffd2447a.streamlock.net/KKMulti/livestream/playlist.m3u8
-#EXTINF:-1 group-title="Anak-anak",Cartoon Network Asia (720p)
-https://cdn4.skygo.mn/live/disk1/Cartoon_Network/HLSv3-FTA/Cartoon_Network.m3u8
 #EXTINF:-1 group-title="Berita",CNA Originals (1080p)
 https://amg01082-cna-amg01082c1-vidaa-gb-7580.playouts.now.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",meWATCH LIVE 1 (1080p)
@@ -581,7 +577,7 @@ https://nosey-intl-1-samsungau.amagi.tv/playlist.m3u8
 https://samsungau-nosey-intl-1-samsungau-50d5x.amagi.tv/playlist/samsungau-nosey-intl-1-samsungau/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",Now 70s (720p)
 https://lightningnow70-samsungau.amagi.tv/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/INDOSIAR_Logo.png/512px-INDOSIAR_Logo.png" group-title="TV Indonesia",Indosiar (Khusus Mode Server / Relay Header)
+#EXTINF:-1 group-title="TV Indonesia",Indosiar (Khusus Mode Server / Relay Header)
 #EXTVLCOPT:http-referrer=https://www.rctiplus.com/
 https://dsgtq5sngxkde.cloudfront.net/indosiar/index.m3u8
 #EXTINF:-1 group-title="Hiburan",Buzzr (1080p)
@@ -596,21 +592,21 @@ https://amg00217-newsmax-newsmax-zeasn-022k9.amagi.tv/playlist.m3u8
 https://amg00217-newsmax-amg00217c2-zeasn-us-2412.playouts.now.amagi.tv/playlist/amg00217-newsmaxmediafast-newsmaxn1-zeasnus/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",OANPlus (1080p)
 https://oan-plus-tcl.amagi.tv/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/imageCir_BERITA_SATU_(Color)_2025_10_24_11_52_17.jpg" group-title="Nasional",Berita Satu
+#EXTINF:-1 group-title="Nasional",Berita Satu
 https://op-flashcon-digdayahd-1.dens.tv/h/h314/stream.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_btv.png" group-title="Nasional",BTV
+#EXTINF:-1 group-title="Nasional",BTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h313/stream.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_cnbcindonesia.png" group-title="Nasional",CNBC Indonesia
+#EXTINF:-1 group-title="Nasional",CNBC Indonesia
 https://video.detik.com/livecnbc/smil:cnbctv/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_cnnindonesia.png" group-title="Nasional",CNN Indonesia
+#EXTINF:-1 group-title="Nasional",CNN Indonesia
 https://video.detik.com/livecnn/smil:cnntv.smil/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_metrotv.png" group-title="Nasional",Metro TV
+#EXTINF:-1 group-title="Nasional",Metro TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_rtv.png" group-title="Nasional",RTV
+#EXTINF:-1 group-title="Nasional",RTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_tvone.png" group-title="Nasional",TVOne
+#EXTINF:-1 group-title="Nasional",TVOne
 https://op-flashcon-digdayahd-1.dens.tv/h/h40/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_tvri.png" group-title="Nasional",TVRI
+#EXTINF:-1 group-title="Nasional",TVRI
 https://op-flashcon-digdayahd-1.dens.tv/h/h17/index.m3u8
 #EXTINF:-1 group-title="Daerah",BN Channel
 https://op-flashcon-digdayahd-1.dens.tv/h/h108/index.m3u8
@@ -618,15 +614,15 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h108/index.m3u8
 https://op-flashcon-digdayasd-1.dens.tv/h/h215/stream.m3u8
 #EXTINF:-1 group-title="Daerah",Elshinta TV
 https://op-flashcon-digdayasd-1.dens.tv/h/h216/stream.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/garudatv.jpg" group-title="Daerah",Garuda TV
+#EXTINF:-1 group-title="Daerah",Garuda TV
 https://hgmtv.com:19360/garudatvlivestreaming/720p.m3u8
 #EXTINF:-1 group-title="Daerah",Magna Channel
 https://op-flashcon-digdayahd-1.dens.tv/h/h24/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_nusantaratv.png" group-title="Daerah",Nusantara TV
+#EXTINF:-1 group-title="Daerah",Nusantara TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h37/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/oxygenTV.png" group-title="Daerah",Oxygen TV
+#EXTINF:-1 group-title="Daerah",Oxygen TV
 https://cdn4-reg2.mm.oxygen.id:8080/hls/oxygentv-web/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_aljazeera.png" group-title="News",Al Jazeera Arabic
+#EXTINF:-1 group-title="News",Al Jazeera Arabic
 https://op-flashcon-digdayahd-1.dens.tv/s/s16/index.m3u8
 #EXTINF:-1 group-title="News",DIM TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h305/stream.m3u8
@@ -634,7 +630,7 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h305/stream.m3u8
 https://op-flashcon-digdayahd-1.dens.tv/h/h101/index.m3u8
 #EXTINF:-1 group-title="News",WION
 https://op-flashcon-digdayahd-1.dens.tv/h/h307/stream.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_cctv4.png" group-title="Entertainment",CCTV4
+#EXTINF:-1 group-title="Entertainment",CCTV4
 https://op-flashcon-digdayahd-1.dens.tv/h/h22/index.m3u8
 #EXTINF:-1 group-title="Entertainment",WeDoTv Amor
 https://op-flashcon-digdayahd-1.dens.tv/h/h68/wedotv_amor.m3u8
@@ -652,7 +648,7 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h203/index.m3u8
 https://op-flashcon-digdayahd-1.dens.tv/h/h69/wedotv_big_stories.m3u8
 #EXTINF:-1 group-title="Knowledge",Dens Knowledge
 https://op-flashcon-digdayahd-1.dens.tv/h/h218/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/My_Cinema_Europe_HD_1.jpg" group-title="Movies",My Cinema Europe
+#EXTINF:-1 group-title="Movies",My Cinema Europe
 https://op-flashcon-digdayahd-1.dens.tv/h/h18/index.m3u8
 #EXTINF:-1 group-title="Movies",WeDoTv Movies
 https://op-flashcon-digdayahd-1.dens.tv/h/h70/wedotv_movie.m3u8
@@ -666,26 +662,26 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h304/stream.m3u8?app_type=web&userid=l
 https://op-flashcon-digdayahd-1.dens.tv/h/h09/index.m3u8
 #EXTINF:-1 group-title="Sports",WeDoTv Sports
 https://op-flashcon-digdayahd-1.dens.tv/h/h71/wedo_sport.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_rodjatv.png" group-title="Religi",Rodja TV
+#EXTINF:-1 group-title="Religi",Rodja TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h233/index.m3u8
 #EXTINF:-1 group-title="Religi",Sunna TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h38/index.m3u8
-#EXTINF:-1 tvg-logo="https://d229kpbsb5jevy.cloudfront.net/timesplay/content/common/logos/channel/logos/leazcc.jpeg" group-title="AIRTEL",MN+
+#EXTINF:-1 group-title="AIRTEL",MN+
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=40f019b86241d23ef075633fd7f1e927:058dec845bd340178a388edd104a015e
 https://times-ott-live.akamaized.net/mnplus_wv_drm/index.mpd
-#EXTINF:-1 tvg-logo="https://d229kpbsb5jevy.cloudfront.net/timesplay/content/common/logos/channel/logos/vunjev.jpeg" group-title="AIRTEL",MNX
+#EXTINF:-1 group-title="AIRTEL",MNX
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=40f019b86241d23ef075633fd7f1e927:058dec845bd340178a388edd104a015e
 https://times-ott-live.akamaized.net/mnxhd_wv_drm/index.mpd
-#EXTINF:-1 tvg-logo="https://d229kpbsb5jevy.cloudfront.net/timesplay/content/common/logos/channel/logos/wthfwe.jpeg" group-title="AIRTEL",Movies Now
+#EXTINF:-1 group-title="AIRTEL",Movies Now
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=40f019b86241d23ef075633fd7f1e927:058dec845bd340178a388edd104a015e
 https://times-ott-live.akamaized.net/moviesnow_wv_drm/index.mpd
-#EXTINF:-1 tvg-logo="https://d229kpbsb5jevy.cloudfront.net/timesplay/content/common/logos/channel/logos/nchght.jpeg" group-title="AIRTEL",Romedy Now
+#EXTINF:-1 group-title="AIRTEL",Romedy Now
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=40f019b86241d23ef075633fd7f1e927:058dec845bd340178a388edd104a015e
@@ -708,8 +704,6 @@ https://d3f4oii5n0oeqi.cloudfront.net/11701/88884642/hls/master.m3u8?ads._fw_app
 https://stream-us-east-1.getpublica.com/playlist.m3u8?app_bundle=%5BFT_APP_STORE_ID%5D&app_category=%5BAPP_CATEGORY%5D&app_domain=%5BAPP_DOMAIN%5D&app_id=%5BAPP_ID%5D&app_name=%5BFT_APP_NAME%5D&app_store_url=%5BAPP_STORE_URL%5D&app_version=%5BAPP_VERSION%5D&avod=1&cb=1795673119&channelname=Baby+Joy+Joy&content_cat=&content_channel=Baby+Joy+Joy&content_genre=&content_id=1331&content_language=en&content_length=86400&content_network=TCL&content_prodqual=1&content_producer=babyjoyjoy&content_rating=TV-Y&content_series=%5BContent+Series%5D&content_title=%5BContent+Title%5D&coppa=%5BFT_COPPA%5D&device_make=%5BDEVICE_MAKE%5D&device_model=%5BDEVICE_MODEL%5D&device_type=%5BDEVICE_TYPE%5D&did=%5BFT_SYNTHETIC_AD_ID%5D&genre=&hls_marker=1&ifa_type=%5BFT_IFA_TYPE%5D&ifatype=%5BFT_IFA_TYPE%5D&is_lat=%5BFT_TRACKING_ENABLED%5D&live=1&max_ad_duration=65&min_ad_duration=2&network_id=11111&player_height=1080&player_width=1920&publisher=babyjoyjoy&ssai_enabled=1&ssai_vendor=Publica&ua=%5BFT_USER_AGENT%5D&us_privacy=1YN-
 #EXTINF:-1 group-title="TCL",Filmrise Kids
 https://d3f4oii5n0oeqi.cloudfront.net/11701/88814516/hls/master.m3u8?ads._fw_app_bundle=%5BTCL_APP_BUNDLE%5D&ads._fw_app_store_url=%5BTCL_APP_STORE_URL%5D&ads._fw_content_category=IAB1-5&ads._fw_content_genre=movies&ads._fw_content_language=en&ads._fw_content_rating=tv-g&ads._fw_coppa=1&ads._fw_deviceMake=%5BDEVICE_MAKE%5D&ads._fw_device_model=%5BDEVICE_MODEL%5D&ads._fw_devicetype=3-Connected_TV&ads._fw_h_x_country=US&ads._fw_is_lat=%5BLMT%5D&ads._fw_player_height=1080&ads._fw_player_width=1920&ads._fw_us_privacy=1YN-&ads.appName=%5BAPP_NAME%5D&ads.appVersion=%5BAPP_VERSION%5D&ads.caid=FilmriseKids&ads.csid=tcl2_us_filmrisekids_ssai&ads.genre=Family&ads.xumo_channelId=88814516&ads.xumo_channelName=FilmriseKids&ads.xumo_contentId=2714&ads.xumo_contentName=FilmriseKids&ads.xumo_ifa=%5BIFA%5D&ads.xumo_ifaType=%5BIFA_TYPE%5D&ads.xumo_providerId=2714&ads.xumo_providerName=FilmriseKids&ads.xumo_streamId=88814516&declaredCC1Language=en&includeAssetTags=true
-#EXTINF:-1 group-title="TCL",Kids TV
-https://051c33e45562495c9ddd9da786ba3e0c.mediatailor.us-east-1.amazonaws.com/v1/master/0fb304b2320b25f067414d481a779b77db81760d/TCL_KidsTV/playlist.m3u8?ads.app_bundle=&ads.app_name=&ads.app_store_url=&ads.consent=0&ads.coppa=1&ads.custom=%7BCUSTOM%7D&ads.device_id=&ads.dnt=&ads.gdpr=0&ads.ifa_type=%7BIFA_TYPE%7D&ads.us_privacy=1YN-&ads.video_id=63fdf06b8588b176fd7913b2&ads.wurl_channel=1379&ads.wurl_name=KidsTV
 #EXTINF:-1 group-title="TCL",Like Nastya
 https://stream-us-east-1.getpublica.com/playlist.m3u8?app_bundle=%5BFT_APP_STORE_ID%5D&app_category=%5BAPP_CATEGORY%5D&app_domain=%5BAPP_DOMAIN%5D&app_id=%5BAPP_ID%5D&app_name=%5BFT_APP_NAME%5D&app_store_url=%5BAPP_STORE_URL%5D&app_version=%5BAPP_VERSION%5D&avod=1&cb=1795673119&channelname=Like+Nastya&content_cat=&content_channel=Like+Nastya&content_genre=Kids&content_id=1397&content_language=en&content_length=86400&content_network=TCL&content_prodqual=1&content_producer=likenastya&content_rating=TV-Y&content_series=%5BContent+Series%5D&content_title=%5BContent+Title%5D&coppa=%5BFT_COPPA%5D&device_make=%5BDEVICE_MAKE%5D&device_model=%5BDEVICE_MODEL%5D&device_type=%5BDEVICE_TYPE%5D&did=%5BFT_SYNTHETIC_AD_ID%5D&genre=&hls_marker=1&ifa_type=%5BFT_IFA_TYPE%5D&ifatype=%5BFT_IFA_TYPE%5D&is_lat=%5BFT_TRACKING_ENABLED%5D&live=1&max_ad_duration=65&min_ad_duration=2&network_id=11110&player_height=1080&player_width=1920&publisher=likenastya&ssai_enabled=1&ssai_vendor=Publica&ua=%5BFT_USER_AGENT%5D&us_privacy=1YN-
 #EXTINF:-1 group-title="TCL",Strawberry Shortcake

@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { Globe2 } from 'lucide-react';
+import { isStaticHost } from '../lib/runtime.js';
 
 export function brandFor(name = '') {
   if (/national geographic|nat geo/i.test(name)) return 'natgeo';
@@ -26,6 +27,10 @@ function buildLogoCandidates(rawUrl) {
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:') return [];
+    if (isStaticHost()) {
+      const pageOrigin = typeof globalThis.location?.origin === 'string' ? globalThis.location.origin : '';
+      return pageOrigin && parsed.origin === pageOrigin ? [parsed.href] : [];
+    }
     if (!TRUSTED_LOGO_HOST_RE.test(parsed.hostname)) return [];
     return [parsed.href];
   } catch {
