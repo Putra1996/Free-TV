@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { EXAMPLE_SOURCES, extractRedirectUrl, isRecognizedPlaylist, parseM3U, unwrapPlaylistPayload } from '../lib/playlist.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const outDir = path.join(root, 'public', 'playlists');
+const outDir = path.join(root, 'public', 'katalog');
 fs.mkdirSync(outDir, { recursive: true });
 
 const IPTV_USER_AGENTS = [

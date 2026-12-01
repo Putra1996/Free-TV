@@ -1,7 +1,7 @@
 function detectInitialStaticHost() {
   if (globalThis.__TIVORA_STATIC_HOST__ === true) return true;
   if (typeof globalThis.location === 'undefined') return false;
-  return /\.github\.io$/i.test(globalThis.location.hostname || '');
+  return /\.(?:github\.io|vercel\.app|netlify\.app|pages\.dev)$/i.test(globalThis.location.hostname || '');
 }
 
 let staticHost = detectInitialStaticHost();

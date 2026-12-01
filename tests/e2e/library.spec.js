@@ -8,7 +8,7 @@ const fixture = { id: 'pl-test', name: 'Playlist Pengujian', url: playlistUrl, t
 async function openApp(page) {
   await page.route('**/api/playlist', async route => {
     const data = route.request().postDataJSON();
-    if (data.url.endsWith('/aspaltv-tivora.m3u')) return route.fulfill({ status: 404, json: { error: 'Sumber tidak ditemukan (404). Periksa URL atau minta playlist terbaru dari penyedia.' } });
+    if (data.url.endsWith('/nusantara.m3u')) return route.fulfill({ status: 404, json: { error: 'Sumber tidak ditemukan (404). Periksa URL atau minta playlist terbaru dari penyedia.' } });
     return route.fulfill({ json: { ...fixture, name: data.name || fixture.name } });
   });
   await page.goto('/');
