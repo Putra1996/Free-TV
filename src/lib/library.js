@@ -107,7 +107,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v4';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v5';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 6);
 const REQUIRED_PRESET_BY_SLUG = new Map(REQUIRED_PRESET_SOURCES.map(item => [item.slug, item]));
 
@@ -134,7 +134,9 @@ export function useLibrary() {
     try {
       localStorage.removeItem('tivora.preset-pack.v2');
       localStorage.removeItem('tivora.preset-pack.v3');
+      localStorage.removeItem('tivora.preset-pack.v4');
     } catch {}
+    const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     const rawStored = readStorage('tivora.playlists.v1', null);
     const rawList = Array.isArray(rawStored)
       ? rawStored
@@ -161,13 +163,15 @@ export function useLibrary() {
         const cleanId = `pl-${stableId(cleanHref)}`;
         const urlChanged = source.url !== cleanHref || source.id !== cleanId;
         if (urlChanged) upgradedLegacySource = true;
+        const keptChannels = packApplied ? source.channels : [];
         const normalized = {
           ...source,
           id: cleanId,
           name: urlChanged ? preset.name : source.name,
           url: cleanHref,
+          channels: keptChannels,
           lastError: '',
-          syncing: source.channels.length === 0,
+          syncing: keptChannels.length === 0,
         };
         if (seenPresetSlugs.has(slug)) {
           const prevIdx = seenPresetSlugs.get(slug);
@@ -183,7 +187,6 @@ export function useLibrary() {
       }
     }
 
-    const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     const hasEmptyPreset = REQUIRED_PRESET_SOURCES.some(candidate => {
       const idx = seenPresetSlugs.get(candidate.slug);
       return idx !== undefined && migrated[idx].channels.length === 0;
@@ -380,7 +383,7 @@ export function useLibrary() {
 
 export const categoryOrder = CATEGORY_ORDER;
 export function sortRecommended(channels, statusMap = {}) {
-  const recommendations = ['Indosiar', 'RCTI', 'SCTV', 'Trans7', 'Trans TV', 'TVRI', 'MDTV', 'Kompas TV', 'Metro TV', 'ANTV', 'GTV', 'MNCTV', 'TVOne', 'iNews', 'CNN Indonesia', 'CNBC Indonesia', 'Moji', 'RTV', 'BTV', 'Garuda TV', 'Nusantara TV', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
+  const recommendations = ['TVRI', 'GTV', 'Metro TV', 'MDTV', 'Moji', 'BTV', 'CNBC Indonesia', 'RTV', 'iNews', 'RCTI', 'SCTV', 'MNCTV', 'ANTV', 'Trans TV', 'Trans7', 'Kompas TV', 'TVOne', 'CNN Indonesia', 'Nusantara TV', 'DAAI TV', 'BRTV', 'UGTV', 'Indosiar', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
   const normalize = name => String(name || '')
     .toLowerCase()
     .replace(/^\s*\d{1,4}\s*[._:-]\s*/g, '')

@@ -179,32 +179,20 @@ https://amg00353-lionsgatestudio-arewethereyet-samsunguk-6h2ju.amagi.tv/playlist
 https://d1ik2p49apxqjf.cloudfront.net/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://i.imgur.com/o0DSsY1.png" group-title="Series",AVA Series
 https://avaserieshls.wns.live/hls/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/INDOSIAR_Logo.png/512px-INDOSIAR_Logo.png" group-title="TV Indonesia",Indosiar HD (1080p)
-http://202.150.172.59/Indosiar/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/RCTI_logo_2015.svg/512px-RCTI_logo_2015.svg.png" group-title="TV Indonesia",RCTI HD (1080p)
-http://202.150.172.59/RCTIHD/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/RCTI_logo_2015.svg/512px-RCTI_logo_2015.svg.png" group-title="TV Indonesia",RCTI (Cadangan)
+#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/RCTI_logo_2015.svg/512px-RCTI_logo_2015.svg.png" group-title="TV Indonesia",RCTI HD
 http://103.165.207.108:8000/play/a00e/index.m3u8
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/SCTV_Logo.svg/512px-SCTV_Logo.svg.png" group-title="TV Indonesia",SCTV HD
 http://103.165.207.108:8000/play/a00b/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/SCTV_Logo.svg/512px-SCTV_Logo.svg.png" group-title="TV Indonesia",SCTV (Cadangan)
-http://202.150.172.59/SCTV/tracks-v1a1/mono.m3u8
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Trans_TV_2013.svg/512px-Trans_TV_2013.svg.png" group-title="TV Indonesia",Trans TV HD
-https://live.cnbcindonesia.com/transtv/smil:transtv.smil/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Trans_TV_2013.svg/512px-Trans_TV_2013.svg.png" group-title="TV Indonesia",Trans TV (Cadangan)
 https://live.cnnindonesia.com/transtv/smil:transtv/chunklist_w2685575259_b744100_sleng.m3u8
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Trans7_2013.svg/512px-Trans7_2013.svg.png" group-title="TV Indonesia",Trans7 HD
 https://live.cnnindonesia.com/trans7/smil:trans7/chunklist_w2685575259_b744100_sleng.m3u8
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/GTV_2017.svg/512px-GTV_2017.svg.png" group-title="TV Indonesia",GTV HD (720p)
 https://linier-gtv.rctiplus.id/gtv-sdi-avc1_1000000=7-mp4a_96000=1.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/GTV_2017.svg/512px-GTV_2017.svg.png" group-title="TV Indonesia",GTV HD (Cadangan)
-http://202.150.172.59/GTVHD/index.m3u8
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/MNCTV_logo_2015.png/512px-MNCTV_logo_2015.png" group-title="TV Indonesia",MNCTV HD
 http://103.165.207.108:8000/play/a00g/index.m3u8
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Antv_logo.svg/512px-Antv_logo.svg.png" group-title="TV Indonesia",ANTV HD
 http://103.165.207.108:8000/play/a004/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Antv_logo.svg/512px-Antv_logo.svg.png" group-title="TV Indonesia",ANTV (Cadangan)
-http://103.58.160.157:8278/720-ANTV/playlist.m3u8
 #EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Metro_TV_2010.svg/512px-Metro_TV_2010.svg.png" group-title="TV Indonesia",Metro TV HD
 https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
 #EXTINF:-1 group-title="TV Indonesia",Kompas TV HD

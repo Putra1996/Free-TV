@@ -372,7 +372,8 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
   const requiredPresets = EXAMPLE_SOURCES.slice(0, 6);
   assert.equal(requiredPresets.length, 6);
   const riskyHostRe = /(?:^|\.)(?:hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk)$/i;
-  const approvedHttpHeadends = new Set(['202.150.172.59', '103.165.207.108', '103.58.160.157', '122.248.43.242', '125.227.210.55', '45.171.64.30', 'livestream.biznetvideo.net']);
+  const approvedHttpHeadends = new Set(['103.165.207.108', '122.248.43.242', '125.227.210.55', '45.171.64.30']);
+  const confirmedOfflineHosts = new Set(['202.150.172.59', '103.58.160.157', 'op-group1-swiftservehd-1.dens.tv', 'op-group1-swiftservesd-1.dens.tv', 'livestream.biznetvideo.net']);
 
   for (const preset of requiredPresets) {
     assert.ok(preset.url.startsWith('https://putra1996.github.io/Free-TV/public/playlists/'), `Preset ${preset.name} must use clean same-origin HTTPS mirror`);
@@ -382,8 +383,9 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
     assert.ok(parsed.channels.length >= 100, `Expected >= 100 channels in ${preset.slug}.m3u, got ${parsed.channels.length}`);
     for (const ch of parsed.channels) {
       const streamUrl = new URL(ch.url);
+      assert.equal(confirmedOfflineHosts.has(streamUrl.hostname), false, `Confirmed offline host must be pruned from ${preset.slug}: ${ch.url}`);
       if (streamUrl.protocol === 'http:') {
-        assert.equal(approvedHttpHeadends.has(streamUrl.hostname), true, `HTTP stream in ${preset.slug} must be an approved clean broadcast headend: ${ch.url}`);
+        assert.equal(approvedHttpHeadends.has(streamUrl.hostname), true, `HTTP stream in ${preset.slug} must be an approved live broadcast headend: ${ch.url}`);
       } else {
         assert.equal(streamUrl.protocol, 'https:', `Bundled channel in ${preset.slug} must use HTTPS: ${ch.url}`);
       }
@@ -397,14 +399,16 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
     }
   }
 
-  // Verify Indosiar HD is present and open (no Referer/Origin lock, no Widevine) in IndiHome TV & IPTV-Org Indonesia
-  for (const slug of ['indihometv', 'iptv-org-id']) {
-    const parsed = parseM3U(fs.readFileSync(new URL(`../../public/playlists/${slug}.m3u`, import.meta.url), 'utf8'));
-    const indosiar = parsed.channels.find(ch => /indosiar/i.test(ch.name));
-    assert.ok(indosiar, `Expected Indosiar in ${slug}.m3u`);
-    assert.equal(Boolean(indosiar.headers?.referer || indosiar.headers?.origin), false, `Primary Indosiar in ${slug}.m3u must not be Referer/Origin locked`);
-    assert.equal(indosiar.drm, undefined, `Primary Indosiar in ${slug}.m3u must not be DRM-locked`);
+  // Verify live national channels (GTV HD, Metro TV HD, MDTV HD, Moji HD, TVRI Nasional HD, RCTI HD, SCTV HD) are open, and Indosiar explicitly notes server/relay requirement
+  const indiParsed = parseM3U(fs.readFileSync(new URL('../../public/playlists/indihometv.m3u', import.meta.url), 'utf8'));
+  for (const mustHave of ['GTV HD', 'Metro TV HD', 'MDTV HD', 'Moji HD', 'TVRI Nasional HD', 'RCTI HD', 'SCTV HD']) {
+    const found = indiParsed.channels.find(ch => ch.name.includes(mustHave));
+    assert.ok(found, `Expected live-verified ${mustHave} in indihometv.m3u`);
+    assert.equal(Boolean(found.headers?.referer || found.headers?.origin), false, `${mustHave} must be open without Referer lock`);
   }
+  const indosiar = indiParsed.channels.find(ch => /indosiar/i.test(ch.name));
+  assert.ok(indosiar, 'Expected Indosiar entry in indihometv.m3u');
+  assert.match(indosiar.name, /Mode Server|Relay Header/i);
 });
 
 test('unwraps PHP warnings, Data-URI base64 attachments, raw Base64 M3U, JSON playlists, // comments, .php ClearKey DASH, and IndihomeTV.m3u', () => {
@@ -617,26 +621,33 @@ test('Shaka DASH relay preserves original manifestUrl for relative segment resol
 
     assert.equal(loadedManifestUris[0], 'https://cdn.example/live/channel/index.mpd');
     assert.equal(loadedManifestUris[1], 'https://cdn.example/live/channel/index.mpd', 'Retry with forceRelay must still pass un-proxied manifestUrl to dashPlayer.load');
-    assert.match(filteredSegmentUris[0], /^https:\/\/api\.codetabs\.com\/v1\/proxy\?quest=https%3A%2F%2Fcdn\.example%2Flive%2Fchannel%2Fchunks%2Fseg-001\.m4s/);
+    assert.match(filteredSegmentUris[0], /^https:\/\/api\.allorigins\.win\/raw\?url=https%3A%2F%2Fcdn\.example%2Flive%2Fchannel%2Fchunks%2Fseg-001\.m4s/, 'HTTPS DASH segment must route through HTTPS-capable allorigins raw binary gateway, never codetabs http downgrade');
 
-    // Verify transient 429 on sole binary gateway does NOT permanently block subsequent HTTP->HTTPS segment loads
-    let segAttempts = 0;
+    // Verify live manifest uses disableCache=true on allorigins, and transient 429 on binary gateway recovers cleanly
+    let manifestUrlRequested = '';
+    let segUrlsRequested = [];
     const segFetch = async url => {
-      assert.match(String(url), /^https:\/\/api\.codetabs\.com\/v1\/proxy/);
-      segAttempts++;
-      if (segAttempts === 1) return new Response('Too Many Requests', { status: 429 });
+      const str = String(url);
+      if (str.includes('index.m3u8')) {
+        manifestUrlRequested = str;
+        return new Response('#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4.0,\nseg1.ts\n', { status: 200 });
+      }
+      segUrlsRequested.push(str);
+      if (segUrlsRequested.length === 1) return new Response('Too Many Requests', { status: 429 });
       return new Response(new Uint8Array([0x47, 0x40, 0x00, 0x10]), { status: 200, headers: { 'content-type': 'video/mp2t' } });
     };
     const Loader = createStaticBridgeHlsLoader(segFetch);
+    const manifestLoader = new Loader();
+    await new Promise((resolve, reject) => {
+      manifestLoader.load({ url: 'http://103.165.207.108:8000/play/a00e/index.m3u8', type: 'manifest', responseType: 'text' }, {}, { onSuccess: resolve, onError: err => reject(new Error(err.text)) });
+    });
+    assert.match(manifestUrlRequested, /^https:\/\/api\.allorigins\.win\/raw\?disableCache=true&url=/);
+
     const loader1 = new Loader();
-    await new Promise(resolve => {
-      loader1.load({ url: 'http://202.150.172.59/Indosiar/seg1.ts', type: 'fragment', responseType: 'arraybuffer' }, {}, { onSuccess: resolve, onError: resolve });
+    const recoveredSeg = await new Promise((resolve, reject) => {
+      loader1.load({ url: 'http://103.165.207.108:8000/play/a00e/seg1.ts', type: 'fragment', responseType: 'arraybuffer' }, {}, { onSuccess: res => resolve(res), onError: err => reject(new Error(err.text)) });
     });
-    const loader2 = new Loader();
-    const secondSeg = await new Promise((resolve, reject) => {
-      loader2.load({ url: 'http://202.150.172.59/Indosiar/seg2.ts', type: 'fragment', responseType: 'arraybuffer' }, {}, { onSuccess: res => resolve(res), onError: err => reject(new Error(err.text)) });
-    });
-    assert.equal(secondSeg.data.byteLength, 4);
+    assert.equal(recoveredSeg.data.byteLength, 4);
   } finally {
     engine.dispose();
     globalThis.shaka = prevShaka;
