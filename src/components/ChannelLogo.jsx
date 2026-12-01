@@ -16,7 +16,7 @@ export function brandFor(name = '') {
   return 'generic';
 }
 
-const RISKY_LOGO_HOST_RE = /(?:^|\.)(?:co\.com|hexat\.com|xtgem\.com|xyz|cfd|vip|top|shop|dad)$/i;
+const TRUSTED_LOGO_HOST_RE = /^(?:upload\.wikimedia\.org|raw\.githubusercontent\.com|mimipipi22\.github\.io|a\.espncdn\.com|d229kpbsb5jevy\.cloudfront\.net)$/i;
 
 function buildLogoCandidates(rawUrl) {
   if (!rawUrl) return [];
@@ -25,11 +25,8 @@ function buildLogoCandidates(rawUrl) {
   if (trimmed.startsWith('/api/image') || trimmed.startsWith('data:') || trimmed.startsWith('blob:')) return [trimmed];
   try {
     const parsed = new URL(trimmed);
-    const isHttps = typeof globalThis.location !== 'undefined' && globalThis.location.protocol === 'https:';
-    if (isHttps && parsed.protocol !== 'https:') return [];
-    if (!['http:', 'https:'].includes(parsed.protocol)) return [];
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(parsed.hostname)) return [];
-    if (RISKY_LOGO_HOST_RE.test(parsed.hostname)) return [];
+    if (parsed.protocol !== 'https:') return [];
+    if (!TRUSTED_LOGO_HOST_RE.test(parsed.hostname)) return [];
     return [parsed.href];
   } catch {
     return [];

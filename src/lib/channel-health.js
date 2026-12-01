@@ -125,7 +125,7 @@ export function useChannelHealth(visibleChannels = []) {
   }, []);
 
   useEffect(() => {
-    if (!visibleChannels.length) return undefined;
+    if (!visibleChannels.length || isStaticHost()) return undefined;
     const timer = setTimeout(() => {
       runProbe(visibleChannels, false).catch(() => {});
     }, 220);

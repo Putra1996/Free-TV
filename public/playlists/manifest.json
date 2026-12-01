@@ -1,47 +1,47 @@
 {
-  "updatedAt": "2026-12-01T01:09:22.107Z",
+  "updatedAt": "2026-12-01T04:16:55.327Z",
   "sources": {
     "indihometv": {
       "slug": "indihometv",
-      "channels": 448,
+      "channels": 449,
       "status": "ok",
-      "syncedAt": "2026-12-01T01:09:22.107Z"
+      "syncedAt": "2026-12-01T04:16:55.327Z"
     },
     "aspaltv-tivora": {
       "slug": "aspaltv-tivora",
-      "channels": 189,
+      "channels": 204,
       "status": "ok",
-      "syncedAt": "2026-12-01T01:09:22.107Z"
+      "syncedAt": "2026-12-01T04:16:55.327Z"
     },
     "hexat-tv": {
       "slug": "hexat-tv",
-      "channels": 141,
+      "channels": 209,
       "status": "ok",
-      "syncedAt": "2026-12-01T01:09:22.107Z"
+      "syncedAt": "2026-12-01T04:16:55.327Z"
     },
     "mangasep": {
       "slug": "mangasep",
-      "channels": 172,
+      "channels": 210,
       "status": "ok",
-      "syncedAt": "2026-12-01T01:09:22.107Z"
+      "syncedAt": "2026-12-01T04:16:55.327Z"
     },
     "hometv-plus": {
       "slug": "hometv-plus",
-      "channels": 197,
+      "channels": 210,
       "status": "ok",
-      "syncedAt": "2026-12-01T01:09:22.107Z"
+      "syncedAt": "2026-12-01T04:16:55.327Z"
     },
     "rajawebtv": {
       "slug": "rajawebtv",
-      "channels": 249,
+      "channels": 209,
       "status": "ok",
-      "syncedAt": "2026-12-01T01:09:22.107Z"
+      "syncedAt": "2026-12-01T04:16:55.327Z"
     },
     "iptv-org-id": {
       "slug": "iptv-org-id",
-      "channels": 100,
+      "channels": 209,
       "status": "ok",
-      "syncedAt": "2026-12-01T01:09:22.107Z"
+      "syncedAt": "2026-12-01T04:16:55.327Z"
     }
   }
 }

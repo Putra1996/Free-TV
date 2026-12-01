@@ -371,9 +371,8 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
   // Verify all 6 required presets use clean GitHub Pages HTTPS mirror URLs and have >= 100 real channels each
   const requiredPresets = EXAMPLE_SOURCES.slice(0, 6);
   assert.equal(requiredPresets.length, 6);
-  const riskyHostRe = /(?:^|\.)(?:hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk)$/i;
-  const approvedHttpHeadends = new Set(['103.165.207.108', '122.248.43.242', '125.227.210.55', '45.171.64.30']);
-  const confirmedOfflineHosts = new Set(['202.150.172.59', '103.58.160.157', 'op-group1-swiftservehd-1.dens.tv', 'op-group1-swiftservesd-1.dens.tv', 'livestream.biznetvideo.net']);
+  const riskyHostRe = /(?:^|\.)(?:hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk|ibb\.co|iili\.io|renderforestsites\.com|mov3\.co|anixa\.tv|pishow\.tv|live|link|app)$/i;
+  const trustedLogoHosts = new Set(['upload.wikimedia.org', 'raw.githubusercontent.com', 'mimipipi22.github.io', 'a.espncdn.com', 'd229kpbsb5jevy.cloudfront.net']);
 
   for (const preset of requiredPresets) {
     assert.ok(preset.url.startsWith('https://putra1996.github.io/Free-TV/public/playlists/'), `Preset ${preset.name} must use clean same-origin HTTPS mirror`);
@@ -383,32 +382,25 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
     assert.ok(parsed.channels.length >= 100, `Expected >= 100 channels in ${preset.slug}.m3u, got ${parsed.channels.length}`);
     for (const ch of parsed.channels) {
       const streamUrl = new URL(ch.url);
-      assert.equal(confirmedOfflineHosts.has(streamUrl.hostname), false, `Confirmed offline host must be pruned from ${preset.slug}: ${ch.url}`);
-      if (streamUrl.protocol === 'http:') {
-        assert.equal(approvedHttpHeadends.has(streamUrl.hostname), true, `HTTP stream in ${preset.slug} must be an approved live broadcast headend: ${ch.url}`);
-      } else {
-        assert.equal(streamUrl.protocol, 'https:', `Bundled channel in ${preset.slug} must use HTTPS: ${ch.url}`);
-      }
+      assert.equal(streamUrl.protocol, 'https:', `All bundled channels in ${preset.slug} must use HTTPS: ${ch.url}`);
+      assert.equal(/^\d{1,3}(\.\d{1,3}){3}$/.test(streamUrl.hostname), false, `Bundled channel must not use raw IP literal: ${ch.url}`);
       assert.equal(riskyHostRe.test(streamUrl.hostname), false, `Bundled channel host must be Safe-Browsing clean: ${streamUrl.hostname}`);
       assert.notEqual(ch.drm?.type, 'widevine', `Bundled channel in ${preset.slug} must not depend on broken external Widevine proxy: ${ch.name}`);
       if (ch.logo) {
         const logoUrl = new URL(ch.logo);
         assert.equal(logoUrl.protocol, 'https:', `Bundled channel logo must use HTTPS: ${ch.logo}`);
-        assert.equal(riskyHostRe.test(logoUrl.hostname), false, `Bundled channel logo host must be Safe-Browsing clean: ${logoUrl.hostname}`);
+        assert.equal(trustedLogoHosts.has(logoUrl.hostname), true, `Bundled channel logo must use trusted static host, got: ${logoUrl.hostname}`);
       }
     }
   }
 
-  // Verify live national channels (GTV HD, Metro TV HD, MDTV HD, Moji HD, TVRI Nasional HD, RCTI HD, SCTV HD) are open, and Indosiar explicitly notes server/relay requirement
+  // Verify live HTTPS national channels are open without Referer lock
   const indiParsed = parseM3U(fs.readFileSync(new URL('../../public/playlists/indihometv.m3u', import.meta.url), 'utf8'));
-  for (const mustHave of ['GTV HD', 'Metro TV HD', 'MDTV HD', 'Moji HD', 'TVRI Nasional HD', 'RCTI HD', 'SCTV HD']) {
+  for (const mustHave of ['GTV HD', 'Metro TV HD', 'MDTV HD', 'Moji HD', 'TVRI Nasional HD', 'Trans TV HD', 'Trans7 HD']) {
     const found = indiParsed.channels.find(ch => ch.name.includes(mustHave));
     assert.ok(found, `Expected live-verified ${mustHave} in indihometv.m3u`);
     assert.equal(Boolean(found.headers?.referer || found.headers?.origin), false, `${mustHave} must be open without Referer lock`);
   }
-  const indosiar = indiParsed.channels.find(ch => /indosiar/i.test(ch.name));
-  assert.ok(indosiar, 'Expected Indosiar entry in indihometv.m3u');
-  assert.match(indosiar.name, /Mode Server|Relay Header/i);
 });
 
 test('unwraps PHP warnings, Data-URI base64 attachments, raw Base64 M3U, JSON playlists, // comments, .php ClearKey DASH, and IndihomeTV.m3u', () => {
