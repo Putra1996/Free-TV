@@ -5,14 +5,18 @@ const RELAY_STORAGE_KEY = 'tivora.relay-url.v1';
 
 const BUILTIN_GATEWAYS = [
   {
-    id: 'codetabs',
+    id: 'allorigins',
     textOnly: false,
-    buildUrl: target => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`,
+    httpsCapable: true,
+    buildUrl: (target, { binary = false } = {}) => (binary
+      ? `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`
+      : `https://api.allorigins.win/raw?disableCache=true&url=${encodeURIComponent(target)}`),
   },
   {
-    id: 'allorigins',
-    textOnly: true,
-    buildUrl: target => `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`,
+    id: 'codetabs',
+    textOnly: false,
+    httpsCapable: false,
+    buildUrl: target => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(target)}`,
   },
 ];
 
@@ -20,18 +24,18 @@ const PLAYLIST_EXTRA_GATEWAYS = [
   {
     id: 'allorigins-get',
     jsonWrapper: true,
-    buildUrl: target => `https://api.allorigins.win/get?url=${encodeURIComponent(target)}`,
+    buildUrl: target => `https://api.allorigins.win/get?disableCache=true&url=${encodeURIComponent(target)}`,
   },
 ];
 
-let preferredManifestGatewayId = 'codetabs';
-let preferredSegmentGatewayId = 'codetabs';
+let preferredManifestGatewayId = 'allorigins';
+let preferredSegmentGatewayId = 'allorigins';
 const segmentBlockedGateways = new Set();
 const corsBlockedOrigins = new Set();
 
 export function resetRelayStateForTests() {
-  preferredManifestGatewayId = 'codetabs';
-  preferredSegmentGatewayId = 'codetabs';
+  preferredManifestGatewayId = 'allorigins';
+  preferredSegmentGatewayId = 'allorigins';
   segmentBlockedGateways.clear();
   corsBlockedOrigins.clear();
 }
@@ -94,12 +98,13 @@ function appendCustomRelayHeaders(baseBuiltUrl, upstreamHeaders) {
   return `${baseBuiltUrl}${baseBuiltUrl.includes('?') ? '&' : '?'}${extras.join('&')}`;
 }
 
-export function orderedGateways({ binary = false, upstreamHeaders = null } = {}) {
+export function orderedGateways({ binary = false, upstreamHeaders = null, targetProtocol = '' } = {}) {
   const custom = getCustomRelayUrl();
   const customEntry = custom && /^https?:\/\//i.test(custom)
     ? [{
         id: 'custom',
         textOnly: false,
+        httpsCapable: true,
         buildUrl: target => {
           const base = custom.includes('{url}')
             ? custom.replace('{url}', encodeURIComponent(target))
@@ -111,6 +116,7 @@ export function orderedGateways({ binary = false, upstreamHeaders = null } = {})
   const preferredId = binary ? preferredSegmentGatewayId : preferredManifestGatewayId;
   const available = BUILTIN_GATEWAYS.filter(gw => {
     if (binary && gw.textOnly) return false;
+    if (targetProtocol === 'https:' && gw.httpsCapable === false) return false;
     if (binary && segmentBlockedGateways.has(gw.id)) return false;
     return true;
   });
@@ -124,8 +130,8 @@ export function wrapUrlForHttpsPlayback(rawUrl, { binary = false, forceRelay = f
   try { parsed = new URL(rawUrl); } catch { return rawUrl; }
   const customActive = Boolean(getCustomRelayUrl()) && Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin || upstreamHeaders['user-agent']));
   if (!forceRelay && !customActive && (!isHttpsPage() || parsed.protocol === 'https:')) return parsed.href;
-  const gateways = orderedGateways({ binary, upstreamHeaders });
-  return gateways[0] ? gateways[0].buildUrl(parsed.href) : (opportunisticHttpsUrl(parsed.href) || parsed.href);
+  const gateways = orderedGateways({ binary, upstreamHeaders, targetProtocol: parsed.protocol });
+  return gateways[0] ? gateways[0].buildUrl(parsed.href, { binary }) : (opportunisticHttpsUrl(parsed.href) || parsed.href);
 }
 
 function createTimedSignal(parentSignal, timeoutMs) {
@@ -188,10 +194,10 @@ export async function fetchResourceViaBridge(rawUrl, {
   }
 
   if (allowGateways) {
-    for (const gateway of orderedGateways({ binary, upstreamHeaders })) {
+    for (const gateway of orderedGateways({ binary, upstreamHeaders, targetProtocol: parsed.protocol })) {
       candidates.push({
         id: gateway.id,
-        requestUrl: gateway.buildUrl(parsed.href),
+        requestUrl: gateway.buildUrl(parsed.href, { binary }),
         upstreamUrl: parsed.href,
         timeout: Math.min(timeoutMs, 6500),
       });
@@ -210,6 +216,7 @@ export async function fetchResourceViaBridge(rawUrl, {
       const response = await doFetch(candidate.requestUrl, {
         method: 'GET',
         mode: 'cors',
+        cache: expectManifest ? 'no-store' : 'default',
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         headers: Object.keys(reqHeaders).length ? reqHeaders : undefined,
@@ -218,7 +225,7 @@ export async function fetchResourceViaBridge(rawUrl, {
 
       if (!response.ok) {
         if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && [401, 402, 403, 429].includes(response.status)) {
-          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders }).some(gw => gw.id !== candidate.id);
+          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
         }
         lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status });
@@ -265,7 +272,7 @@ export async function fetchResourceViaBridge(rawUrl, {
 
       if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade') {
         if (/text\/html|application\/json/.test(contentType)) {
-          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders }).some(gw => gw.id !== candidate.id);
+          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
           lastError = new Error('Relay mengembalikan halaman non-media.');
           continue;
@@ -304,6 +311,7 @@ async function tryFetchMirroredPlaylist(slug, { signal, doFetch }) {
     const mirrorUrl = new URL(assetUrl(`playlists/${slug}.m3u`), globalThis.location.origin || 'https://putra1996.github.io').href;
     const mirrorRes = await doFetch(mirrorUrl, {
       method: 'GET',
+      cache: 'no-cache',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       signal: timed.signal,
@@ -354,11 +362,11 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
       }
     }
 
-    const baseGateways = orderedGateways({ binary: false });
+    const baseGateways = orderedGateways({ binary: false, targetProtocol: parsed.protocol });
     for (const gw of baseGateways) {
       candidates.push({
         id: gw.id,
-        requestUrl: gw.buildUrl(parsed.href),
+        requestUrl: gw.buildUrl(parsed.href, { binary: false }),
         upstreamUrl: parsed.href,
         jsonWrapper: Boolean(gw.jsonWrapper),
         timeout: 4800,
