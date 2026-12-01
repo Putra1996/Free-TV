@@ -1,0 +1,261 @@
+#EXTM3U
+#EXTINF:-1 group-title="TV Indonesia",TVRI Nasional HD
+https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
+#EXTINF:-1 group-title="TV Indonesia",Metro TV HD
+https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
+#EXTINF:-1 group-title="TV Indonesia",Kompas TV HD
+https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
+#EXTINF:-1 group-title="Berita",CNBC Indonesia HD
+https://video.detik.com/livecnbc/smil:cnbctv/chunklist_w1279679883_b384000_sleng.m3u8
+#EXTINF:-1 group-title="Berita",CNN Indonesia HD
+https://live.cnnindonesia.com/livecnn/smil:cnntv/chunklist.m3u8
+#EXTINF:-1 group-title="Berita",TVRI World HD
+https://ott-balancer.tvri.go.id/live/eds/TVRIWorld/hls/TVRIWorld.m3u8
+#EXTINF:-1 group-title="Berita",CNN Indonesia HD
+https://video.detik.com/livecnn/smil:cnntv/chunklist_w268557525_b384000_sleng.m3u8
+#EXTINF:-1 group-title="News",Al Jazeera English (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/aljazeera/index.m3u8
+#EXTINF:-1 group-title="News",NHK World Japan (Channel Feed)
+https://dsgtq5sngxkde.cloudfront.net/nhkworld/index.m3u8
+#EXTINF:-1 group-title="News",DW English
+https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8
+#EXTINF:-1 group-title="News",France 24 (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/france24/index.m3u8
+#EXTINF:-1 group-title="News",Channel News Asia (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/cna/index.m3u8
+#EXTINF:-1 group-title="News",Bloomberg
+https://dsgtq5sngxkde.cloudfront.net/bloomberg/index.m3u8
+#EXTINF:-1 group-title="News",TRT World (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/trtw/index.m3u8
+#EXTINF:-1 group-title="News",CNBC Asia (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/cnbc/index.m3u8
+#EXTINF:-1 group-title="News",CGTN (2)
+https://dsgtq5sngxkde.cloudfront.net/cgtn/index.m3u8
+#EXTINF:-1 group-title="News",Al Jazeera Arabic
+https://dsgtq5sngxkde.cloudfront.net/bbcworld/index.m3u8
+#EXTINF:-1 group-title="News",ABC News (720p)
+https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8
+#EXTINF:-1 group-title="News",FOX News (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/foxnews/index.m3u8
+#EXTINF:-1 group-title="Documentary",Bloomberg Originals (1080p)
+https://bloomberg.com/media-manifest/streams/qt.m3u8
+#EXTINF:-1 group-title="Documentary",BBC Earth (1080p)
+https://amg00793-amg00793c6-xumo-us-2669.playouts.now.amagi.tv/BBCStudios-BBCEarthA-hls/playlist.m3u8
+#EXTINF:-1 group-title="Documentary",BBC Earth (2)
+https://dsgtq5sngxkde.cloudfront.net/bbcearth/index.m3u8
+#EXTINF:-1 group-title="Documentary",History HD (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/history/index.m3u8
+#EXTINF:-1 group-title="Documentary",Love Nature (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/lovenature/index.m3u8
+#EXTINF:-1 group-title="Documentary",Crime Investigation (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/crimeinvest/index.m3u8
+#EXTINF:-1 group-title="Documentary",Global Trekker (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/globetrekker/index.m3u8
+#EXTINF:-1 group-title="Documentary",Outdoor Channel (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/outdoor/index.m3u8
+#EXTINF:-1 group-title="Documentary",CGTN Documentary (1080p)
+https://amg00405-rakutentv-cgtndocumentary-rakuten-0ql8j.amagi.tv/master.m3u8
+#EXTINF:-1 group-title="Documentary",CGTN DOCUMENTARY (2)
+https://dsgtq5sngxkde.cloudfront.net/cgtndoc/index.m3u8
+#EXTINF:-1 group-title="News",NHK World Premium (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/nhkworldprem/index.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",SindoNews (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/sindonews/index.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",TVRI Aceh
+https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",TVRI Bali
+https://ott-balancer.tvri.go.id/live/eds/Bali/hls/Bali.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",TVRI Bengkulu
+https://ott-balancer.tvri.go.id/live/eds/Bengkulu/hls/Bengkulu.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",TVRI Gorontalo
+https://ott-balancer.tvri.go.id/live/eds/Gorontalo/hls/Gorontalo.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",TVRI Jambi
+https://ott-balancer.tvri.go.id/live/eds/Jambi/hls/Jambi.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",TVRI Lampung
+https://ott-balancer.tvri.go.id/live/eds/Lampung/hls/Lampung.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",TVRI Papua
+https://ott-balancer.tvri.go.id/live/eds/Papua/hls/Papua.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",TVRI Riau
+https://ott-balancer.tvri.go.id/live/eds/Riau/hls/Riau.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Ambon
+https://ott-balancer.tvri.go.id/live/eds/Ambon/hls/Ambon.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Babel
+https://ott-balancer.tvri.go.id/live/eds/Babel/hls/Babel.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI DKI
+https://ott-balancer.tvri.go.id/live/eds/DKI/hls/DKI.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Jabar
+https://ott-balancer.tvri.go.id/live/eds/Jabar/hls/Jabar.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Jateng
+https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Jatim
+https://ott-balancer.tvri.go.id/live/eds/Jatim/hls/Jatim.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Kalbar
+https://ott-balancer.tvri.go.id/live/eds/Kalbar/hls/Kalbar.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Kalsel
+https://ott-balancer.tvri.go.id/live/eds/Kalsel/hls/Kalsel.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Kalteng
+https://ott-balancer.tvri.go.id/live/eds/Kalteng/hls/Kalteng.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Kaltim
+https://ott-balancer.tvri.go.id/live/eds/Kaltim/hls/Kaltim.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI NTB
+https://ott-balancer.tvri.go.id/live/eds/NTB/hls/NTB.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI NTT
+https://ott-balancer.tvri.go.id/live/eds/NTT/hls/NTT.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Papua barat
+https://ott-balancer.tvri.go.id/live/eds/Pabar/hls/Pabar.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Sulbar
+https://ott-balancer.tvri.go.id/live/eds/Sulbar/hls/Sulbar.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Sulsel
+https://ott-balancer.tvri.go.id/live/eds/Sulsel/hls/Sulsel.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Sulteng
+https://ott-balancer.tvri.go.id/live/eds/Sulteng/hls/Sulteng.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Sultra
+https://ott-balancer.tvri.go.id/live/eds/Sultra/hls/Sultra.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Sulut
+https://ott-balancer.tvri.go.id/live/eds/Sulut/hls/Sulut.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Sumbar
+https://ott-balancer.tvri.go.id/live/eds/Sumbar/hls/Sumbar.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Sumsel
+https://ott-balancer.tvri.go.id/live/eds/Sumsel/hls/Sumsel.m3u8
+#EXTINF:-1 group-title="TVRI",TVRI Sumut
+https://ott-balancer.tvri.go.id/live/eds/Sumut/hls/Sumut.m3u8
+#EXTINF:-1 group-title="Premium Movies",Alien Nation by DUST (1080p)
+https://dqi7ayt2o24fn.cloudfront.net/playlist.m3u8
+#EXTINF:-1 group-title="News",ABC 27 Tallahassee FL (WTXL) (720p)
+https://aegis-cloudfront-1.tubi.video/e739361e-fa12-4cac-92f3-e0dbf332cd88/playlist.m3u8
+#EXTINF:-1 group-title="News",Arirang TV
+https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8
+#EXTINF:-1 group-title="News",DW (Vision+)
+https://dsgtq5sngxkde.cloudfront.net/dwtv/index.m3u8
+#EXTINF:-1 group-title="Documentary",Backstage (1080p)
+https://d2ah48mnofquik.cloudfront.net/Backstage.m3u8
+#EXTINF:-1 group-title="Documentary",BritBox Mysteries (1080p)
+https://aegis-cloudfront-1.tubi.video/c95700f8-e51c-4a36-ad46-56f70fc9f1d9/playlist.m3u8
+#EXTINF:-1 group-title="Documentary",CNA Originals (1080p)
+https://amg01082-cna-amg01082c1-rlaxx-us-11304.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 group-title="Documentary",Court TV (1080p)
+https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01438-ewscrippscompan-courttv-tablo/playlist.m3u8
+#EXTINF:-1 group-title="Interactive;News",Suara Surabaya Visual Radio (720p)
+https://ssfm.siar.us/ssfm/live/playlist.m3u8
+#EXTINF:-1 group-title="General",TVRI Yogyakarta (720p)
+https://ott-balancer.tvri.go.id/live/eds/Jogjakarta/hls/Jogjakarta.m3u8
+#EXTINF:-1 group-title="Suplemen",TVRI Sport HD
+https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8
+#EXTINF:-1 group-title="Malaysia",Berita RTM
+https://d25tgymtnqzu8s.cloudfront.net/live/media0/berita/HLS/berita-mp4a_128000_eng=4263252627.m3u8
+#EXTINF:-1 group-title="Berita",CNA Originals (1080p)
+https://amg01082-cna-amg01082c1-vidaa-gb-7580.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 group-title="Berita",NHK World Premium (720p)
+https://media-tyo.hls.nhkworld.jp/hls/wp/live/master.m3u8
+#EXTINF:-1 group-title="Berita",NHK World-Japan (1080p)
+https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8
+#EXTINF:-1 group-title="Berita",NHK World-Japan (720p)
+https://media-osa.hls.nhkworld.jp/hls/w/live/master.m3u8
+#EXTINF:-1 group-title="Berita",NHK World-Japan (720p)
+https://media-tyo.hls.nhkworld.jp/hls/w/live/master.m3u8
+#EXTINF:-1 group-title="Berita",Weathernews (720p)
+https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
+#EXTINF:-1 group-title="Berita",Breaking News by LeadStory (1080p)
+https://amg02703-leadstory-leadstory-samsungau-rr75f.amagi.tv/playlist/amg02703-leadstory-leadstory-samsungau/playlist.m3u8
+#EXTINF:-1 group-title="Hiburan",Failarmy International (720p)
+https://failarmy-international-au.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 group-title="Berita",GB News (1080p)
+https://amg01076-lightningintern-gbnewsau-samsungau-et7fz.amagi.tv/playlist/amg01076-lightningintern-gbnewsau-samsungau/playlist.m3u8
+#EXTINF:-1 group-title="Dokumenter",History and Warfare Now (1080p)
+https://d28gzbv9fhdm3h.cloudfront.net/playlist/amg00376-magellantv-historyandwarfarenowaunzin-samsungau/playlist.m3u8
+#EXTINF:-1 group-title="Dokumenter",History Hit (720p)
+https://ldsaaaaaa-timeline-samsungau-awedz.amagi.tv/playlist/ldsAAAAAA-timeline-samsungau/playlist.m3u8
+#EXTINF:-1 group-title="Olahraga",Leaderboard Sports News (1080p)
+https://amg02703-amg02703c20-samsung-au-9093.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 group-title="Hiburan",NatureTime (1080p)
+https://amg00090-blueantllc-lovenature-au-samsungau-wggcn.amagi.tv/playlist/amg00090-blueantllc-lovenature-au-samsungau/playlist.m3u8
+#EXTINF:-1 group-title="Berita",Newsmax 2 (1080p)
+https://amg00217-newsmax-newsmax-zeasn-022k9.amagi.tv/playlist.m3u8
+#EXTINF:-1 group-title="Berita",Newsmax TV (720p)
+https://amg00217-newsmax-amg00217c2-zeasn-us-2412.playouts.now.amagi.tv/playlist/amg00217-newsmaxmediafast-newsmaxn1-zeasnus/playlist.m3u8
+#EXTINF:-1 group-title="Nasional",Berita Satu
+https://op-flashcon-digdayahd-1.dens.tv/h/h314/stream.m3u8
+#EXTINF:-1 group-title="Nasional",CNBC Indonesia
+https://video.detik.com/livecnbc/smil:cnbctv/playlist.m3u8
+#EXTINF:-1 group-title="Nasional",CNN Indonesia
+https://video.detik.com/livecnn/smil:cnntv.smil/playlist.m3u8
+#EXTINF:-1 group-title="Nasional",Metro TV
+https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8
+#EXTINF:-1 group-title="Nasional",TVRI
+https://op-flashcon-digdayahd-1.dens.tv/h/h17/index.m3u8
+#EXTINF:-1 group-title="News",Al Jazeera Arabic
+https://op-flashcon-digdayahd-1.dens.tv/s/s16/index.m3u8
+#EXTINF:-1 group-title="News",DIM TV
+https://op-flashcon-digdayahd-1.dens.tv/h/h305/stream.m3u8
+#EXTINF:-1 group-title="News",FREEDOM
+https://op-flashcon-digdayahd-1.dens.tv/h/h101/index.m3u8
+#EXTINF:-1 group-title="News",WION
+https://op-flashcon-digdayahd-1.dens.tv/h/h307/stream.m3u8
+#EXTINF:-1 group-title="Knowledge",Dens Knowledge
+https://op-flashcon-digdayahd-1.dens.tv/h/h218/index.m3u8
+#EXTINF:-1 group-title="Dokumenter",PBS History (1080p)
+https://amg02333-pbs-amg02333c1-samsung-au-1253.playouts.now.amagi.tv/playlist/amg02333-pbsdistributionfast-pbshistory-samsungau/playlist.m3u8
+#EXTINF:-1 group-title="Hiburan",PowerNation (1080p)
+https://amg01258-raycomsports-powernationau-samsungau-18bwc.amagi.tv/playlist.m3u8
+#EXTINF:-1 group-title="Hiburan",The Pet Collective International (720p)
+https://the-pet-collective-international-au.samsung.wurl.tv/playlist.m3u8
+#EXTINF:-1 group-title="INDONESIA TV",12. METRO TV 2
+https://edge.medcom.id/live-edge/smil:metro.smil/chunklist_w25391797_b1492000_sleng.m3u8
+#EXTINF:-1 group-title="INDONESIA TV",01. TVRI NASIONAL 2
+https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng-avc1_1500000=10006-mp4a_96000=20001.m3u8
+#EXTINF:-1 group-title="INDONESIA TV",33. TVRI JATENG
+https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng-avc1_500000=10007-mp4a_64000=20002.m3u8
+#EXTINF:-1 group-title="Indonesia",CNN Indonesia
+https://live.cnnindonesia.com/livecnn/smil:cnntv/playlist.m3u8
+#EXTINF:-1 group-title="Indonesia",CNBC Indonesia
+https://live.cnbcindonesia.com/livecnbc/smil:cnbctv/playlist.m3u8
+#EXTINF:-1 group-title="Indonesia",Berita Satu
+https://op-flashcon-digdayahd-1.dens.tv/h/h314/stream.m3u8?app_type=web&userid=lite&chname=true
+#EXTINF:-1 group-title="Indonesia",TVRI Jakarta
+https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tvridki.m3u8
+#EXTINF:-1 group-title="Indonesia",TVRI World
+https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tvriwo.m3u8
+#EXTINF:-1 group-title="🌍 News",DW Español
+https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8
+#EXTINF:-1 group-title="🌍 News",France 24 English
+https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8
+#EXTINF:-1 group-title="🌍 News",France 24 Français
+https://static.france24.com/live/F24_FR_HI_HLS/live_tv.m3u8
+#EXTINF:-1 group-title="🌍 News",Al Arabiya
+https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8
+#EXTINF:-1 group-title="🌍 News",Bloomberg TV+
+https://www.bloomberg.com/media-manifest/streams/us.m3u8
+#EXTINF:-1 group-title="🌍 News",Tagesschau
+https://tagesschau.akamaized.net/hls/live/2020115/tagesschau/tagesschau_1/master.m3u8
+#EXTINF:-1 group-title="🌍 News",France 24 Español
+https://static.france24.com/live/F24_ES_HI_HLS/live_tv.m3u8
+#EXTINF:-1 group-title="🌍 News",France 24 Arabic
+https://static.france24.com/live/F24_AR_HI_HLS/live_tv.m3u8
+#EXTINF:-1 group-title="🇲🇾 Malaysia",Berita RTM
+https://d25tgymtnqzu8s.cloudfront.net/smil:berita/playlist.m3u8?id=5
+#EXTINF:-1 group-title="Berita",Estrella News (1080p)
+https://estrellanews-plex.amagi.tv/playlist.m3u8
+#EXTINF:-1 group-title="Dokumenter",History Hit (1080p)
+https://lds-timeline-plex.amagi.tv/playlist.m3u8
+#EXTINF:-1 group-title="Berita",CNA (1080p) [Geo-blocked]
+https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8
+#EXTINF:-1 group-title="News",BeritaSatu (1080p)
+https://xtdslboppkkv-pull.bpmedialive.com/live/beritasatu/abr.m3u8
+#EXTINF:-1 group-title="News",Huma Betang TV (720p) [Not 24/7]
+https://v3.siar.us/humabetangtv/live/playlist.m3u8
+#EXTINF:-1 group-title="Live Events",[NFL] New Orleans Saints at Cincinnati Bengals (SPRTSPASS)
+https://fennecfiber.s3.eu-north-1.amazonaws.com/bengals.m3u8
+#EXTINF:-1 group-title="United Kingdom",Aastha International (576p)
+https://aasthaott.akamaized.net/110923/smil:aasthausa.smil/playlist.m3u8
+#EXTINF:-1 group-title="Malaysia",Berita RTM (Alt 2)
+https://d25tgymtnqzu8s.cloudfront.net/main/VPxRb6/dl_1080p.m3u8
+#EXTINF:-1 group-title="Philippines",Bilyonaryo News Channel (1080p) [Geo-blocked]
+https://amg19223-amg19223c11-amgplt0352.playout.now3.amagi.tv/playlist/amg19223-amg19223c11-amgplt0352/playlist.m3u8
+#EXTINF:-1 group-title="Saudi Arabia",Asharq Discovery (1080p)
+https://svs.itworkscdn.net/asharqdiscoverylive/asharqd.smil/playlist_dvr.m3u8
+#EXTINF:-1 group-title="Saudi Arabia",Asharq Documentary (1080p)
+https://svs.itworkscdn.net/asharqdocumentarylive/asharqdocumentary.smil/playlist_dvr.m3u8
+#EXTINF:-1 group-title="UAE & Arab",CNBC Arabiya (1080p)
+https://cnbc-live.akamaized.net/cnbc/master.m3u8
+#EXTINF:-1 group-title="UAE & Arab",CNN News 18 (1080p)
+https://n18syndication.akamaized.net/bpk-tv/CNN_News18_NW18_MOB/output01/master.m3u8

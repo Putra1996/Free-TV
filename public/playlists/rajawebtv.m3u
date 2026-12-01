@@ -1,13 +1,13 @@
 #EXTM3U
 #EXTINF:-1 group-title="TV Indonesia",TVRI Nasional HD
 https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/GTV_2017.svg/512px-GTV_2017.svg.png" group-title="TV Indonesia",GTV HD (720p)
+#EXTINF:-1 group-title="TV Indonesia",GTV HD (720p)
 https://linier-gtv.rctiplus.id/gtv-sdi-avc1_1000000=7-mp4a_96000=1.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Metro_TV_2010.svg/512px-Metro_TV_2010.svg.png" group-title="TV Indonesia",Metro TV HD
+#EXTINF:-1 group-title="TV Indonesia",Metro TV HD
 https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Trans_TV_2013.svg/512px-Trans_TV_2013.svg.png" group-title="TV Indonesia",Trans TV HD
+#EXTINF:-1 group-title="TV Indonesia",Trans TV HD
 https://live.cnnindonesia.com/transtv/smil:transtv/chunklist_w2685575259_b744100_sleng.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Trans7_2013.svg/512px-Trans7_2013.svg.png" group-title="TV Indonesia",Trans7 HD
+#EXTINF:-1 group-title="TV Indonesia",Trans7 HD
 https://live.cnnindonesia.com/trans7/smil:trans7/chunklist_w2685575259_b744100_sleng.m3u8
 #EXTINF:-1 group-title="TV Indonesia",MDTV HD
 https://op-flashcon-digdayahd-1.dens.tv/h/h223/index.m3u8
@@ -37,11 +37,11 @@ https://pull.daaiplus.com/live-DAAIPLUS/live-DAAIPLUS_HD.m3u8
 https://5bf7b725107e5.streamlock.net/brtv/brtv/playlist.m3u8
 #EXTINF:-1 group-title="TV Indonesia",UGTV (720p)
 https://cdn.gunadarma.ac.id/streams/ugtv/ingestugtv.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/id/f/f8/Suara_Surabaya.svg" group-title="Indonesia | Berita",Suara Surabaya Visual Radio (720p)
+#EXTINF:-1 group-title="Indonesia | Berita",Suara Surabaya Visual Radio (720p)
 https://ssfm.siar.us/ssfm/live/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/6/6b/Logo_Salira_TV.png" group-title="Indonesia | Budaya",Salira TV (720p)
+#EXTINF:-1 group-title="Indonesia | Budaya",Salira TV (720p)
 https://live.salira.tv/p/3870/hybrid/play.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/6/6b/Logo_Salira_TV.png" group-title="Indonesia | Budaya",Salira TV (720p)
+#EXTINF:-1 group-title="Indonesia | Budaya",Salira TV (720p)
 https://live.salira.tv:3870/stream/play.m3u8
 #EXTINF:-1 group-title="Indonesia | Hiburan",Ficom Channel (720p)
 https://v3.siar.us/ficomchannel/live/playlist.m3u8
@@ -71,7 +71,7 @@ https://banjartv.siar.us/banjartv/live/playlist.m3u8
 https://5bf7b725107e5.streamlock.net/bantentv/bantentv/playlist.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",BMS TV (720p)
 https://5bf7b725107e5.streamlock.net/bmstv/bmstv/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/3/3a/CarubanTV%28Low-res%29.png" group-title="Indonesia | Umum",Caruban TV (1080p)
+#EXTINF:-1 group-title="Indonesia | Umum",Caruban TV (1080p)
 https://stream.carubantv.id/hls/0/stream.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",Dhoho TV (720p)
 https://dhohotv.siar.us/dhohotv/live/playlist.m3u8
@@ -83,13 +83,13 @@ https://live.efarinatv.com/hls/bgtaufikganteng.m3u8
 https://hgmtv.com:19360/garudatvlivestreaming/garudatvlivestreaming.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",Jambi TV (Jambi TV)
 https://jambitv.globaldigitalcore.com/hls/sah5tu7Eiveepohyieyie3OoteL2anga.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/id/e/e4/Kilisuci_TV_NEW_LOGO_2016.png" group-title="Indonesia | Umum",Kilisuci TV (Kilisuci TV)
+#EXTINF:-1 group-title="Indonesia | Umum",Kilisuci TV (Kilisuci TV)
 https://5bf7b725107e5.streamlock.net/kstv/kstv/playlist.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",Madu TV (1080p)
 https://re1.siar.us/madutv/hd720/playlist.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",Magna Channel (1080p)
 https://edge.medcom.id/live-edge/smil:magna.smil/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/1/1a/Logo_Radar_Tasikmalaya_TV.png" group-title="Indonesia | Umum",Radar Tasikmalaya TV (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",Radar Tasikmalaya TV (720p)
 https://v2.siar.us/radartasikmalaya/live/playlist.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",RCTV (720p)
 https://v10.siar.us/rctv/live/playlist.m3u8
@@ -97,94 +97,92 @@ https://v10.siar.us/rctv/live/playlist.m3u8
 https://rodjatv.com/rodjatv/live.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",Salam TV (720p)
 https://live.salamtelevisi.com/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/id/6/6e/Logo_SMTV_Sumedang.png" group-title="Indonesia | Umum",SMTV (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",SMTV (720p)
 https://e.siar.us/live/smtv.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia | Umum",Stara TV (1080p)
+#EXTINF:-1 group-title="Indonesia | Umum",Stara TV (1080p)
 https://bandung.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia | Umum",Stara TV (1080p)
+#EXTINF:-1 group-title="Indonesia | Umum",Stara TV (1080p)
 https://jakarta.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia | Umum",Stara TV (1080p)
+#EXTINF:-1 group-title="Indonesia | Umum",Stara TV (1080p)
 https://malang.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia | Umum",Stara TV (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",Stara TV (720p)
 https://bojonegoro.staratv.id/hls/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia | Umum",Stara TV (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",Stara TV (720p)
 https://cianjur.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia | Umum",Stara TV (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",Stara TV (720p)
 https://parahyangan.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/9/91/Stara_TV_Sumedang_fix.png" group-title="Indonesia | Umum",Stara TV (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",Stara TV (720p)
 https://stream.staratv.id/hls/0/stream.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",TATV (720p)
 https://v2.siar.us/tatv/live.sdp/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/id/e/ed/TV9_Nusantara.png" group-title="Indonesia | Umum",TV 9 Nusantara (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TV 9 Nusantara (720p)
 https://5bf7b725107e5.streamlock.net/tv9/tv9/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/id/d/d0/TvMu.png" group-title="Indonesia | Umum",TV Mu (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TV Mu (720p)
 https://e.siar.us/live/tvmu.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",TV Tabalong (720p)
 https://5bf7b725107e5.streamlock.net/tvtabalong/tvtabalong/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (1080p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (1080p)
 https://ott-balancer.tvri.go.id/live/eds/Pabar/hls/Pabar.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (1080p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (1080p)
 https://ott-balancer.tvri.go.id/live/eds/Sulut/hls/Sulut.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (1080p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (1080p)
 https://ott-balancer.tvri.go.id/live/eds/Sumut/hls/Sumut.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Jambi/hls/Jambi.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Jatim/hls/Jatim.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Jogjakarta/hls/Jogjakarta.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Kalsel/hls/Kalsel.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Kaltim/hls/Kaltim.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Lampung/hls/Lampung.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/NTB/hls/NTB.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Riau/hls/Riau.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Sulbar/hls/Sulbar.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Sulteng/hls/Sulteng.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (720p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (720p)
 https://ott-balancer.tvri.go.id/live/eds/Sumbar/hls/Sumbar.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (576i)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (576i)
 https://ott-balancer.tvri.go.id/live/eds/DKI/hls/DKI.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Ambon/hls/Ambon.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Babel/hls/Babel.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Bali/hls/Bali.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Bengkulu/hls/Bengkulu.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Gorontalo/hls/Gorontalo.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Jabar/hls/Jabar.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Kalbar/hls/Kalbar.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Kalteng/hls/Kalteng.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/NTT/hls/NTT.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Papua/hls/Papua.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Sulsel/hls/Sulsel.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Sultra/hls/Sultra.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/eb/TVRILogo2019.svg/960px-TVRILogo2019.svg.png" group-title="Indonesia | Umum",TVRI (480p)
+#EXTINF:-1 group-title="Indonesia | Umum",TVRI (480p)
 https://ott-balancer.tvri.go.id/live/eds/Sumsel/hls/Sumsel.m3u8
 #EXTINF:-1 group-title="Indonesia | Umum",U Channel (U Channel)
 https://srs.u-channel.tv/live/uchannel-tv.m3u8
-#EXTINF:-1 group-title="Indonesia | Umum",YOY International (576p)
-https://gist.githubusercontent.com/iptvonlinetv/8a6b2f12e5e968537378f1245cea02c9/raw/78bf84476f8e24cc8ea9d5ac24855078c61b18db/udp305.575.530:3030.m3u8
 #EXTINF:-1 group-title="News",Al Jazeera English (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/aljazeera/index.m3u8
 #EXTINF:-1 group-title="News",NHK World Japan (Channel Feed)
@@ -195,7 +193,7 @@ https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8
 https://dsgtq5sngxkde.cloudfront.net/france24/index.m3u8
 #EXTINF:-1 group-title="News",Channel News Asia (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/cna/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_bloomberg.png" group-title="News",Bloomberg
+#EXTINF:-1 group-title="News",Bloomberg
 https://dsgtq5sngxkde.cloudfront.net/bloomberg/index.m3u8
 #EXTINF:-1 group-title="News",TRT World (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/trtw/index.m3u8
@@ -203,7 +201,7 @@ https://dsgtq5sngxkde.cloudfront.net/trtw/index.m3u8
 https://dsgtq5sngxkde.cloudfront.net/cnbc/index.m3u8
 #EXTINF:-1 group-title="News",CGTN (2)
 https://dsgtq5sngxkde.cloudfront.net/cgtn/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/image_ch_aljazeera.png" group-title="News",Al Jazeera Arabic
+#EXTINF:-1 group-title="News",Al Jazeera Arabic
 https://dsgtq5sngxkde.cloudfront.net/bbcworld/index.m3u8
 #EXTINF:-1 group-title="News",ABC News (720p)
 https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8
@@ -217,13 +215,13 @@ https://shd-amg-fast.edgenextcdn.net/tx011/playlist.m3u8
 https://shd-amg-fast.edgenextcdn.net/tx012/playlist.m3u8
 #EXTINF:-1 group-title="Documentary",BBC Earth (1080p)
 https://amg00793-amg00793c6-xumo-us-2669.playouts.now.amagi.tv/BBCStudios-BBCEarthA-hls/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/5/56/Sony_BBC_Earth.png" group-title="Documentary",BBC Earth (2)
+#EXTINF:-1 group-title="Documentary",BBC Earth (2)
 https://dsgtq5sngxkde.cloudfront.net/bbcearth/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/a/af/HistoryHD_Logo_2015_4C_Black_type.png" group-title="Documentary",History HD (Vision+)
+#EXTINF:-1 group-title="Documentary",History HD (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/history/index.m3u8
 #EXTINF:-1 group-title="Documentary",Love Nature (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/lovenature/index.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/7/71/Crime_and_Investigation_logo.png" group-title="Documentary",Crime Investigation (Vision+)
+#EXTINF:-1 group-title="Documentary",Crime Investigation (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/crimeinvest/index.m3u8
 #EXTINF:-1 group-title="Documentary",Global Trekker (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/globetrekker/index.m3u8
@@ -233,7 +231,7 @@ https://dsgtq5sngxkde.cloudfront.net/outdoor/index.m3u8
 https://amg00405-rakutentv-cgtndocumentary-rakuten-0ql8j.amagi.tv/master.m3u8
 #EXTINF:-1 group-title="Documentary",CGTN DOCUMENTARY (2)
 https://dsgtq5sngxkde.cloudfront.net/cgtndoc/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/apistech/project/refs/heads/main/logo/logo_nhkworldpremium_small.png" group-title="News",NHK World Premium (Vision+)
+#EXTINF:-1 group-title="News",NHK World Premium (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/nhkworldprem/index.m3u8
 #EXTINF:-1 group-title="UAE & Arab",MBC Persia (1080p)
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-persia/818ee8e4b592dc497608f066d825bfb4/index.m3u8
@@ -315,46 +313,44 @@ https://amg01480-alshallalfze-alshallal-ono-q0hfg.amagi.tv/playlist.m3u8
 https://svs.itworkscdn.net/kablatvlive/kabtv1.smil/playlist.m3u8
 #EXTINF:-1 group-title="UAE & Arab",Al Wousta TV (1080p)
 https://svs.itworkscdn.net/alwoustalive/alwoustatv.smil/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ea/CNBC_Arabia_2025.svg/960px-CNBC_Arabia_2025.svg.png" group-title="UAE & Arab",CNBC Arabiya (1080p)
+#EXTINF:-1 group-title="UAE & Arab",CNBC Arabiya (1080p)
 https://cnbc-live.akamaized.net/cnbc/master.m3u8
 #EXTINF:-1 group-title="UAE & Arab",CNN News 18 (1080p)
 https://n18syndication.akamaized.net/bpk-tv/CNN_News18_NW18_MOB/output01/master.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/rtv.png" group-title="Indonesia",RTV
+#EXTINF:-1 group-title="Indonesia",RTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/index.m3u8?app_type=web&userid=lite&chname=RTV
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/moji.png" group-title="Indonesia",MOJI TV
+#EXTINF:-1 group-title="Indonesia",MOJI TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/mdtv.png" group-title="Indonesia",MDTV
+#EXTINF:-1 group-title="Indonesia",MDTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h06/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/tvone.png" group-title="Indonesia",tvOne
+#EXTINF:-1 group-title="Indonesia",tvOne
 https://op-flashcon-digdayahd-1.dens.tv/h/h40/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/cnn.png" group-title="Indonesia",CNN Indonesia
+#EXTINF:-1 group-title="Indonesia",CNN Indonesia
 https://live.cnnindonesia.com/livecnn/smil:cnntv/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/cnbc.png" group-title="Indonesia",CNBC Indonesia
+#EXTINF:-1 group-title="Indonesia",CNBC Indonesia
 https://live.cnbcindonesia.com/livecnbc/smil:cnbctv/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/metrotv.png" group-title="Indonesia",Metro TV
+#EXTINF:-1 group-title="Indonesia",Metro TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/beritasatu.png" group-title="Indonesia",Berita Satu
+#EXTINF:-1 group-title="Indonesia",Berita Satu
 https://op-flashcon-digdayahd-1.dens.tv/h/h314/stream.m3u8?app_type=web&userid=lite&chname=true
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/bnchanel.png" group-title="Indonesia",BN Channel
+#EXTINF:-1 group-title="Indonesia",BN Channel
 https://op-flashcon-digdayahd-1.dens.tv/h/h108/index.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/ntv.png" group-title="Indonesia",Nusantara TV
+#EXTINF:-1 group-title="Indonesia",Nusantara TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h37/index.m3u8?app_type=web&userid=lite&chname=Nusantara_TV_NTV-
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/jowotv.png" group-title="Indonesia",Channel Jowo
+#EXTINF:-1 group-title="Indonesia",Channel Jowo
 https://op-flashcon-digdayasd-1.dens.tv/h/h215/stream.m3u8?app_type=web&userid=lite&chname=Channel_Jowo
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/rodja.png" group-title="Indonesia",RodjaTV
+#EXTINF:-1 group-title="Indonesia",RodjaTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h233/index.m3u8?app_type=web&userid=lite&chname=RodjaTV
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/tv9.png" group-title="Indonesia",TV9
+#EXTINF:-1 group-title="Indonesia",TV9
 https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tv9.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/tvri.png" group-title="Indonesia",TVRI Jakarta
+#EXTINF:-1 group-title="Indonesia",TVRI Jakarta
 https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tvridki.m3u8
-#EXTINF:-1 tvg-logo="https://raw.githubusercontent.com/endahe/logo/refs/heads/main/tvri.png" group-title="Indonesia",TVRI World
+#EXTINF:-1 group-title="Indonesia",TVRI World
 https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tvriwo.m3u8
 #EXTINF:-1 group-title="Hiburan",Al-Iman TV (720p)
 https://tv.aliman.id/aliman/live.m3u8
 #EXTINF:-1 group-title="Hiburan",Bungo TV (480p) [Not 24/7]
 https://5bf7b725107e5.streamlock.net/bungotv/bungotv/playlist.m3u8
-#EXTINF:-1 group-title="Hiburan",Celebes TV [Not 24/7]
-https://ams.juraganstreaming.com:5443/LiveApp/streams/celebesmedia.m3u8
 #EXTINF:-1 group-title="TV Indonesia",CNN Indonesia
 https://video.detik.com/livecnn/smil:cnntv/chunklist_w268557525_b384000_sleng.m3u8
 #EXTINF:-1 group-title="Hiburan",Dhamma TV (720p) [Not 24/7]
@@ -367,12 +363,8 @@ https://b1world.beritasatumedia.com/Beritasatu/B1World_manifest.m3u8
 https://stream.jogjatv.co.id/jtvlive/stream/index.m3u8
 #EXTINF:-1 group-title="Hiburan",MBG TV (1080p)
 https://stream.convergen.co/mbg_stream/smil:mbStream.smil/playlist.m3u8
-#EXTINF:-1 group-title="Hiburan",My Kidz (720p)
-https://cdn10jtedge.indihometv.com/atm/DASH/mykids/manifest.mpd
 #EXTINF:-1 group-title="Hiburan",Online TV Nusantara (720p) [Not 24/7]
 https://5bf7b725107e5.streamlock.net/onlinetvnusantara/onlinetvnusantara/playlist.m3u8
-#EXTINF:-1 group-title="Hiburan",Rinjani TV
-https://rinjanitv.cloud/hls/tvkabel.m3u8
 #EXTINF:-1 group-title="Hiburan",RRI Net (1080p)
 https://private-streaming.rri.go.id/memfs/6f77c7b5-feb2-4935-9f89-e7e9fca0a54a_output_0.m3u8
 #EXTINF:-1 group-title="Hiburan",Sampit TV (720p) [Not 24/7]
@@ -389,31 +381,31 @@ https://restreamer.indonusa.id:8443/d5f4ad43-1b5a-4b0f-8bef-5b37224ed221.m3u8
 https://tvku.tv/hlsstream/hls/live.m3u8
 #EXTINF:-1 group-title="Hiburan",TVR Parlemen (720p) [Not 24/7]
 https://ssv1.dpr.go.id/golive/livestream/playlist.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nfl.png" group-title="Live Events",[NFL] New Orleans Saints at Cincinnati Bengals (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NFL] New Orleans Saints at Cincinnati Bengals (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/bengals.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nba.png" group-title="Live Events",[NBA] New Orleans Pelicans at Portland Trail Blazers (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NBA] New Orleans Pelicans at Portland Trail Blazers (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/blazers.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nfl.png" group-title="Live Events",[NFL] Washington Commanders at Arizona Cardinals (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NFL] Washington Commanders at Arizona Cardinals (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/cardinals.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nba.png" group-title="Live Events",[NBA] Miami Heat at Cleveland Cavaliers (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NBA] Miami Heat at Cleveland Cavaliers (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/cavaliers.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nfl.png" group-title="Live Events",[NFL] New York Jets at Miami Dolphins (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NFL] New York Jets at Miami Dolphins (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/dolphins.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nfl.png" group-title="Live Events",[NFL] Tennessee Titans at Jacksonville Jaguars (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NFL] Tennessee Titans at Jacksonville Jaguars (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/jaguars.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nba.png" group-title="Live Events",[NBA] Atlanta Hawks at New York Knicks (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NBA] Atlanta Hawks at New York Knicks (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/knicks.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nhl.png" group-title="Live Events",[NHL Hockey] Boston Bruins vs Vancouver Canucks (FAWA)
+#EXTINF:-1 group-title="Live Events",[NHL Hockey] Boston Bruins vs Vancouver Canucks (FAWA)
 https://live.kinescopecdn.net/on-air/5bf2c07e-3604-42cf-959a-67ed8914ffd5/0bbda68e-37dd-4d98-a77d-c4f0da3a3a5a/master.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nhl.png" group-title="Live Events",[NHL Hockey] Chicago Blackhawks vs Minnesota Wild (FAWA)
+#EXTINF:-1 group-title="Live Events",[NHL Hockey] Chicago Blackhawks vs Minnesota Wild (FAWA)
 https://live.kinescopecdn.net/on-air/5bf2c07e-3604-42cf-959a-67ed8914ffd5/69e1a1a5-41c2-4dc6-aa76-7c5d95cc9021/master.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nfl.png" group-title="Live Events",[NFL] New England Patriots at Los Angeles Chargers (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NFL] New England Patriots at Los Angeles Chargers (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/patriots.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nba.png" group-title="Live Events",[NBA] Orlando Magic at Detroit Pistons (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NBA] Orlando Magic at Detroit Pistons (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/pistons.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nba.png" group-title="Live Events",[NBA] Denver Nuggets at Toronto Raptors (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NBA] Denver Nuggets at Toronto Raptors (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/raptors.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nfl.png" group-title="Live Events",[NFL] Baltimore Ravens at Houston Texans (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NFL] Baltimore Ravens at Houston Texans (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/ravens.m3u8
-#EXTINF:-1 tvg-logo="https://a.espncdn.com/combiner/i?img=/i/teamlogos/leagues/500/nfl.png" group-title="Live Events",[NFL] Seattle Seahawks at San Francisco 49ers (SPRTSPASS)
+#EXTINF:-1 group-title="Live Events",[NFL] Seattle Seahawks at San Francisco 49ers (SPRTSPASS)
 https://fennecfiber.s3.eu-north-1.amazonaws.com/seahawks.m3u8
