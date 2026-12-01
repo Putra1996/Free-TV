@@ -1,143 +1,284 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { probeStreamViaBridge } from './https-relay.js';
-import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isCleanStaticStreamUrl } from '../../lib/playlist.mjs';
+import { getCustomRelayUrl, probeStreamViaBridge } from './https-relay.js';
+import { isStaticHost } from './runtime.js';
 
-const HEALTH_TTL_MS = 5 * 60 * 1000;
+const ONLINE_TTL_MS = 90 * 1000;
+const OFFLINE_TTL_MS = 75 * 1000;
+const MAX_CACHE_ENTRIES = 800;
 const healthCache = new Map();
 
-export function getCachedChannelHealth(id) {
-  const entry = healthCache.get(id);
+function pruneHealthCache() {
+  if (healthCache.size <= MAX_CACHE_ENTRIES) return;
+  const overflow = healthCache.size - MAX_CACHE_ENTRIES;
+  let removed = 0;
+  for (const key of healthCache.keys()) {
+    healthCache.delete(key);
+    removed++;
+    if (removed >= overflow) break;
+  }
+}
+
+export function evaluateChannelPlayability(channel) {
+  if (!channel || !channel.url) return 'offline';
+  if (isStaticHost()) {
+    if (channel.drm?.type === 'widevine') return 'offline';
+    const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin);
+    const hasRelay = Boolean(getCustomRelayUrl());
+    if (hasLockedHeaders && !hasRelay) return 'offline';
+    if (!hasRelay && !isCleanStaticStreamUrl(channel.url)) return 'offline';
+  }
+  return null;
+}
+
+export function getCachedChannelHealth(channelId, now = Date.now()) {
+  const entry = healthCache.get(channelId);
   if (!entry) return null;
-  if (Date.now() - entry.at > HEALTH_TTL_MS) {
-    healthCache.delete(id);
+  const ttl = entry.status === 'online' ? ONLINE_TTL_MS : OFFLINE_TTL_MS;
+  if (now - entry.checkedAt > ttl) {
+    healthCache.delete(channelId);
     return null;
   }
   return entry.status;
 }
 
-export async function probeChannelBatch(channels, { signal, fetchImpl = globalThis.fetch, fresh = false } = {}) {
-  if (!channels.length) return {};
+export function setCachedChannelHealth(channelId, status, now = Date.now()) {
+  if (!channelId || !['online', 'offline', 'unknown'].includes(status)) return;
+  if (healthCache.has(channelId)) healthCache.delete(channelId);
+  healthCache.set(channelId, { status, checkedAt: now });
+  pruneHealthCache();
+}
+
+export function clearChannelHealthCache() {
+  healthCache.clear();
+}
+
+export async function probeChannelBatch(channels, { signal, fetchImpl = globalThis.fetch, concurrency = 4, onProgress, allowGateways = true } = {}) {
+  const valid = (channels || []).filter(item => item?.id);
+  if (!valid.length) return {};
+
+  const immediate = {};
+  const networkTargets = [];
+  for (const item of valid) {
+    const preflight = evaluateChannelPlayability(item);
+    if (preflight) {
+      immediate[item.id] = preflight;
+      setCachedChannelHealth(item.id, preflight);
+    } else {
+      networkTargets.push(item);
+    }
+  }
+  if (Object.keys(immediate).length) onProgress?.({ ...immediate });
+  if (!networkTargets.length) return immediate;
+
   if (!isStaticHost()) {
     try {
       const response = await fetchImpl('/api/probe', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'content-type': 'application/json', 'x-tivora-client': 'web' },
         body: JSON.stringify({
-          channels: channels.map(ch => ({ id: ch.id, url: ch.url, headers: ch.headers || {}, fresh })),
+          channels: networkTargets.slice(0, 24).map(item => ({ id: item.id, url: item.url, headers: item.headers || {} })),
         }),
         signal,
       });
-      if (isMissingApiResponse(response)) {
-        markStaticHost();
-      } else if (response.ok) {
-        const data = await response.json();
-        return data?.results || {};
+      if (response.ok) {
+        const payload = await response.json();
+        const results = { ...immediate, ...(payload?.results || {}) };
+        for (const [id, status] of Object.entries(payload?.results || {})) {
+          setCachedChannelHealth(id, status);
+        }
+        onProgress?.(results);
+        return results;
       }
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
     }
   }
 
-  const results = {};
+  const results = { ...immediate };
   let cursor = 0;
-  const concurrency = Math.min(2, channels.length);
-  const workers = Array.from({ length: concurrency }, async () => {
-    while (cursor < channels.length) {
+  const workerCount = Math.max(1, Math.min(concurrency, networkTargets.length));
+
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (cursor < networkTargets.length) {
       if (signal?.aborted) return;
-      const item = channels[cursor++];
-      if (!item) continue;
-      results[item.id] = await probeStreamViaBridge(item.url, { signal, fetchImpl });
+      const target = networkTargets[cursor++];
+      const status = await probeStreamViaBridge(target.url, {
+        signal,
+        fetchImpl,
+        allowGateways,
+      });
+      if (signal?.aborted) return;
+      const resolved = status === 'online' ? 'online' : 'offline';
+      results[target.id] = resolved;
+      setCachedChannelHealth(target.id, resolved);
+      onProgress?.({ [target.id]: resolved });
     }
   });
+
   await Promise.all(workers);
   return results;
 }
 
-export function useChannelHealth(visibleChannels = []) {
-  const [statuses, setStatuses] = useState(() => {
-    const initial = {};
-    for (const [id, entry] of healthCache) {
-      if (Date.now() - entry.at <= HEALTH_TTL_MS && entry.status !== 'unknown') initial[id] = entry.status;
-    }
-    return initial;
-  });
+export function useChannelHealth(visibleChannels = [], { realtimeFast = false } = {}) {
+  const [statuses, setStatuses] = useState({});
   const [probing, setProbing] = useState(false);
-  const inFlightIds = useRef(new Set());
-  const mounted = useRef(true);
+  const abortRef = useRef(null);
+  const bootReadyRef = useRef(false);
+  const [bootReady, setBootReady] = useState(false);
 
   useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; };
+    if (bootReadyRef.current) return undefined;
+    const timer = setTimeout(() => {
+      bootReadyRef.current = true;
+      setBootReady(true);
+    }, 850);
+    return () => clearTimeout(timer);
   }, []);
 
+  const visibleSignature = useMemo(
+    () => (visibleChannels || []).slice(0, 36).map(item => item.id).join(','),
+    [visibleChannels],
+  );
+
+  const syncPreflightAndCache = useCallback((list) => {
+    if (!list?.length) return [];
+    const patch = {};
+    const missing = [];
+    for (const ch of list) {
+      if (!ch?.id) continue;
+      const preflight = evaluateChannelPlayability(ch);
+      if (preflight) {
+        setCachedChannelHealth(ch.id, preflight);
+        patch[ch.id] = preflight;
+        continue;
+      }
+      const cached = getCachedChannelHealth(ch.id);
+      if (cached) {
+        patch[ch.id] = cached;
+      } else {
+        missing.push(ch);
+      }
+    }
+    if (Object.keys(patch).length) {
+      setStatuses(prev => {
+        let changed = false;
+        for (const [id, st] of Object.entries(patch)) {
+          if (prev[id] !== st) { changed = true; break; }
+        }
+        return changed ? { ...prev, ...patch } : prev;
+      });
+    }
+    return missing;
+  }, []);
+
+  const runProbeForList = useCallback((targets, { force = false } = {}) => {
+    const candidates = (targets || []).filter(item => item?.id).slice(0, 28);
+    if (!candidates.length) return undefined;
+
+    if (force) {
+      for (const ch of candidates) healthCache.delete(ch.id);
+    }
+
+    const networkTargets = syncPreflightAndCache(candidates);
+    if (!networkTargets.length) {
+      setProbing(false);
+      return undefined;
+    }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setProbing(true);
+    setStatuses(prev => {
+      const next = { ...prev };
+      for (const ch of networkTargets) {
+        if (!next[ch.id] || force) next[ch.id] = 'checking';
+      }
+      return next;
+    });
+
+    probeChannelBatch(networkTargets, {
+      signal: controller.signal,
+      concurrency: 3,
+      allowGateways: true,
+      onProgress: partial => {
+        setStatuses(prev => ({ ...prev, ...partial }));
+      },
+    })
+      .catch(() => {})
+      .finally(() => {
+        if (abortRef.current === controller) setProbing(false);
+      });
+
+    return () => controller.abort();
+  }, [syncPreflightAndCache]);
+
+  // Synchronous preflight + cache hydration immediately on list change
+  useEffect(() => {
+    syncPreflightAndCache((visibleChannels || []).slice(0, 48));
+  }, [visibleSignature, syncPreflightAndCache]);
+
+  // Idle-deferred real-time network probe for visible channels
+  useEffect(() => {
+    if (!bootReady) return undefined;
+    const cleanup = runProbeForList((visibleChannels || []).slice(0, 28));
+    return () => cleanup?.();
+  }, [bootReady, visibleSignature, runProbeForList]);
+
+  // Real-time periodic re-verification while page is visible + on reconnect
+  useEffect(() => {
+    if (!bootReady) return undefined;
+    const intervalMs = realtimeFast ? 45 * 1000 : 65 * 1000;
+    const refreshIfVisible = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      runProbeForList((visibleChannels || []).slice(0, 24), { force: true });
+    };
+    const intervalId = setInterval(refreshIfVisible, intervalMs);
+    const onOnline = () => refreshIfVisible();
+    const onVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        runProbeForList((visibleChannels || []).slice(0, 24));
+      }
+    };
+    globalThis.addEventListener?.('online', onOnline);
+    globalThis.document?.addEventListener?.('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(intervalId);
+      globalThis.removeEventListener?.('online', onOnline);
+      globalThis.document?.removeEventListener?.('visibilitychange', onVisibility);
+    };
+  }, [bootReady, realtimeFast, visibleSignature, runProbeForList]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   const markChannelStatus = useCallback((channelId, status) => {
-    if (!channelId || !['online', 'offline'].includes(status)) return;
-    healthCache.set(channelId, { status, at: Date.now() });
-    inFlightIds.current.delete(channelId);
+    if (!channelId) return;
+    setCachedChannelHealth(channelId, status);
     setStatuses(prev => (prev[channelId] === status ? prev : { ...prev, [channelId]: status }));
   }, []);
 
-  const runProbe = useCallback(async (targets, fresh = false) => {
-    const unique = [];
-    const seen = new Set();
-    const maxProbeTargets = isStaticHost() ? 18 : 48;
-    for (const ch of targets) {
-      if (!ch?.id || !ch?.url || seen.has(ch.id)) continue;
-      seen.add(ch.id);
-      if (!fresh && getCachedChannelHealth(ch.id)) continue;
-      if (inFlightIds.current.has(ch.id)) continue;
-      unique.push(ch);
-      if (unique.length >= maxProbeTargets) break;
+  const recheckChannels = useCallback((channelsToCheck = visibleChannels) => {
+    const targets = (channelsToCheck || []).slice(0, 28);
+    if (!targets.length) return;
+    runProbeForList(targets, { force: true });
+  }, [visibleChannels, runProbeForList]);
+
+  const recheckSingleChannel = useCallback(async (channel) => {
+    if (!channel?.id) return 'offline';
+    healthCache.delete(channel.id);
+    const preflight = evaluateChannelPlayability(channel);
+    if (preflight) {
+      markChannelStatus(channel.id, preflight);
+      return preflight;
     }
-    if (!unique.length) return;
+    setStatuses(prev => ({ ...prev, [channel.id]: 'checking' }));
+    const res = await probeChannelBatch([channel], { concurrency: 1, allowGateways: true });
+    const next = res[channel.id] || 'offline';
+    setStatuses(prev => ({ ...prev, [channel.id]: next }));
+    return next;
+  }, [markChannelStatus]);
 
-    for (const ch of unique) inFlightIds.current.add(ch.id);
-    setStatuses(prev => {
-      const next = { ...prev };
-      for (const ch of unique) next[ch.id] = 'checking';
-      return next;
-    });
-    setProbing(true);
-
-    try {
-      const chunkSize = isStaticHost() ? 8 : 12;
-      for (let i = 0; i < unique.length; i += chunkSize) {
-        if (!mounted.current) break;
-        const batch = unique.slice(i, i + chunkSize);
-        const batchResults = await probeChannelBatch(batch, { fresh });
-        if (!mounted.current) break;
-        setStatuses(prev => {
-          const next = { ...prev };
-          for (const ch of batch) {
-            const resolved = batchResults[ch.id] || 'offline';
-            healthCache.set(ch.id, { status: resolved, at: Date.now() });
-            inFlightIds.current.delete(ch.id);
-            if (resolved === 'unknown') delete next[ch.id];
-            else next[ch.id] = resolved;
-          }
-          return next;
-        });
-      }
-    } finally {
-      for (const ch of unique) inFlightIds.current.delete(ch.id);
-      if (mounted.current) setProbing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!visibleChannels.length || isStaticHost()) return undefined;
-    const timer = setTimeout(() => {
-      runProbe(visibleChannels, false).catch(() => {});
-    }, 220);
-    return () => clearTimeout(timer);
-  }, [visibleChannels, runProbe]);
-
-  const recheckChannels = useCallback(channelsToCheck => {
-    for (const ch of channelsToCheck || []) {
-      if (ch?.id) healthCache.delete(ch.id);
-    }
-    runProbe(channelsToCheck || [], true).catch(() => {});
-  }, [runProbe]);
-
-  return { statuses, probing, markChannelStatus, recheckChannels };
+  return { statuses, probing, markChannelStatus, recheckChannels, recheckSingleChannel };
 }

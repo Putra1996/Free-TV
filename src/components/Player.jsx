@@ -1,5 +1,4 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Hls from 'hls.js';
 import { Activity, AlertCircle, ArrowRight, ChevronDown, Download, Heart, ListVideo, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, Radio, RefreshCw, Search, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { ChannelHealthBadge } from './ChannelCard.jsx';
@@ -11,13 +10,13 @@ import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streami
 const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, healthStatuses = {}, onPlay, onWarm }) {
   const [search, setSearch] = useState('');
   const [onlyOnline, setOnlyOnline] = useState(false);
-  const [visible, setVisible] = useState(80);
+  const [visible, setVisible] = useState(48);
   const filtered = useMemo(() => channels.filter(channel => {
     if (onlyOnline && healthStatuses[channel.id] !== 'online' && channel.id !== selectedId) return false;
     return channel.name.toLocaleLowerCase().includes(search.toLocaleLowerCase());
   }), [channels, search, onlyOnline, healthStatuses, selectedId]);
-  useEffect(() => setVisible(80), [search, onlyOnline]);
-  return <aside className="player-channel-sidebar"><header><h3>Channel lainnya</h3><div className="player-sidebar-meta"><button type="button" className={`sidebar-online-toggle ${onlyOnline ? 'active' : ''}`} onClick={() => setOnlyOnline(prev => !prev)} aria-pressed={onlyOnline}>Online</button><span>{filtered.length}</span></div></header><div className="player-search"><Search size={16} /><input aria-label="Cari channel di pemutar" placeholder="Cari channel…" value={search} onChange={event => setSearch(event.target.value)} /></div><div className="player-channel-list">{filtered.slice(0, visible).map(channel => <button key={channel.id} className={`player-channel-item ${channel.id === selectedId ? 'active' : ''}`} onPointerEnter={() => onWarm?.(channel)} onFocus={() => onWarm?.(channel)} onClick={() => onPlay(channel)}><div className="mini-channel-logo"><ChannelLogo channel={channel} small /></div><span><strong>{channel.name}</strong><small>{channel.category}</small></span><ChannelHealthBadge status={healthStatuses[channel.id]} compact />{channel.id === selectedId ? <span className="equalizer"><i /><i /><i /></span> : <Play size={13} />}</button>)}{filtered.length > visible && <button className="text-button player-more-channels" onClick={() => setVisible(previous => previous + 80)}>Tampilkan {Math.min(80, filtered.length - visible)} lainnya</button>}{!filtered.length && <p className="player-no-results">Channel tidak ditemukan.</p>}</div></aside>;
+  useEffect(() => setVisible(48), [search, onlyOnline]);
+  return <aside className="player-channel-sidebar"><header><h3>Channel lainnya</h3><div className="player-sidebar-meta"><button type="button" className={`sidebar-online-toggle ${onlyOnline ? 'active' : ''}`} onClick={() => setOnlyOnline(prev => !prev)} aria-pressed={onlyOnline}>Online</button><span>{filtered.length}</span></div></header><div className="player-search"><Search size={16} /><input aria-label="Cari channel di pemutar" placeholder="Cari channel…" value={search} onChange={event => setSearch(event.target.value)} /></div><div className="player-channel-list">{filtered.slice(0, visible).map(channel => { const st = healthStatuses[channel.id]; const isOffline = st === 'offline' && channel.id !== selectedId; return <button key={channel.id} className={`player-channel-item ${channel.id === selectedId ? 'active' : ''} ${isOffline ? 'is-offline-item' : ''}`} aria-disabled={isOffline || undefined} onFocus={() => { if (!isOffline) onWarm?.(channel); }} onClick={() => onPlay(channel)}><div className="mini-channel-logo"><ChannelLogo channel={channel} small /></div><span><strong>{channel.name}</strong><small>{channel.category}</small></span><ChannelHealthBadge status={st} compact />{channel.id === selectedId ? <span className="equalizer"><i /><i /><i /></span> : !isOffline && <Play size={13} />}</button>; })}{filtered.length > visible && <button className="text-button player-more-channels" onClick={() => setVisible(previous => previous + 48)}>Tampilkan {Math.min(48, filtered.length - visible)} lainnya</button>}{!filtered.length && <p className="player-no-results">Channel tidak ditemukan.</p>}</div></aside>;
 });
 
 function Diagnostics({ state, onDownload }) {
@@ -100,7 +99,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   useEffect(() => {
     const video = videoRef.current;
     video.volume = 0.8;
-    const engine = new PlaybackEngine(video, { Hls, onState: setPlayback, onWatched: id => callbacks.current.onWatched(id) });
+    const engine = new PlaybackEngine(video, { onState: setPlayback, onWatched: id => callbacks.current.onWatched(id) });
     engineRef.current = engine;
     const volumeChange = () => { setVolume(video.volume); setMuted(video.muted); };
     video.addEventListener('volumechange', volumeChange);

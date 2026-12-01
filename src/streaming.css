@@ -158,3 +158,178 @@
   .diagnostic-grid strong { font-size: 10px; }
   .recovery-message { font-size: 8px; }
 }
+
+/* Light Mode Overrides for Streaming Settings, Quality Panel & Diagnostics */
+:root[data-theme="light"] .engine-version {
+  background: #eaf0e4 !important;
+  border-color: #c3d1bd;
+  color: #31492f !important;
+}
+:root[data-theme="light"] .global-quality-symbol {
+  background: linear-gradient(140deg, #fff3eb, #edf4ea);
+  border-color: #e6bfa9;
+  color: #b8451d;
+}
+:root[data-theme="light"] .global-quality-symbol span {
+  background: #ffffff;
+  color: #9e3814;
+}
+:root[data-theme="light"] .setting-kicker,
+:root[data-theme="light"] .global-quality-setting p {
+  color: #546655;
+}
+:root[data-theme="light"] .global-quality-footer {
+  background: #f5f8f3;
+  border-top-color: #dfe7da;
+}
+:root[data-theme="light"] .global-quality-footer > span,
+:root[data-theme="light"] .quality-honesty-note {
+  color: #516352;
+}
+:root[data-theme="light"] .quality-honesty-note {
+  background: #ffffff;
+}
+:root[data-theme="light"] .streaming-budget-note {
+  background: #eef6ec;
+  border-top-color: #d3e2cf;
+  color: #2c4a2b;
+}
+:root[data-theme="light"] .channel-quality-toolbar {
+  border-bottom-color: #e2e9dd;
+}
+:root[data-theme="light"] .channel-quality-toolbar .player-search {
+  background: #f7faf6;
+}
+:root[data-theme="light"] .custom-only-button {
+  background: #f4f7f2;
+  border-color: #cbd6c6;
+  color: #425443;
+}
+:root[data-theme="light"] .custom-only-button.active {
+  background: #fdeee7;
+  border-color: #e2a286;
+  color: #b5431b;
+}
+:root[data-theme="light"] .channel-quality-row {
+  border-bottom-color: #e6ede2;
+}
+:root[data-theme="light"] .channel-quality-row strong {
+  color: #182219;
+}
+:root[data-theme="light"] .channel-quality-row > div > span,
+:root[data-theme="light"] .channel-settings-empty,
+:root[data-theme="light"] .more-quality-channels span {
+  color: #556756;
+}
+:root[data-theme="light"] .channel-quality-row .mini-channel-logo {
+  background: #eef3eb;
+}
+:root[data-theme="light"] .more-quality-channels {
+  color: #b5431b;
+}
+:root[data-theme="light"] .playback-quality-summary {
+  border-top-color: #dfe6da;
+  border-bottom-color: #dfe6da;
+  color: #2f4130;
+}
+:root[data-theme="light"] .playback-quality-summary > span:nth-child(2),
+:root[data-theme="light"] .playback-quality-summary em {
+  color: #586a59;
+}
+:root[data-theme="light"] .playback-quality-summary > button {
+  color: #b5431b;
+}
+:root[data-theme="light"] .quality-panel:not(.floating) {
+  background: #f8faf7;
+  border-color: #d2ddd0;
+}
+:root[data-theme="light"] .quality-panel.floating {
+  background: #fffffffa;
+  border-color: #cbd7c6;
+  box-shadow: 0 16px 46px #1420152b;
+}
+:root[data-theme="light"] .quality-panel-icon {
+  background: #fff2eb;
+  border-color: #ebc2ac;
+  color: #b5431b;
+}
+:root[data-theme="light"] .quality-panel h3 {
+  color: #172118;
+}
+:root[data-theme="light"] .quality-panel > header p,
+:root[data-theme="light"] .quality-panel > footer > p {
+  color: #556756;
+}
+:root[data-theme="light"] .quality-scope {
+  background: #edf2e9;
+  border-color: #cfdaca;
+}
+:root[data-theme="light"] .quality-scope > button {
+  color: #495b4a;
+}
+:root[data-theme="light"] .quality-scope > button.active {
+  background: #ffffff;
+  border-color: #cbd6c6;
+  color: #b5431b;
+}
+:root[data-theme="light"] .quality-choice {
+  background: #ffffff;
+  border-color: #cfdaca;
+  color: #263527;
+}
+:root[data-theme="light"] .quality-choice span {
+  color: #5a6c5b;
+}
+:root[data-theme="light"] .quality-choice:hover {
+  background: #f2f6ef;
+  border-color: #9cb096;
+}
+:root[data-theme="light"] .quality-choice.selected {
+  background: #fff2eb;
+  border-color: #d97e59;
+  color: #a83b15;
+}
+:root[data-theme="light"] .quality-choice.selected span,
+:root[data-theme="light"] .quality-choice > svg {
+  color: #b8451d;
+}
+:root[data-theme="light"] .quality-source-facts,
+:root[data-theme="light"] .quality-panel-options > div,
+:root[data-theme="light"] .quality-panel-options > label {
+  border-bottom-color: #dfe7da;
+}
+:root[data-theme="light"] .quality-source-facts > span,
+:root[data-theme="light"] .quality-panel-options small {
+  color: #566857;
+}
+:root[data-theme="light"] .quality-source-facts strong,
+:root[data-theme="light"] .quality-panel-options strong {
+  color: #1a241b;
+}
+:root[data-theme="light"] .quality-info {
+  background: #fff8ed;
+  border-color: #ebd0a7;
+  color: #7c420c;
+}
+:root[data-theme="light"] .stream-diagnostics {
+  background: #f6f9f4;
+  border-color: #d4ded0;
+}
+:root[data-theme="light"] .stream-diagnostics > header > div {
+  color: #355433;
+}
+:root[data-theme="light"] .stream-diagnostics h3,
+:root[data-theme="light"] .diagnostic-grid strong {
+  color: #182219;
+}
+:root[data-theme="light"] .stream-diagnostics .text-button {
+  color: #b5431b;
+}
+:root[data-theme="light"] .diagnostic-grid span,
+:root[data-theme="light"] .stream-diagnostics > p {
+  color: #566857;
+}
+:root[data-theme="light"] .stream-diagnostics > p {
+  border-top-color: #dce5d7;
+}
+
