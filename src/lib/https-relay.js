@@ -308,7 +308,7 @@ async function tryFetchMirroredPlaylist(slug, { signal, doFetch }) {
   if (!slug || typeof globalThis.location === 'undefined') return null;
   const timed = createTimedSignal(signal, 7000);
   try {
-    const mirrorUrl = new URL(assetUrl(`playlists/${slug}.m3u`), globalThis.location.origin || 'https://putra1996.github.io').href;
+    const mirrorUrl = new URL(assetUrl(`katalog/${slug}.m3u`), globalThis.location.origin || 'https://putra1996.github.io').href;
     const mirrorRes = await doFetch(mirrorUrl, {
       method: 'GET',
       cache: 'reload',

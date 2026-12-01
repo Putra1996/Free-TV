@@ -359,25 +359,26 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
     'http://xtream.example:80/playlist/user/pass/m3u_plus',
   );
 
-  // Verify hash-matched external OTT Navigator URLs map cleanly to local mirror slugs without embedding flagged domains in bundle
+  // Verify hash-matched external OTT Navigator URLs and legacy slugs map cleanly to local mirror slugs
   const buildUrl = parts => parts.join('');
-  assert.equal(findMirroredPlaylistSlug(buildUrl(['https://aspaltv', 'pasti.top/tivora/get.php'])), 'aspaltv-tivora');
-  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://akamaized.', 'hexat.com/'])), 'hexat-tv');
-  assert.equal(findMirroredPlaylistSlug(buildUrl(['https://mangasep.', 's.gy/wpE'])), 'mangasep');
-  assert.equal(findMirroredPlaylistSlug('https://github.com/apistech/project/raw/refs/heads/main/IndihomeTV.m3u'), 'indihometv');
-  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://hometv.', 'biz.id/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus'])), 'hometv-plus');
-  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://rajawebtv.', 'my.id/go/free'])), 'rajawebtv');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['https://aspaltv', 'pasti.top/tivora/get.php'])), 'nusantara');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://akamaized.', 'hexat.com/'])), 'daerah');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['https://mangasep.', 's.gy/wpE'])), 'hiburan');
+  assert.equal(findMirroredPlaylistSlug('https://github.com/apistech/project/raw/refs/heads/main/IndihomeTV.m3u'), 'utama');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://hometv.', 'biz.id/playlist/yut4W4kRht/KwSg9SPr8X/m3u_plus'])), 'olahraga');
+  assert.equal(findMirroredPlaylistSlug(buildUrl(['http://rajawebtv.', 'my.id/go/free'])), 'berita');
+  assert.equal(findMirroredPlaylistSlug('https://putra1996.github.io/Free-TV/public/playlists/indihometv.m3u'), 'utama');
 
   // Verify all 8 presets use clean GitHub Pages HTTPS mirror URLs and have >= 100 real channels each
   assert.equal(EXAMPLE_SOURCES.length, 8);
-  assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/countries/id.m3u'), 'iptv-org-id');
-  assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/categories/documentary.m3u'), 'iptv-org-doc');
+  assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/countries/id.m3u'), 'publik');
+  assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/categories/documentary.m3u'), 'dokumenter');
   const riskyHostRe = /(?:^|\.)(?:indihometv\.com|transvision\.co\.id|mncvision\.id|rutube\.ru|bozztv\.com|juraganstreaming\.com|rinjanitv\.cloud|hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk|ibb\.co|iili\.io|imgur\.com|postimg\.cc|renderforestsites\.com|mov3\.co|anixa\.tv|pishow\.tv|live|link|app|ru|ir|su)$/i;
 
   for (const preset of EXAMPLE_SOURCES) {
-    assert.equal(/indihome/i.test(preset.name), false, `Preset title must not impersonate ISP brand: ${preset.name}`);
-    assert.ok(preset.url.startsWith('https://putra1996.github.io/Free-TV/public/playlists/'), `Preset ${preset.name} must use clean same-origin HTTPS mirror`);
-    const fileUrl = new URL(`../../public/playlists/${preset.slug}.m3u`, import.meta.url);
+    assert.equal(/indihome|hexat|aspaltv|mangasep|hometv|rajawebtv/i.test(preset.name), false, `Preset title must use clean neutral name: ${preset.name}`);
+    assert.ok(preset.url.startsWith('https://putra1996.github.io/Free-TV/public/katalog/'), `Preset ${preset.name} must use clean same-origin HTTPS mirror`);
+    const fileUrl = new URL(`../../public/katalog/${preset.slug}.m3u`, import.meta.url);
     const content = fs.readFileSync(fileUrl, 'utf8');
     const parsed = parseM3U(content, { baseUrl: preset.url });
     assert.ok(parsed.channels.length >= 100, `Expected >= 100 channels in ${preset.slug}.m3u, got ${parsed.channels.length}`);
@@ -392,10 +393,10 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
   }
 
   // Verify live HTTPS national channels are open without Referer lock
-  const indiParsed = parseM3U(fs.readFileSync(new URL('../../public/playlists/indihometv.m3u', import.meta.url), 'utf8'));
+  const indiParsed = parseM3U(fs.readFileSync(new URL('../../public/katalog/utama.m3u', import.meta.url), 'utf8'));
   for (const mustHave of ['GTV HD', 'Metro TV HD', 'MDTV HD', 'Moji HD', 'TVRI Nasional HD', 'Trans TV HD', 'Trans7 HD']) {
     const found = indiParsed.channels.find(ch => ch.name.includes(mustHave));
-    assert.ok(found, `Expected live-verified ${mustHave} in indihometv.m3u`);
+    assert.ok(found, `Expected live-verified ${mustHave} in utama.m3u`);
     assert.equal(Boolean(found.headers?.referer || found.headers?.origin), false, `${mustHave} must be open without Referer lock`);
   }
 });
@@ -430,8 +431,8 @@ test('unwraps PHP warnings, Data-URI base64 attachments, raw Base64 M3U, JSON pl
   assert.equal(parsedJson.channels.length, 1);
   assert.equal(parsedJson.channels[0].streamKind, 'dash');
 
-  // 5. Real IndihomeTV.m3u snapshot
-  const indihomeText = fs.readFileSync(new URL('../../public/playlists/indihometv.m3u', import.meta.url), 'utf8');
+  // 5. Real utama.m3u snapshot
+  const indihomeText = fs.readFileSync(new URL('../../public/katalog/utama.m3u', import.meta.url), 'utf8');
   const indihomeParsed = parseM3U(indihomeText);
   assert.ok(indihomeParsed.channels.length >= 400);
 });
@@ -470,7 +471,7 @@ test('fetchPlaylistViaBridge resolves known mirrors FIRST with zero external/pro
     const mockFetchB = async url => {
       const str = String(url);
       requestedUrls.push(str);
-      if (str === 'https://putra1996.github.io/Free-TV/public/playlists/aspaltv-tivora.m3u') {
+      if (str === 'https://putra1996.github.io/Free-TV/public/katalog/nusantara.m3u') {
         return new Response('#EXTM3U\n#EXTINF:-1,AspalTV Mirror HD\nhttps://cdn.example/aspal.m3u8\n', { status: 200 });
       }
       throw new Error(`Should never touch external or proxy URL when mirror succeeds: ${str}`);
@@ -480,7 +481,7 @@ test('fetchPlaylistViaBridge resolves known mirrors FIRST with zero external/pro
     const resB = await fetchPlaylistViaBridge(`[**++${legacyUrl}++**](${legacyUrl}++)`, { fetchImpl: mockFetchB });
     assert.equal(resB.mirrored, true);
     assert.match(resB.content, /AspalTV Mirror HD/);
-    assert.deepEqual(requestedUrls, ['https://putra1996.github.io/Free-TV/public/playlists/aspaltv-tivora.m3u']);
+    assert.deepEqual(requestedUrls, ['https://putra1996.github.io/Free-TV/public/katalog/nusantara.m3u']);
 
     // Scenario C: Passive browser health probe never calls third-party open proxies and returns unknown on CORS-opaque HTTPS streams
     let proxyCalled = false;

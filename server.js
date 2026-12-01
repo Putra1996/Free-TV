@@ -89,8 +89,8 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         let finalUrl = targetUrl;
         let lastError = null;
         const mirrorSlug = !upstream.requestPublic ? findMirroredPlaylistSlug(url) : null;
-        const mirrorFile = mirrorSlug ? path.join(directory, 'public', 'playlists', `${mirrorSlug}.m3u`) : '';
-        if (mirrorFile && /\/playlists\/[a-z0-9-]+\.m3u$/i.test(url) && fs.existsSync(mirrorFile)) {
+        const mirrorFile = mirrorSlug ? path.join(directory, 'public', 'katalog', `${mirrorSlug}.m3u`) : '';
+        if (mirrorFile && /\/(?:katalog|playlists)\/[a-z0-9-]+\.m3u$/i.test(url) && fs.existsSync(mirrorFile)) {
           content = fs.readFileSync(mirrorFile, 'utf8');
         }
         const playlistUAs = [
