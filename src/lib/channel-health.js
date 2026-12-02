@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isCleanStaticStreamUrl } from '../../lib/playlist.mjs';
 import { getCustomRelayUrl, probeStreamViaBridge } from './https-relay.js';
-import { isStaticHost } from './runtime.js';
+import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 const ONLINE_TTL_MS = 90 * 1000;
 const OFFLINE_TTL_MS = 75 * 1000;
@@ -85,7 +85,9 @@ export async function probeChannelBatch(channels, { signal, fetchImpl = globalTh
         }),
         signal,
       });
-      if (response.ok) {
+      if (isMissingApiResponse(response)) {
+        markStaticHost();
+      } else if (response.ok) {
         const payload = await response.json();
         const serverResults = payload?.results || {};
         const blockedSet = new Set(Array.isArray(payload?.networkBlockedIds) ? payload.networkBlockedIds : []);

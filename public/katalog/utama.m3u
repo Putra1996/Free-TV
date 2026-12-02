@@ -1,21 +1,32 @@
 #EXTM3U
 #EXTINF:-1 group-title="TV Indonesia",TVRI Nasional HD
 https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (Dens 2)
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
-#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (FMX)
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD
 https://atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
 #EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (Shield 1)
 https://atemeshield1-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (Shield 2)
+https://atemeshield2-voe.sysln.id/live/eds/IndosiarHD/mpd/IndosiarHD.mpd
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar (Maxstream)
+https://alibaba-cdn.cdnpub-maxstream.com/atm/DASH/indosiar/manifest.mpd
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=a79a188263724bfcaafc4a7c3b3cd8ce:4d4732d93e6720de0ef884d7106e14f7
 #EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD
+https://atemecdnbalancer-voe.sysln.id/live/eds/SCTVHD/mpd/SCTVHD.mpd
+#EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h217/01.m3u8
 #EXTINF:-1 group-title="TV Indonesia",GTV HD (720p)
 https://linier-gtv.rctiplus.id/gtv-sdi-avc1_1000000=7-mp4a_96000=1.m3u8
@@ -27,9 +38,14 @@ https://live.cnnindonesia.com/transtv/smil:transtv/chunklist_w2685575259_b744100
 https://live.cnnindonesia.com/trans7/smil:trans7/chunklist_w2685575259_b744100_sleng.m3u8
 #EXTINF:-1 group-title="TV Indonesia",MDTV HD
 https://op-flashcon-digdayahd-1.dens.tv/h/h223/02.m3u8
-#EXTINF:-1 group-title="TV Indonesia",Moji HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h210/01.m3u8
-#EXTINF:-1 group-title="TV Indonesia",Moji (Cadangan)
+#EXTINF:-1 tvg-id="Moji.id" group-title="TV Indonesia",Moji HD
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=052861ebedab473089d0e7480d0c5b63:4d51aa0304af98c449fdec1548a199f9
+#EXTINF:-1 tvg-id="Moji.id" group-title="TV Indonesia",Moji HD (FMX)
+https://atemeshield1-voe.sysln.id/live/eds/MOJIOChannel/mpd/MOJIOChannel.mpd
+#EXTINF:-1 tvg-id="Moji.id" group-title="TV Indonesia",Moji (Cadangan)
 https://dsgtq5sngxkde.cloudfront.net/moji/index.m3u8
 #EXTINF:-1 group-title="TV Indonesia",Kompas TV HD
 https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
@@ -37,6 +53,8 @@ https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
 https://op-group1-densxvisionhd-1.dens.tv/h/h40/01.m3u8
 #EXTINF:-1 group-title="TV Indonesia",BTV (1080p)
 https://lnd0t3b922.tenbytecdn.com/ta-sg1/90369cf5-6ac2-411d-b3d0-15fae10a2e2c/master.m3u8
+#EXTINF:-1 group-title="TV Indonesia",BTV HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h210/01.m3u8
 #EXTINF:-1 group-title="TV Indonesia",RTV HD
 https://rtvstream.rtv.co.id:4555/hls/rtv.m3u8
 #EXTINF:-1 group-title="Berita",CNBC Indonesia HD
@@ -177,14 +195,16 @@ https://dsgtq5sngxkde.cloudfront.net/tv5/index.m3u8
 https://60efd7a2b4d02.streamlock.net/a_kaernten/ngrp:livestream_all/playlist.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",DMI TV (576i)
 https://tvstreamcast.com/tawaftv.m3u8
-#EXTINF:-1 group-title="Indonesia Channels",Garuda TV (Flashcon)
+#EXTINF:-1 group-title="Indonesia Channels",RTV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8
+#EXTINF:-1 group-title="Indonesia Channels",Garuda TV HD
+https://hgmtv.com:19360/garudatvlivestreaming/1080p.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",I Am Channel (576p)
 https://61146e7ab7a66.streamlock.net:8089/tes/1/chunklist.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",MDTV (Vidio)
 https://op-flashcon-digdayahd-1.dens.tv/h/h223/02.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",Moji (Dens 2)
-https://op-flashcon-digdayahd-1.dens.tv/h/h210/index.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",SindoNews (Vision+)
 https://dsgtq5sngxkde.cloudfront.net/sindonews/index.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",SMTV (720p)
@@ -599,8 +619,8 @@ https://lightningnow70-samsungau.amagi.tv/playlist.m3u8
 #EXTVLCOPT:http-referrer=https://www.visionplus.id/
 #EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar V+
 https://d2tjypxxy769fn.cloudfront.net/out/v1/e930be336fed49e6b26a7554e113f7a4/index.mpd
-#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar (DensTV)
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/02.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar (DensTV 2)
+https://op-flashcon-digdayahd-1.dens.tv/h/h235/index.m3u8
 #EXTINF:-1 group-title="Hiburan",Buzzr (1080p)
 https://buzzrota-ono.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",FloHockey 24/7 (1080p)

@@ -370,15 +370,18 @@ https://play.accolamedia.id/accola/iberkah.stream/playlist.m3u8
 https://tvstreamcast.com/indonesiana.m3u8
 #EXTINF:-1 tvg-id="IndonesianaTV.id" data-source="Geulis TV" group-title="TV Indonesia",Indonesiana.TV (720p)
 https://kbtv.akamaized.net/hls/live/2031188/kanalbuya/playlist.m3u8
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD (Dens 2)
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
+https://atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",INDOSIAR
 https://atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mpd/IndosiarHD.mpd
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD
 https://op-flashcon-digdayahd-1.dens.tv/h/h217/01.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",INSPIRA TV
@@ -468,7 +471,7 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h223/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MDTV DENS
 https://op-flashcon-digdayahd-1.dens.tv/h/h223/01.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MDTV DENS 1
-https://op-group1-swiftservesd-1.dens.tv/h/h06/index.m3u8?app_type=web&userid=lite&chname=net
+https://op-flashcon-digdayahd-1.dens.tv/h/h06/index.m3u8?app_type=web&userid=lite&chname=net
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MEDS TV IMT
 https://flv.intechmedia.net/live/ch23.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MGS TV
@@ -486,7 +489,7 @@ https://linear-session.mncnow.id/mnctv/index.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MOJI
 https://stream.urfan.id/moji
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MOJI DENS
-https://op-flashcon-digdayahd-1.dens.tv/h/h210/01.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=052861ebedab473089d0e7480d0c5b63:4d51aa0304af98c449fdec1548a199f9
@@ -1535,7 +1538,7 @@ https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/ihys8nw4wv/out/v1
 #EXTINF:-1 tvg-id="itzplay.id" data-source="Geulis TV" group-title="Olahraga",Tsn 5 🇨🇦
 https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/cscevwljkq/out/v1/972185041b244140860b7d56398e9aaf/cenc.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TVRI SPORT
-https://op-group1-swiftservesd-1.dens.tv/s/s107/index.m3u8?app_type=web&userid=wnctpm5uf2j&chname=TVRI_Sport
+https://op-flashcon-digdayahd-1.dens.tv/s/s107/index.m3u8?app_type=web&userid=wnctpm5uf2j&chname=TVRI_Sport
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TVRI SPORT HD
 https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd

@@ -242,21 +242,24 @@ https://edge.medcom.id/live-edge/smil:mgnch.smil/playlist.m3u8
 #KODIPROP:inputstream.adaptive.license_key=828e0aba9825c3546a2831e4c0c36f7f:f85d3dcd38981368ab3da597e97ebdcc
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",MNC TV
 https://nxanv-live-cdn.mncnow.id/live/eds/MNCTV-HD/sa_dash_vmx/MNCTV-HD.mpd
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (Dens 2)
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (FMX)
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD
 https://atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (Shield 1)
+https://atemeshield1-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD
 https://op-flashcon-digdayahd-1.dens.tv/h/h217/01.m3u8
 #EXTINF:-1 tvg-id="Moji.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Moji
-https://op-flashcon-digdayahd-1.dens.tv/h/h210/index.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
 #EXTINF:-1 tvg-id="Moji.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Moji HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h210/01.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=6b7bbcf1d511a56e6b3ceda392e4fa33:d1766244d7c1c44efd4c67aafae3ee7b
@@ -297,7 +300,7 @@ https://rrinet.rri.co.id/hls/live.m3u8
 #EXTINF:-1 tvg-id="RRINet.id@SD" data-source="Goblog TV" group-title="TV Indonesia",RRI Net (1080p)
 https://private-streaming.rri.go.id/memfs/6f77c7b5-feb2-4935-9f89-e7e9fca0a54a_output_0.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",Rtv
-https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8?app_type=web&amp;userid=jjj&amp;chname=RTV
+https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8?app_type=web&userid=jjj&chname=RTV
 #EXTINF:-1 tvg-id="RajawaliTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV
 https://cdn-telkomsel-01.akamaized.net/Content/HLS/Live/channel(41869351-4a9c-4e57-b54b-8cf5dfc919e1)/index.m3u8
 #EXTINF:-1 tvg-id="RajawaliTV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",RTV

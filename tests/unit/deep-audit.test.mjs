@@ -467,4 +467,137 @@ test('Deep Audit 6: Server Mode /api/play + /api/dash HMAC proxy injects Referer
   }
 });
 
+test('Deep Audit 7: Android Chrome ClearKey preferredKeySystems, serialized Shaka detach teardown, and recovery notice clearing on playing', async () => {
+  const prevShaka = globalThis.shaka;
+  const eventsLog = [];
+  const configuredList = [];
+
+  class MockShakaPlayer {
+    static isBrowserSupported() { return true; }
+    constructor() {
+      this.id = configuredList.length + 1;
+    }
+    async attach() {
+      eventsLog.push(`attach:${this.id}`);
+    }
+    async detach() {
+      eventsLog.push(`detach-start:${this.id}`);
+      await new Promise(resolve => setTimeout(resolve, 25));
+      eventsLog.push(`detach-done:${this.id}`);
+    }
+    async destroy() {
+      eventsLog.push(`destroy:${this.id}`);
+    }
+    configure(cfg) {
+      configuredList.push(cfg);
+    }
+    getNetworkingEngine() {
+      return {
+        registerRequestFilter() {},
+        registerResponseFilter() {},
+      };
+    }
+    addEventListener() {}
+    getVariantTracks() { return [{ height: 720, width: 1280, bandwidth: 2800000 }]; }
+    isLive() { return true; }
+    async load() {
+      eventsLog.push(`load:${this.id}`);
+    }
+  }
+
+  globalThis.shaka = {
+    Player: MockShakaPlayer,
+    net: { NetworkingEngine: { RequestType: { MANIFEST: 0, SEGMENT: 1 } } },
+  };
+
+  try {
+    const mediaHandlers = new Map();
+    const fakeVideo = {
+      paused: false,
+      muted: true,
+      readyState: 4,
+      videoWidth: 1280,
+      videoHeight: 720,
+      currentTime: 1,
+      buffered: { length: 0 },
+      addEventListener(name, fn) { mediaHandlers.set(name, fn); },
+      removeEventListener(name, fn) { if (mediaHandlers.get(name) === fn) mediaHandlers.delete(name); },
+      play: async () => {},
+      pause() {},
+      removeAttribute() {},
+      setAttribute() {},
+      getAttribute: () => '',
+      load() {},
+    };
+    const fakeClient = {
+      size: () => ({ width: 0, height: 0 }),
+      levels: () => [],
+      codec: () => null,
+      bandwidth: () => 2500000,
+      performanceHint: () => null,
+      source: async channel => ({ kind: 'dash', streamUrl: channel.url, direct: true, capabilities: { transcoding: false } }),
+      rememberBandwidth() {},
+      rememberLevels() {},
+      rememberSize() {},
+      rememberCodec() {},
+      release() {},
+      close() {},
+    };
+
+    const states = [];
+    const engine = new PlaybackEngine(fakeVideo, {
+      client: fakeClient,
+      debounceMs: 0,
+      onState: st => states.push({ status: st.status, notice: st.notice }),
+    });
+
+    // Switch to Server 1 (Bone TV ClearKey DASH)
+    engine.switch({
+      id: 'ch-indosiar-bone-1',
+      name: 'Indosiar HD',
+      url: 'https://atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd',
+      drm: {
+        type: 'clearkey',
+        clearKeys: { '5eaddccd893a47ac8b65f9b31963a3ae': '881afa67ea57b41c1822d745d67559e6' },
+      },
+      headers: {},
+    }, { autoplay: true });
+
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.deepEqual(
+      configuredList[0]?.drm?.preferredKeySystems,
+      ['org.w3.clearkey'],
+      'ClearKey DASH must prioritize org.w3.clearkey so Android Chrome never selects hardware Widevine without license server',
+    );
+
+    // Simulate transient recovery notice followed by playing -> notice must clear automatically
+    engine.emit({ notice: 'Mengalihkan ke pemutar HLS langsung perangkat…' });
+    mediaHandlers.get('playing')?.();
+    assert.equal(engine.state.status, 'playing');
+    assert.equal(engine.state.notice, '', 'Transient recovery notice must clear once video enters playing state');
+
+    // Switch immediately to Server 2 (Bone TV Shield 1 ClearKey DASH) -> detach-done:1 MUST complete BEFORE attach:2!
+    engine.switch({
+      id: 'ch-indosiar-bone-2',
+      name: 'Indosiar HD (Shield 1)',
+      url: 'https://atemeshield1-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd',
+      drm: {
+        type: 'clearkey',
+        clearKeys: { '5eaddccd893a47ac8b65f9b31963a3ae': '881afa67ea57b41c1822d745d67559e6' },
+      },
+      headers: {},
+    }, { autoplay: true });
+
+    await new Promise(resolve => setTimeout(resolve, 60));
+    const detachDoneIdx = eventsLog.indexOf('detach-done:1');
+    const attach2Idx = eventsLog.indexOf('attach:2');
+    assert.ok(detachDoneIdx >= 0 && attach2Idx > detachDoneIdx, `Shaka detach of Server 1 must finish before Server 2 attaches: ${eventsLog.join(' -> ')}`);
+
+    engine.dispose();
+  } finally {
+    globalThis.shaka = prevShaka;
+  }
+});
+
+
 
