@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, getCustomRelayUrl } from './https-relay.js';
+import { clearChannelHealthCache } from './channel-health.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 export const DEFAULT_SETTINGS = DEFAULT_STREAM_SETTINGS;
@@ -107,7 +108,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v11';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v12';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
@@ -195,8 +196,10 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v8');
       localStorage.removeItem('tivora.preset-pack.v9');
       localStorage.removeItem('tivora.preset-pack.v10');
+      localStorage.removeItem('tivora.preset-pack.v11');
     } catch {}
     const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
+    if (!packApplied) clearChannelHealthCache();
     const rawStored = readStorage('tivora.playlists.v1', null);
     const rawList = Array.isArray(rawStored)
       ? rawStored

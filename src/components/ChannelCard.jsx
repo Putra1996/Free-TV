@@ -9,7 +9,7 @@ export function ChannelHealthBadge({ status, compact = false }) {
   const title = status === 'online'
     ? 'Channel aktif dan siap diputar sekarang'
     : status === 'offline'
-      ? 'Sumber siaran sedang offline — tidak dapat dibuka'
+      ? 'Sumber belum merespons pemeriksaan — klik untuk mencoba atau beralih otomatis ke server cadangan'
       : 'Memeriksa ketersediaan siaran secara realtime…';
   return (
     <span className={`channel-health-badge is-${status} ${compact ? 'is-compact' : ''}`} title={title} aria-label={`Status ${label}`}>
@@ -39,10 +39,9 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
         type="button"
         className="channel-play"
         data-channelplay="true"
-        aria-disabled={isOffline || undefined}
         onFocus={() => { if (!isOffline) onWarm?.(channel); }}
         onClick={() => onPlay(channel)}
-        aria-label={isOffline ? `${channel.name} sedang offline` : `Tonton ${channel.name}`}
+        aria-label={`Tonton ${channel.name}`}
       >
         <div className="channel-art">
           <span className="channel-number">{String(channel.number || 1).padStart(3, '0')}</span>
@@ -55,7 +54,7 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
             </span>
           )}
           <span className={`channel-hover-play ${isOffline ? 'is-offline-hover' : ''}`}>
-            {isOffline ? <WifiOff size={18} /> : <Play size={20} fill="currentColor" />}
+            <Play size={20} fill="currentColor" />
           </span>
         </div>
         <div className="channel-details">

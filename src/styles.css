@@ -1392,7 +1392,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   background: #191b19;
 }
 .channel-card.is-channel-offline .channel-play {
-  cursor: not-allowed;
+  cursor: pointer;
 }
 .channel-card.is-channel-offline .channel-name {
   color: #9aa396;

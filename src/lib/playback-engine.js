@@ -286,6 +286,16 @@ export class PlaybackEngine {
     listen('ended', () => { this.emit({ paused: true, status: 'ready', notice: 'Siaran atau video telah berakhir.' }); });
     listen('error', () => {
       if (!this.video.error || !this.video.getAttribute('src')) return;
+      if (pipeline.native && !pipeline.source?.direct && !pipeline.directBrowserFallbackTried && /^https:\/\//i.test(pipeline.channel?.url || '') && !(pipeline.channel?.headers?.referer || pipeline.channel?.headers?.origin)) {
+        pipeline.directBrowserFallbackTried = true;
+        pipeline.source = { ...pipeline.source, streamUrl: pipeline.channel.url, direct: true };
+        const directUrl = wrapUrlForHttpsPlayback(pipeline.channel.url);
+        this.emit({ status: 'recovering', notice: 'Mengalihkan ke koneksi langsung browser…' });
+        this.video.setAttribute?.('src', directUrl);
+        this.video.src = directUrl;
+        this.video.load();
+        return;
+      }
       if (pipeline.native && pipeline.nativeFallbackTried && !pipeline.relayFallbackTried && pipeline.source?.kind === 'hls' && this.Hls?.isSupported?.()) {
         pipeline.relayFallbackTried = true;
         pipeline.native = false;
@@ -299,7 +309,7 @@ export class PlaybackEngine {
     });
   }
 
-  async startDashPipeline(pipeline, manifestUrl, { forceRelay = false } = {}) {
+  async startDashPipeline(pipeline, manifestUrl, { forceRelay = false, bypassServerProxy = false } = {}) {
     const { channel } = pipeline;
     if (channel.drm && globalThis.isSecureContext === false) {
       this.fail(pipeline, 'Siaran terenkripsi ClearKey/DRM memerlukan konteks aman (HTTPS atau localhost). Buka aplikasi melalui HTTPS atau localhost.');
@@ -341,7 +351,7 @@ export class PlaybackEngine {
     if (Object.keys(drmConfig).length) playerConfig.drm = drmConfig;
     dashPlayer.configure?.(playerConfig);
 
-    const serverDashProxy = String(pipeline.source?.dashProxy || '');
+    const serverDashProxy = bypassServerProxy ? '' : String(pipeline.source?.dashProxy || '');
     const needsUpstreamHeaders = Boolean(channel.headers?.referer || channel.headers?.origin || channel.headers?.['user-agent']);
     const useServerDashProxy = Boolean(serverDashProxy && (forceRelay || needsUpstreamHeaders || /^http:\/\//i.test(manifestUrl)));
     const manifestOriginMap = new Map();
@@ -399,7 +409,15 @@ export class PlaybackEngine {
         if (!this.active(pipeline)) return;
         pipeline.dashPlayer = null;
         this.emit({ status: 'recovering', notice: 'Mencoba jalur relay untuk siaran MPEG-DASH…' });
-        return this.startDashPipeline(pipeline, manifestUrl, { forceRelay: true });
+        return this.startDashPipeline(pipeline, manifestUrl, { forceRelay: true, bypassServerProxy });
+      }
+      if (useServerDashProxy && !bypassServerProxy && /^https:\/\//i.test(manifestUrl)) {
+        await dashPlayer.detach?.().catch?.(() => {});
+        await dashPlayer.destroy().catch(() => {});
+        if (!this.active(pipeline)) return;
+        pipeline.dashPlayer = null;
+        this.emit({ status: 'recovering', notice: 'Mengalihkan ke koneksi langsung browser…' });
+        return this.startDashPipeline(pipeline, manifestUrl, { forceRelay: false, bypassServerProxy: true });
       }
       const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !serverDashProxy && !getCustomRelayUrl();
       if (hasLockedHeaders) {
@@ -570,6 +588,25 @@ export class PlaybackEngine {
   networkFailure(pipeline, data = {}) {
     if (!this.active(pipeline)) return;
     const status = data.response?.code || data.networkDetails?.status || 0;
+    if (
+      !pipeline.source?.direct
+      && !pipeline.conversion
+      && !pipeline.hasPlayed
+      && !pipeline.directBrowserFallbackTried
+      && pipeline.source?.kind === 'hls'
+      && String(pipeline.source?.streamUrl || '').startsWith('/api/stream')
+      && [502, 504].includes(status)
+      && /^https:\/\//i.test(pipeline.channel?.url || '')
+      && !(pipeline.channel?.headers?.referer || pipeline.channel?.headers?.origin)
+    ) {
+      pipeline.directBrowserFallbackTried = true;
+      pipeline.source = { ...pipeline.source, streamUrl: pipeline.channel.url, direct: true };
+      try { pipeline.hls?.destroy?.(); } catch {}
+      pipeline.hls = null;
+      this.emit({ status: 'recovering', notice: 'Mengalihkan ke koneksi langsung browser…' });
+      this.startHlsPipeline(pipeline, { allowNativeBypass: Boolean(this.canPlayNativeHls()) });
+      return;
+    }
     if (pipeline.source?.direct && pipeline.source?.kind === 'hls' && /^https:\/\//i.test(pipeline.source.streamUrl) && this.switchToNativeHls(pipeline)) {
       this.emit({ status: 'recovering', notice: 'Mengalihkan ke pemutar HLS langsung perangkat…' });
       return;

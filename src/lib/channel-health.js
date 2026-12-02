@@ -53,7 +53,7 @@ export function clearChannelHealthCache() {
   healthCache.clear();
 }
 
-export async function probeChannelBatch(channels, { signal, fetchImpl = globalThis.fetch, concurrency = 4, onProgress, allowGateways = true } = {}) {
+export async function probeChannelBatch(channels, { signal, fetchImpl = globalThis.fetch, concurrency = 4, onProgress, allowGateways = Boolean(getCustomRelayUrl()) } = {}) {
   const valid = (channels || []).filter(item => item?.id);
   if (!valid.length) return {};
 
@@ -71,45 +71,63 @@ export async function probeChannelBatch(channels, { signal, fetchImpl = globalTh
   if (Object.keys(immediate).length) onProgress?.({ ...immediate });
   if (!networkTargets.length) return immediate;
 
+  let browserTargets = networkTargets;
+  const results = { ...immediate };
+
   if (!isStaticHost()) {
     try {
+      const targetSlice = networkTargets.slice(0, 24);
       const response = await fetchImpl('/api/probe', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-tivora-client': 'web' },
         body: JSON.stringify({
-          channels: networkTargets.slice(0, 24).map(item => ({ id: item.id, url: item.url, headers: item.headers || {} })),
+          channels: targetSlice.map(item => ({ id: item.id, url: item.url, headers: item.headers || {} })),
         }),
         signal,
       });
       if (response.ok) {
         const payload = await response.json();
-        const results = { ...immediate, ...(payload?.results || {}) };
-        for (const [id, status] of Object.entries(payload?.results || {})) {
-          setCachedChannelHealth(id, status);
+        const serverResults = payload?.results || {};
+        const blockedSet = new Set(Array.isArray(payload?.networkBlockedIds) ? payload.networkBlockedIds : []);
+        const fallbackCandidates = [];
+        const serverPatch = {};
+
+        for (const item of targetSlice) {
+          const st = serverResults[item.id];
+          const canBrowserVerify = /^https:\/\//i.test(item.url || '')
+            && !(item.headers?.referer || item.headers?.origin)
+            && item.drm?.type !== 'widevine';
+          if (st === 'offline' && blockedSet.has(item.id) && canBrowserVerify) {
+            fallbackCandidates.push(item);
+          } else if (st) {
+            results[item.id] = st;
+            serverPatch[item.id] = st;
+            setCachedChannelHealth(item.id, st);
+          }
         }
-        onProgress?.(results);
-        return results;
+        if (Object.keys(serverPatch).length) onProgress?.({ ...results });
+        if (!fallbackCandidates.length) return results;
+        browserTargets = fallbackCandidates;
       }
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
     }
   }
 
-  const results = { ...immediate };
   let cursor = 0;
-  const workerCount = Math.max(1, Math.min(concurrency, networkTargets.length));
+  const workerCount = Math.max(1, Math.min(concurrency, browserTargets.length));
 
   const workers = Array.from({ length: workerCount }, async () => {
-    while (cursor < networkTargets.length) {
+    while (cursor < browserTargets.length) {
       if (signal?.aborted) return;
-      const target = networkTargets[cursor++];
+      const target = browserTargets[cursor++];
       const status = await probeStreamViaBridge(target.url, {
         signal,
         fetchImpl,
         allowGateways,
       });
       if (signal?.aborted) return;
-      const resolved = status === 'online' ? 'online' : 'offline';
+      const resolved = status === 'online' ? 'online' : status === 'unknown' ? 'unknown' : 'offline';
       results[target.id] = resolved;
       setCachedChannelHealth(target.id, resolved);
       onProgress?.({ [target.id]: resolved });
@@ -204,7 +222,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
     probeChannelBatch(networkTargets, {
       signal: controller.signal,
       concurrency: 3,
-      allowGateways: true,
+      allowGateways: Boolean(getCustomRelayUrl()),
       onProgress: partial => {
         setStatuses(prev => ({ ...prev, ...partial }));
       },
@@ -303,13 +321,13 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
         await probeChannelBatch(slice, {
           signal: controller.signal,
           concurrency: 4,
-          allowGateways: true,
+          allowGateways: Boolean(getCustomRelayUrl()),
           onProgress: partial => {
             setStatuses(prev => ({ ...prev, ...partial }));
             for (const st of Object.values(partial)) {
               scanned++;
               if (st === 'online') online++;
-              else offline++;
+              else if (st === 'offline') offline++;
             }
             setScanProgress({ active: true, scanned, total: targets.length, online, offline });
           },
@@ -333,8 +351,8 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
       return preflight;
     }
     setStatuses(prev => ({ ...prev, [channel.id]: 'checking' }));
-    const res = await probeChannelBatch([channel], { concurrency: 1, allowGateways: true });
-    const next = res[channel.id] || 'offline';
+    const res = await probeChannelBatch([channel], { concurrency: 1, allowGateways: Boolean(getCustomRelayUrl()) });
+    const next = res[channel.id] || 'unknown';
     setStatuses(prev => ({ ...prev, [channel.id]: next }));
     return next;
   }, [markChannelStatus]);
