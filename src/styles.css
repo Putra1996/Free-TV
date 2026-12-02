@@ -3069,6 +3069,22 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   color: #5c6e5d;
 }
 
+.live-source-bar {
+  margin-bottom: 12px;
+}
+
+.channel-meta-live-source {
+  color: #ff9c7a;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-theme="light"] .channel-meta-live-source {
+  color: #9e3512;
+}
+
 @media (max-width: 800px) {
   .home-minimal-hub {
     padding: 14px;

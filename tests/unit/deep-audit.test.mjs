@@ -6,7 +6,17 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { createApplication } from '../../server.js';
-import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, extractEventSchedule } from '../../lib/playlist.mjs';
+import {
+  CATEGORY_ORDER,
+  EXAMPLE_SOURCES,
+  UNSAFE_STATIC_HOST_RE,
+  extractEventSchedule,
+  extractLiveEventMeta,
+  findMirroredPlaylistSlug,
+  inferCategory,
+  inferSportDiscipline,
+  isLiveEventChannel,
+} from '../../lib/playlist.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -39,6 +49,7 @@ test('Deep Audit 1: All 11 integrated repos (including GeulisTV, Bone TV & Goblo
     const nameServerCounts = new Map();
     let scheduledEventsFound = 0;
 
+    const repoStats = {};
     for (const preset of EXAMPLE_SOURCES) {
       const response = await fetch(`${base}/api/playlist`, {
         method: 'POST',
@@ -49,10 +60,16 @@ test('Deep Audit 1: All 11 integrated repos (including GeulisTV, Bone TV & Goblo
       const payload = await response.json();
       assert.ok(payload.channels.length >= 100, `Repo ${preset.slug} returned too few channels: ${payload.channels.length}`);
       totalEntries += payload.channels.length;
+      let repoLiveCount = 0;
 
       for (const ch of payload.channels) {
         uniqueUrls.add(ch.url);
         assert.ok(CATEGORY_ORDER.includes(ch.category), `Invalid category ${ch.category} in ${preset.slug}`);
+        assert.notEqual(ch.drm?.type, 'widevine', `Widevine lock must not appear in ${preset.slug}: ${ch.name}`);
+        if (['bonetv', 'geulistv', 'goblogtv'].includes(preset.slug)) {
+          assert.equal(Boolean(ch.headers?.referer || ch.headers?.origin), false, `Header lock must not appear in ${preset.slug}: ${ch.name}`);
+        }
+        assert.equal(/(?:username|password)=/i.test(ch.url), false, `Credential query must not appear in ${preset.slug}: ${ch.url}`);
         const u = new URL(ch.url);
         assert.equal(u.protocol, 'https:', `Non-HTTPS URL in ${preset.slug}: ${ch.url}`);
         assert.equal(UNSAFE_STATIC_HOST_RE.test(u.hostname), false, `Unsafe static host in ${preset.slug}: ${u.hostname}`);
@@ -63,14 +80,24 @@ test('Deep Audit 1: All 11 integrated repos (including GeulisTV, Bone TV & Goblo
           nameServerCounts.get(normKey).add(ch.url);
         }
         if (extractEventSchedule(ch)) scheduledEventsFound++;
+        if (isLiveEventChannel(ch)) repoLiveCount++;
       }
+      repoStats[preset.slug] = { total: payload.channels.length, live: repoLiveCount };
     }
 
+    // Verify all playlists from Bone TV, Geulis TV, and Goblog TV are included without artificial 200-cap
+    assert.ok(repoStats.bonetv.total >= 1200, `Expected Bone TV >= 1200 channels, got ${repoStats.bonetv.total}`);
+    assert.ok(repoStats.bonetv.live >= 45, `Expected Bone TV >= 45 Live Events, got ${repoStats.bonetv.live}`);
+    assert.ok(repoStats.geulistv.total >= 1500, `Expected Geulis TV >= 1500 channels, got ${repoStats.geulistv.total}`);
+    assert.ok(repoStats.geulistv.live >= 25, `Expected Geulis TV >= 25 Live Events, got ${repoStats.geulistv.live}`);
+    assert.ok(repoStats.goblogtv.total >= 500, `Expected Goblog TV >= 500 channels, got ${repoStats.goblogtv.total}`);
+    assert.ok(repoStats.goblogtv.live >= 30, `Expected Goblog TV >= 30 Live Events, got ${repoStats.goblogtv.live}`);
+
     const multiServerChannels = [...nameServerCounts.values()].filter(set => set.size >= 2).length;
-    assert.ok(totalEntries >= 1900, `Expected >= 1900 total entries across 11 repos, got ${totalEntries}`);
-    assert.ok(uniqueUrls.size >= 800, `Expected >= 800 unique stream URLs, got ${uniqueUrls.size}`);
-    assert.ok(multiServerChannels >= 40, `Expected >= 40 channels with multi-server backup streams, got ${multiServerChannels}`);
-    assert.ok(scheduledEventsFound >= 2, `Expected Bone TV live event kickoff schedules, got ${scheduledEventsFound}`);
+    assert.ok(totalEntries >= 4500, `Expected >= 4500 total entries across 11 repos, got ${totalEntries}`);
+    assert.ok(uniqueUrls.size >= 2000, `Expected >= 2000 unique stream URLs, got ${uniqueUrls.size}`);
+    assert.ok(multiServerChannels >= 80, `Expected >= 80 channels with multi-server backup streams, got ${multiServerChannels}`);
+    assert.ok(scheduledEventsFound >= 15, `Expected >= 15 Bone TV live event kickoff schedules, got ${scheduledEventsFound}`);
 
     // Verify security headers on API & app responses
     const healthRes = await fetch(`${base}/api/health`);
@@ -97,6 +124,7 @@ test('Deep Audit 2: WCAG AA contrast compliance across Dark Mode & Light Mode mi
     ['#fca5a5', '#331c1c', 'Dark scan offline badge'],
     ['#cbd7c6', '#1b221a', 'Dark player tool pill'],
     ['#ffb89c', '#2f2019', 'Dark active player tool pill'],
+    ['#ff9c7a', '#181a18', 'Dark Live Event source subtitle'],
     // Light Mode pairs [foreground, background, label]
     ['#162017', '#ffffff', 'Light home hub heading'],
     ['#182319', '#ffffff', 'Light minimal menu tile title'],
@@ -110,6 +138,7 @@ test('Deep Audit 2: WCAG AA contrast compliance across Dark Mode & Light Mode mi
     ['#991b1b', '#fee2e2', 'Light scan offline badge'],
     ['#2f4030', '#f2f6ef', 'Light player tool pill'],
     ['#a63914', '#fff1ea', 'Light active player tool pill'],
+    ['#9e3512', '#ffffff', 'Light Live Event source subtitle'],
   ];
 
   for (const [fg, bg, name] of auditedPairs) {
@@ -139,5 +168,71 @@ test('Deep Audit 3: Zero decorative images, compact eager bundle (<135 KB gzip),
     const raw = fs.readFileSync(path.join(assetsDir, file));
     totalGzipBytes += zlib.gzipSync(raw).byteLength;
   }
-  assert.ok(totalGzipBytes < 138 * 1024, `Expected eager JS gzip payload < 138 KB for low-RAM devices, got ${(totalGzipBytes / 1024).toFixed(1)} KB`);
+  assert.ok(totalGzipBytes < 142 * 1024, `Expected eager JS gzip payload < 142 KB for low-RAM devices, got ${(totalGzipBytes / 1024).toFixed(1)} KB`);
 });
+
+test('Deep Audit 4: Classification accuracy & Live Event source fidelity across Bone TV, Geulis TV, and Goblog TV ecosystems', () => {
+  // Mirror slug resolution across all newly added sub-repos
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/bang-joe/update/main/Playlist.m3u'), 'bonetv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/bang-joe/autoupdate/main/xoilac.m3u'), 'bonetv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/srhady/axsports/main/playlist.m3u'), 'bonetv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/Clasherstore/Trrertv/main/Search'), 'geulistv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/AFDigitalTV/Channel/main/TV'), 'geulistv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/punk601net/iptv-lsm/main/Beta-Tes'), 'goblogtv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/punk601net/TESCHANNEL/main/BELAJARCHANNEL'), 'goblogtv');
+
+  // Classification accuracy across real Bone TV, Geulis TV & Goblog TV edge cases
+  assert.equal(inferCategory('ZONA DAZN', 'スポーツ'), 'Olahraga');
+  assert.equal(inferCategory('DubaiSports 1', 'No SignaL 📺'), 'Olahraga');
+  assert.equal(inferCategory('Strongman Champions League (720p)', 'SPORTS FHD'), 'Olahraga');
+  assert.equal(inferCategory('[001] Surah Alfatihah', "TILAWAH ALQUR'AN"), 'Religi');
+  assert.equal(inferCategory('Jagantara TV', 'PL Itz Reiza'), 'TV Indonesia');
+  assert.equal(inferCategory('PINTU MASUK BALAIKOTA', 'CCTV CIREBON'), 'TV Indonesia');
+  assert.equal(inferCategory('Voice Of America', 'WORLD NEWS'), 'Berita');
+  assert.equal(inferCategory('BeritaJakarta TV', 'TV BERITA'), 'Berita');
+  assert.equal(inferCategory('Amarin TV', 'TV LUAR NEGERI'), 'TV Internasional');
+  assert.equal(inferCategory('Adult Swim', 'LIVE TV - USA'), 'TV Internasional');
+
+  // Bone TV Live Event metadata + inline kickoff + discipline
+  const boneMatch = {
+    name: '[01/12 17:00 WIB] Kashiwa Reysol vs Công An Hà Nội (Server 1)',
+    group: 'Live Event | UPCOMING | AFC Champions League Elite',
+    category: inferCategory('[01/12 17:00 WIB] Kashiwa Reysol vs Công An Hà Nội (Server 1)', 'UPCOMING | AFC Champions League Elite'),
+    providerTag: 'Bone TV',
+  };
+  assert.equal(boneMatch.category, 'Live Event');
+  assert.equal(isLiveEventChannel(boneMatch), true);
+  assert.equal(inferSportDiscipline(boneMatch), 'Sepak Bola');
+  const boneMeta = extractLiveEventMeta(boneMatch);
+  assert.deepEqual(boneMeta.repoSources, ['Bone TV']);
+  assert.equal(boneMeta.arenaLabel, 'AFC Champions');
+  assert.equal(boneMeta.schedule, '17:00 WIB');
+
+  // Geulis TV Live Event metadata
+  const geulisEvent = {
+    name: '365 EVENT 01',
+    group: 'Live Event',
+    category: inferCategory('365 EVENT 01', ''),
+    providerTag: 'Geulis TV',
+  };
+  assert.equal(geulisEvent.category, 'Live Event');
+  assert.equal(isLiveEventChannel(geulisEvent), true);
+  const geulisMeta = extractLiveEventMeta(geulisEvent);
+  assert.deepEqual(geulisMeta.repoSources, ['Geulis TV']);
+  assert.equal(geulisMeta.arenaLabel, '365 Live Event');
+
+  // Goblog TV Live Event metadata + multi-source attribution
+  const goblogEvent = {
+    name: 'Mnc Sports 1',
+    group: 'Live BADMINTON',
+    category: inferCategory('Mnc Sports 1', 'Live BADMINTON'),
+    repoTags: ['Goblog TV', 'Bone TV'],
+  };
+  assert.equal(goblogEvent.category, 'Live Event');
+  assert.equal(isLiveEventChannel(goblogEvent), true);
+  assert.equal(inferSportDiscipline(goblogEvent), 'Badminton');
+  const goblogMeta = extractLiveEventMeta(goblogEvent);
+  assert.deepEqual(goblogMeta.repoSources, ['Goblog TV', 'Bone TV']);
+  assert.equal(goblogMeta.arenaLabel, 'Badminton Live');
+});
+

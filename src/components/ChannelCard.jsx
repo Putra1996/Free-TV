@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Clock3, Heart, Play, RefreshCw, WifiOff } from 'lucide-react';
 import ChannelLogo, { brandFor } from './ChannelLogo.jsx';
-import { extractEventSchedule } from '../../lib/playlist.mjs';
+import { extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 export function ChannelHealthBadge({ status, compact = false }) {
   if (!status || status === 'unknown') return null;
@@ -22,7 +22,13 @@ export function ChannelHealthBadge({ status, compact = false }) {
 const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus, onFavorite, onPlay, onWarm, onRecheck, showQuality = true, watchedAt }) {
   const isOffline = healthStatus === 'offline';
   const isChecking = healthStatus === 'checking';
-  const scheduleLabel = extractEventSchedule(channel);
+  const liveMeta = extractLiveEventMeta(channel);
+  const scheduleLabel = liveMeta.schedule;
+  const isLiveItem = isLiveEventChannel(channel);
+  const metaSubtitle = watchedAt
+    || (isLiveItem && (liveMeta.repoSources.length > 0 || liveMeta.arenaLabel)
+      ? [liveMeta.repoSources.join(', '), liveMeta.arenaLabel || channel.category].filter(Boolean).join(' · ')
+      : channel.category);
 
   return (
     <article
@@ -55,7 +61,7 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
         <div className="channel-details">
           <span className="channel-name">{channel.name}</span>
           <span className="channel-meta">
-            <span>{watchedAt || channel.category}</span>
+            <span className={isLiveItem && liveMeta.repoSources.length > 0 ? 'channel-meta-live-source' : undefined}>{metaSubtitle}</span>
             <span className="channel-meta-badges">
               <ChannelHealthBadge status={healthStatus} compact />
               {showQuality && channel.quality && <em>{channel.quality}</em>}
