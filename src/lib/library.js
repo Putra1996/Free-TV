@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, getCustomRelayUrl } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
@@ -107,7 +107,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v10';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v11';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
@@ -194,6 +194,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v7');
       localStorage.removeItem('tivora.preset-pack.v8');
       localStorage.removeItem('tivora.preset-pack.v9');
+      localStorage.removeItem('tivora.preset-pack.v10');
     } catch {}
     const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     const rawStored = readStorage('tivora.playlists.v1', null);
@@ -591,17 +592,8 @@ export function useLibrary() {
 
 export const categoryOrder = CATEGORY_ORDER;
 export function sortRecommended(channels, statusMap = {}) {
-  const recommendations = ['TVRI', 'GTV', 'Metro TV', 'MDTV', 'Moji', 'BTV', 'CNBC Indonesia', 'RTV', 'iNews', 'RCTI', 'SCTV', 'MNCTV', 'ANTV', 'Trans TV', 'Trans7', 'Kompas TV', 'TVOne', 'CNN Indonesia', 'Nusantara TV', 'DAAI TV', 'BRTV', 'UGTV', 'Indosiar', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
-  const normalize = name => String(name || '')
-    .toLowerCase()
-    .replace(/^\s*\d{1,4}\s*[._:-]\s*/g, '')
-    .replace(/\[[^\]]*\]/g, '')
-    .replace(/\([^)]*\)/g, '')
-    .replace(/\b(hd|fhd|sd|4k|uhd|alt|backup|cadangan|publik|nasional|indonesia|vidio|vision\+?|indihome|denstv|indovision)\b/g, '')
-    .replace(/\s+\d+\s*$/g, '')
-    .replace(/[^a-z0-9]+/g, '')
-    .trim();
-  const normalizedRecs = recommendations.map(normalize);
+  const recommendations = ['TVRI', 'Indosiar', 'RCTI', 'SCTV', 'GTV', 'Metro TV', 'MDTV', 'Moji', 'MNCTV', 'Trans TV', 'Trans7', 'ANTV', 'Kompas TV', 'TVOne', 'CNN Indonesia', 'CNBC Indonesia', 'iNews', 'RTV', 'BTV', 'Nusantara TV', 'DAAI TV', 'BRTV', 'UGTV', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
+  const normalizedRecs = recommendations.map(canonicalChannelBaseKey);
   const staticWithoutCustomRelay = isStaticHost() && !getCustomRelayUrl();
 
   // Pre-sort so browser-friendly streams (without Referer/Origin header locks) claim the primary recommended slot first
@@ -615,7 +607,7 @@ export function sortRecommended(channels, statusMap = {}) {
 
   const seen = new Set();
   return orderedInput.map(channel => {
-    const name = normalize(channel.name);
+    const name = canonicalChannelBaseKey(channel.name);
     const index = normalizedRecs.indexOf(name);
     const lockedPenalty = staticWithoutCustomRelay
       ? ((channel.drm?.type === 'widevine' ? 25 : 0) + ((channel.headers?.referer || channel.headers?.origin) ? 12 : 0))
