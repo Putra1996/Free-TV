@@ -1,0 +1,409 @@
+#EXTM3U
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",DUNIA SINEMA
+https://unifi-live01.secureswiftcontent.com/UnifiHD/live27-1080FHD.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",WEDOTV MOVIES
+https://op-group1-swiftservehd-1.dens.tv/h/h70/wedotv_movie.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",HBO
+https://cdn.useetv.com/live/hbo/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",HBO HITS
+https://cdn.useetv.com/live/hbohits/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",HBO Signature
+https://cdn.useetv.com/live/hbosig/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",HBO Family
+https://cdn.useetv.com/live/hbofam/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",Warner TV
+https://cdn.useetv.com/live/warnertv/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",CINEMAX
+https://cdn.useetv.com/live/cinemax/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",MNX Hollywood's Wildchild
+https://cdn.useetv.com/live/mnx/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",MOVIES NOW
+https://cdn.useetv.com/live/moviesnow/index.m3u8
+#EXTINF:-1 tvg-id="MyCinemaEurope.ch@SD" tvg-logo="" group-title="Film",My Cinema Europe
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0
+https://op-flashcon-digdayahd-1.dens.tv/h/h18/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Film",WeDoTv Movies
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0
+https://op-flashcon-digdayahd-1.dens.tv/h/h70/wedotv_movie.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",JR. HD
+https://d1sq2slp9afh7o.cloudfront.net/smil:jr/chunklist_b2596000_slENG.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",DEI KIDS TV
+https://e.siar.us/live/deikidstv.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",DEI KIDS TV IMT
+https://flv.intechmedia.net/live/ch29.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",SPACETOON 1
+https://shls-spacetoon-prod-dub.shahid.net/out/v1/6240b773a3f34cca95d119f9e76aec02/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",MOONBUG
+https://moonbug-rokuus.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",ANIPLUS DENS
+https://op-group1-swiftservehd-1.dens.tv/h/h201/02.m3u8?app_type=web&userid=lite&chname=ANIPLUS
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",PBS KIDS
+https://2-fss-2.streamhoster.com/pl_140/amlst:200914-1298290/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",EBS KIDS
+https://ebsonair.ebs.co.kr/ebsufamilypc/familypc1m/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",Cartoon Network
+https://cdn.useetv.com/live/cartoonnetwork/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Anak-anak",Nickelodeon
+https://cdn.useetv.com/live/nickelodeon/index.m3u8
+#EXTINF:-1 tvg-id="mjh-abc-kids" tvg-logo="" group-title="Anak-anak",ABC KIDS
+https://c.mjh.nz/abc-kids.m3u8
+#EXTINF:-1 tvg-id="5f4fb4cf605ddf000748e16f" tvg-logo="" group-title="Anak-anak",Duck tv
+https://stream.ads.ottera.tv/playlist.m3u8?network_id=7617
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",BRTV HD
+https://5bf7b725107e5.streamlock.net/brtv/brtv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",DHOHO TV
+https://dhohotv.siar.us/dhohotv/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",SAKTI TV
+https://saktitv.siar.us/saktitv/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",JITV
+https://mam.jogjaprov.go.id:1937/tv/jitv/chunklist_w163357330.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",MADU TV
+https://re1.siar.us/madutv/hd720/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",CARUBAN TV
+https://stream.carubantv.id/hls/0/stream.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",TV MUI
+https://mui.siar.us/mui/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",AL WAFA TARIM
+https://ammedia.siar.us/ammedia/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",INSPIRA TV
+https://inspiratv.siar.us/inspiratv/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",SALING SAPA TV
+https://play.accolamedia.id/accola/salingsapatv-rtmp.stream_360p/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",MQH TV IMT
+https://flv.intechmedia.net/live/ch34.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",ABY TV IMT
+https://flv.intechmedia.net/live/ch139.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",RINJANI TV IMT
+https://flv.intechmedia.net/live/ch32.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",PALIKO TV IMT
+https://flv.intechmedia.net/live/ch31.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",WALAD TV IMT
+https://flv.intechmedia.net/live/ch30.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",ASHIIL TV IMT
+https://flv.intechmedia.net/live/ch2.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",HIJRAH TV IMT
+https://flv.intechmedia.net/live/ch8.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",NIAGA TV IMT
+https://flv.intechmedia.net/live/ch10.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",PULDAPII TV IMT
+https://flv.intechmedia.net/live/ch15.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",BIN BAZ TV IMT
+https://flv.intechmedia.net/live/ch22.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",MEDS TV IMT
+https://flv.intechmedia.net/live/ch23.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",IZZAH TV IMT
+https://flv.intechmedia.net/live/ch28.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",SJP TV IMT
+https://flv.intechmedia.net/live/ch17.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",SALAM TV IMT
+https://flv.intechmedia.net/live/ch12.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",AL-FURQON TV IMT
+https://flv.intechmedia.net/live/ch24.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",PUJA TV ACEH OFF
+https://v6.siar.us/pujatv/live/chunks.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",ADI TV OFF
+https://v2.siar.us/aditv/livestream/chunks.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",BINA MADANI OFF
+https://flv.intechmedia.net/live/ch20.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",RADIO RJFM
+https://a4.siar.us:8230/rjfm
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",UGTV
+https://cdn.gunadarma.ac.id/streams/ugtv/ingestugtv.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",PAL TV IMT
+https://flv.intechmedia.net/live/ch18.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",HAYAT TV IMT
+https://flv.intechmedia.net/live/ch60.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",SURABAYA TV
+https://e.siar.us/live/surabayatv.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",BANTEN TV
+https://5bf7b725107e5.streamlock.net/bantentv/bantentv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",BANJAR TV
+https://banjartv.siar.us/banjartv/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",BETV IMT
+https://flv.intechmedia.net/live/ch58.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",TATV
+https://tatv.siar.us/tatv/live.sdp/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",GARUDA TV
+https://hgmtv.com:19360/garudatvlivestreaming/1080p.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",JAWA POS TV
+https://jawapostv.siar.us/jawapostv/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",BUNGO TV
+https://5bf7b725107e5.streamlock.net/bungotv/bungotv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",SANGAJI TV
+https://cdn.gunadarma.ac.id/streams/sangajitv/ingestsangajitv.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",AKTV
+https://e.siar.us/live/aktv.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",DUTA TV
+https://dutatv.siar.us/dutatv/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",BMS TV
+https://5bf7b725107e5.streamlock.net/bmstv/bmstv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="TV Indonesia",RB TV IMT
+https://flv.intechmedia.net/live/ch59.m3u8
+#EXTINF:-1 tvg-id="CCTV4America.cn@SD" tvg-logo="" group-title="Hiburan",CCTV-4 America (1080p)
+https://global.cgtn.cicc.media.caton.cloud/master/cgtn-america.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",TV 10 HD
+https://video1.earthcam.com/myearthcam/641f889a7774a38d5fc93dc76c4aeded.flv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",SONY TEN 1 HD
+https://cdn.bdixtv24.com/SonyTen1HD/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",SONY TEN 3 HD
+https://cdn.bdixtv24.com/SonyTen3HD/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",SONY TEN 4 HD
+https://cdn.bdixtv24.com/SonyTen4HD/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",SONY TEN 5 HD
+https://cdn.bdixtv24.com/SonyTen5HD/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",BOLLYWOOD HD
+https://d35j504z0x2vu2.cloudfront.net/v1/master/0bc8e8376bd8417a1b6761138aa41c26c7309312/bollywood-hd/manifest.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",SONY PIX HD
+https://tataplay.slivcdn.com/hls/live/2011748/PIXHD/master.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",&PRIVE HD
+https://la.drmlive.net/tp/zee-9z5543514.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",&FLIX HD
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36
+https://la.drmlive.net/tp/zee-channel_2105335046.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",TVS HD VPN
+https://live-tvs.tvsarawak.my/live/tvs.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",APETITO HD
+https://d1sq2slp9afh7o.cloudfront.net/smil:apetito/chunklist_b2596000_slENG.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",AURA HD
+https://d1sq2slp9afh7o.cloudfront.net/smil:aura/chunklist_b2596000_slENG.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",FITRAH HD
+https://d1sq2slp9afh7o.cloudfront.net/smil:fitrah/chunklist_b2596000_slENG.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",LEAD HD
+https://d1sq2slp9afh7o.cloudfront.net/smil:lead/chunklist_b2596000_slENG.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",ROLL HD
+https://d1sq2slp9afh7o.cloudfront.net/smil:roll/chunklist_b2596000_slENG.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",SNAP HD
+https://d1sq2slp9afh7o.cloudfront.net/smil:snap/chunklist_b2596000_slENG.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",JUST FOR LAUGHS
+https://service-stitcher.clusters.pluto.tv/v1/stitch/embed/hls/channel/6093f48c95132a00075fd859/master.m3u8?deviceId=channel&deviceModel=web&deviceVersion=1.0&appVersion=1.0&deviceType=rokuChannel&deviceMake=rokuChannel&deviceDNT=1&advertisingId=channel&embedPartner=rokuChannel&appName=rokuchannel&is_lat=1&bmodel=bm1&content=channel&platform=web&tags=ROKU_CONTENT_TAGS&coppa=false&content_type=livefeed&rdid=channel&genre=ROKU_ADS_CONTENT_GENRE&content_rating=ROKU_ADS_CONTENT_RATING&studio_id=viacom&channel_id=channel
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",MR BEAN CLASSIC
+https://amg00627-amg00627c40-rakuten-uk-5725.playouts.now.amagi.tv/playlist/amg00627-banijayfast-mrbeanpopupcc-rakutenuk/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",ABTV BLITAR
+https://5bf7b725107e5.streamlock.net/abtv/abtv/chunklist_w1913721130.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",NASIONAL TV
+https://tv.nasionaltv.com/ntvlive/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",ARTVISI AUDIO
+https://streaming.yufid.com/hls/artvisi.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",MADANI TV
+https://stream.asianastream.com/madani/madanitv.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",AL ARABY TV
+https://alarabyta.cdn.octivid.com/alaraby/smil:alaraby.stream.smil/chunklist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",ALJAEERA MUBASHER
+https://live-hls-web-ajm.getaj.net/AJM/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",ALHURRA TV
+https://mbn-ingest-worldsafe.akamaized.net/hls/live/2038900/MBN_Alhurra_Worldsafe_HLS/master.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO KITA CIREBON
+https://sunnah.radio.yufid.com/;stream.mp3
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO RUQYAH
+https://stream-40.zeno.fm/pz72fq579f0uv?zs=Ul5sqtHcSt2egYs9SrjFzw
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO DEI FM
+https://live.radiodeifm.com/8118/stream;?1736405447503
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO HIJRAH FM
+https://streaming.hijrahfm.com/;?1736409831439
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO SAHABAT
+https://radioislamindonesia.com/shahabatmuslim.mp3
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO ARRISALAH
+https://pu.klikhost.com/proxy/dasa/stream
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO INSANI
+https://insanifm.radio.yufid.com/;?1736397847718
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO HIDAYAH
+https://radioislamindonesia.com/radiohidayah.mp3
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RADIO AL-HIKMAH
+https://live1.indostreamserver.com:8120/;?1736399531113
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",RAJEEN TV
+https://mn-nl.mncdn.com/palabroad/live/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",JORDAN TV
+https://jrtv-live.ercdn.net/jordanhd/jordanhd.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",ROYA TV
+https://weyyak-live.akamaized.net/weyyak_roya/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",AL-MAYADEEN TV
+https://mdnlv.cdn.octivid.com/almdn/smil:mpegts.stream.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",AL-JAZEERA ENGLISH
+https://live-hls-web-aje.getaj.net/AJE/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",QATAR 1
+https://qatartv.akamaized.net/hls/live/2026573/qtv1/master.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",QATAR 2
+https://qatartv.akamaized.net/hls/live/2026574/qtv2/master.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",AL-ARABIYA TV
+https://live.alarabiya.net/alarabiapublish/alarabiya.smil/playlist.m3u8?checkedby:hlscat.com
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",AL-ARABY 1
+https://alaraby.cdn.octivid.com/alaraby/smil:alaraby.stream.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Hiburan",MBC MASR TV
+https://shls-masr-ak.akamaized.net/out/v1/d5036cabf11e45bf9d0db410ca135c18/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Dokumenter",RT DOCUMENTARY
+https://rt-rtd.rttv.com/live/rtdoc/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Dokumenter",HISTORY HIT
+https://ldsaaaaaa-timeline-samsung-uk-azlgu.amagi.tv/playlist/ldsAAAAAA-timeline-samsung-uk/playlist.m3u8?ads.did=%7BPSID%7D&ads.dnt=%7BTARGETOPT%7D&ads.app_domain=%7BAPP_DOMAIN%7D&ads.app_name=%7BAPP_NAME%7D&ads.tc_string=%7BTC_STRING%7D&ads.coppa=0
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Dokumenter",Earth Touch tv
+https://autentic-adventure-earth-1-gb.lg.wurl.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="National Geographic Channel HD" tvg-logo="" group-title="Dokumenter",Outdoor Channel
+https://cdn-apse1-prod.tsv2.amagi.tv/linear/amg00718-outdoorchannela-outdoortvnz-samsungnz/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Dokumenter",Discovery Channel
+https://cdn.useetv.com/live/discovery/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Dokumenter",National Geographic
+https://cdn.useetv.com/live/natgeo/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Dokumenter",HISTORY
+#EXTVLCOPT:http-user-agent=ExoPlayerDemo/2.15.1 (Linux; Android 13) ExoPlayerLib/2.15.1
+https://ldsaaaaaa-timeline-samsung-uk-azlgu.amagi.tv/playlist/ldsAAAAAA-timeline-samsung-uk/playlist.m3u8
+#EXTINF:-1 tvg-id="CCTV9.cn@SD" tvg-logo="" group-title="Dokumenter",CCTV-9 (576i)
+https://xykt-fix.github.io/Y77.m3u8
+#EXTINF:-1 tvg-id="CCTV15.cn@SD" tvg-logo="" group-title="Musik",CCTV-15 (1080p)
+https://xykt-fix.github.io/play/a02e/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",WANASAH TV
+https://shls-wanasah-prod-dub.shahid.net/out/v1/c84ef3128e564b74a6a796e8b6287de6/index.m3u8?checkedby:hlscat.com
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",BAHANA RADIO MUSIC
+https://5bf7b725107e5.streamlock.net/bahanaradio/bahanaradio/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",POP MUSIC
+https://play.accolamedia.id/accola/popmusic.stream/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",NOW ROCK
+https://lightning-now90s-samsungnz.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",QWEST TV
+https://op-group1-swiftservehd-1.dens.tv/h/h153/index2.m3u8?app_type=web&userid=wnctpm5uf2j&chname=Qwest_TV
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",NOW 70s
+https://lightning-now70s-samsungnz.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",NOW 80s
+https://lightning-now80s-samsungnz.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="------" tvg-logo="" group-title="Musik",AT-Taqwa FM
+https://i.klikhost.com/8840/;
+#EXTINF:-1 tvg-id="------" tvg-logo="" group-title="Musik",Radio Murottal
+https://stream.zeno.fm/z3f462xp1uhvv
+#EXTINF:-1 tvg-id="------" tvg-logo="" group-title="Musik",I Radio
+https://stream.radiojar.com/4ywdgup3bnzuv
+#EXTINF:-1 tvg-id="------" tvg-logo="" group-title="Musik",Jedag Jedug Online
+https://stream.zeno.fm/rudtpbce6ehvv
+#EXTINF:-1 tvg-id="------" tvg-logo="" group-title="Musik",Radio Wisata FM
+https://streaming.radiomuslim.com/;stream/1
+#EXTINF:-1 tvg-id="------" tvg-logo="" group-title="Musik",Radio Unisa
+https://stream.radiounisia.com/stream/1/
+#EXTINF:-1 tvg-id="------" tvg-logo="" group-title="Musik",Unimma FM
+https://ssg.streamingmurah.com:8048/stream
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",i-Radio Jakarta
+https://n06.radiojar.com/4ywdgup3bnzuv?rj-ttl=5&rj-tok=AAABkpgfN-4Aa0hCvbo_2Vwz6w
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",i-Radio Bandung
+https://stream.radiojar.com/u6ppe6hswk8uv
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Musik",i-Radio Jogja
+https://stream.radiojar.com/hnf2cbv80k8uv
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",SKY NEWS ARABIA
+https://stream.skynewsarabia.com/hls/sna.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",ASHARQ NEWS
+https://bcovlive-a.akamaihd.net/0b75ef0a49e24704a4ca023d3a82c2df/ap-south-1/6203311941001/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",DW ARABIYA
+https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",ALHADATH TV
+https://shls-hadath-prod-dub.shahid.net/out/v1/0e1a306399c346faac4226aa0858f99b/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",ASHARQ NEWS
+https://shls-asharq-prod-dub.shahid.net/out/v1/3b6b4902cf8747a28619411239584002/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",BTV
+https://btv.secureswiftcontent.com/han/btv/btv10005/srtoutput/manifest.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",BTV IMT
+https://flv.intechmedia.net/live/ch63.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",METRO TV IMT
+https://flv.intechmedia.net/live/ch53.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",CNN INDONESIA
+https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/chunklist_w1841569157_b384000_sleng.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",CNBC INDONESIA
+https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/chunklist_kamiselaluada_b384000_sleng.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",BTV
+https://stream.urfan.id/btv
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",FOX WEATHER
+https://247wlive.foxweather.com/stream/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",ARIRANG 1
+https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/chunklist_b2256000_sleng.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",YAHOO! FINANCE
+https://d1ewctnvcwvvvu.cloudfront.net/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",BTV
+https://op-group1-swiftservehd-1.dens.tv/h/h210/index.m3u8?app_type=web&userid=wnctpm5uf2j&chname=BTV
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",BERITA SATU
+https://op-group1-swiftservehd-1.dens.tv/h/h209/index.m3u8?app_type=web&userid=wnctpm5uf2j&chname=Berita_Satu
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",BERITA RTM
+https://d25tgymtnqzu8s.cloudfront.net/smil:berita/playlist.m3u8?id=5
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",BTV
+#EXTVLCOPT:http-user-agent=VLC/3.0.9 LibVLC/3.0.9 Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36
+https://op-group1-swiftservehd-1.dens.tv/h/h210/02.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",Voice Of America
+https://voa-ingest.akamaized.net/hls/live/2033874/tvmc06/playlist_1080.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Berita",CNN
+#EXTVLCOPT:http-user-agent=VLC/3.0.9 LibVLC/3.0.9 Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36
+https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/chunklist_w1238913108_b384000_sleng.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",TIMNAS DAY 2
+https://liveplus.rctiplus.id/RTMP-IN.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",FIFA+ AU
+https://aed54faf.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYXVfRklGQVBsdXNFbmdsaXNoX0hMUw/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",CAZE TV 1
+https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/Caze_TV.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",REAL MADRID TV EN
+https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/bitrate_3.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",DAZN WOMEN'S FOOTBALL
+https://dazn-daznwomensfootball-rakuten.amagi.tv/hls/amagi_hls_data_rakutenAA-dazn-daznwomensfootball-rakuten/CDN/master.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",BARCA TV
+https://amg17560-fcb-amg17560c1-rakuten-uk-4891.playouts.now.amagi.tv/playlist/amg17560-fcbarcelona-topbarcaenglish-rakutenuk/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",CAZE TV
+https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/1080p-vtt/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",INTER TV
+https://ilglobotv-live.akamaized.net/channels/InterTV/Live.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",Laliga Inside
+https://d3bb58xoj568xi.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-don7i7nmbho0q/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",Real Madrid TV
+#EXTVLCOPT:http-user-agent=ExoPlayer/2.19.1 (Linux; Android 15) Media3/1.6.0
+https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8?hdnea=exp=1653452799~acl=/*~hmac=6fa983776826e1224ab4c19996ce92f00a1ad234617b07fd8a398160d72c19e0
+#EXTINF:-1 tvg-id="------" tvg-logo="" group-title="Sepak Bola",Persib Radio
+https://s3.vinhostmedia.com:10945/;stream
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Sepak Bola",FIFA World Cup 2026 03
+#EXTVLCOPT:http-user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:151.0) Gecko/20100101 Firefox/151.0
+https://vs137.vcdn.biz/6aa0d03eb8d337c5a12c8275477af53a_megogo/live/hls/b/700_2490_4000/u_sid/0/o/229009131/rsid/15fbd560-a86a-45ca-8058-baf9f5f61c8e/u_uid/0/u_vod/0/u_device/cms_webandroid/u_devicekey/_site_mobile/lip/45.80.208.174*asn/u_srvc/84416/u_did/web_MjE7M10AtBKsWN3CHzhzNBgiG7LkULPx/type.live/playlist.m3u8
+#EXTINF:-1 tvg-id="ACISportTV.it@SD" tvg-logo="" group-title="Olahraga",ACI Sport TV (1080p)
+https://webstream.multistream.it/memfs/e2cb3629-c1a2-495b-b43a-9eb386f04ed8.m3u8
+#EXTINF:-1 tvg-id="ACCDigitalNetwork.us@SD" tvg-logo="" group-title="Olahraga",ACCDN (1080p)
+https://raycom-accdn-firetv.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="CricketGold.au@SD" tvg-logo="" group-title="Olahraga",Cricket Gold (1080p)
+https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",DAZN HD
+https://storage.googleapis.com/gubnsterdsa3/mux_video_ts1/index-1.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",TVRI SPORT HD
+https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",STAR SPORTS 1 HD
+https://live.dinesh29.com.np/stream/jiotvplus/starsportshd1/master.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",STAR SPORTS 2 HD
+https://live.dinesh29.com.np/stream/jiotvplus/starsportshd2/master.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",STAR SPORTS SELECT 1 HD
+https://live.dinesh29.com.np/stream/jiotvplus/starsportsselecthd1/master.m3u8
+#EXTINF:-1 tvg-id="AlIraqiaSport.iq@SD" tvg-logo="" group-title="Olahraga",Al Iraqia Sport (720p)
+https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8
+#EXTINF:-1 tvg-id="CRTV.cl@SD" tvg-logo="" group-title="Olahraga",CRTV (720p)
+https://stmv2.voxtvhd.com.br/crtvchile/crtvchile/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",BEIN SPORT XTRA
+https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",SHARJAH SPORT
+https://svs.itworkscdn.net/smc4sportslive/smc4.smil/playlist.m3u8?checkedby:hlscat.com
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",DUBAI SPORT 2
+https://dmitwlvvll.cdn.mangomolo.com/dubaisportshd/smil:dubaisportshd.smil/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",DUBAI SPORT 3
+https://dmitwlvvll.cdn.mangomolo.com/dubaisportshd5/smil:dubaisportshd5.smil/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Olahraga",OMAN SPORT
+https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",MAKKAH TV
+https://media2.streambrothers.com:1936/8122/8122/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",LIVE MADINAH
+https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",TV9 HD
+https://5bf7b725107e5.streamlock.net/tv9/tv9/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",TVMU HD
+https://e.siar.us/live/tvmu.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",RODJA TV
+https://rodjatv.com/rodjatv/live_480p1128kbs/index.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",RODJA TV 1
+https://rodjatv.com/rodjatv/live.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",MQTV HD
+https://5bf7b725107e5.streamlock.net/mqtv/mqtv/playlist.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",TV SUNNAH IMT
+https://flv.intechmedia.net/live/ch16.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",AL IMAN TV
+https://tv.aliman.id/aliman/live.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",LIVE MAKKAH IMT
+https://flv.intechmedia.net/live/ch14.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",LIVE MADINAH IMT
+https://flv.intechmedia.net/live/ch13.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",INSAN TV IMT
+https://flv.intechmedia.net/live/ch1.m3u8
+#EXTINF:-1 tvg-id="" tvg-logo="" group-title="Religi",SURAU TV IMT
+https://flv.intechmedia.net/live/ch3.m3u8

@@ -1,6 +1,7 @@
 import { memo } from 'react';
-import { Heart, Play, RefreshCw, WifiOff } from 'lucide-react';
+import { Clock3, Heart, Play, RefreshCw, WifiOff } from 'lucide-react';
 import ChannelLogo, { brandFor } from './ChannelLogo.jsx';
+import { extractEventSchedule } from '../../lib/playlist.mjs';
 
 export function ChannelHealthBadge({ status, compact = false }) {
   if (!status || status === 'unknown') return null;
@@ -21,6 +22,7 @@ export function ChannelHealthBadge({ status, compact = false }) {
 const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus, onFavorite, onPlay, onWarm, onRecheck, showQuality = true, watchedAt }) {
   const isOffline = healthStatus === 'offline';
   const isChecking = healthStatus === 'checking';
+  const scheduleLabel = extractEventSchedule(channel);
 
   return (
     <article
@@ -40,6 +42,12 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
           <span className="channel-number">{String(channel.number || 1).padStart(3, '0')}</span>
           <ChannelHealthBadge status={healthStatus} />
           <ChannelLogo channel={channel} />
+          {scheduleLabel && (
+            <span className="channel-schedule-pill" title={`Jadwal siaran: ${scheduleLabel}`}>
+              <Clock3 size={10} />
+              <span>{scheduleLabel}</span>
+            </span>
+          )}
           <span className={`channel-hover-play ${isOffline ? 'is-offline-hover' : ''}`}>
             {isOffline ? <WifiOff size={18} /> : <Play size={20} fill="currentColor" />}
           </span>

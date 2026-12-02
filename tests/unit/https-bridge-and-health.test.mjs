@@ -369,8 +369,15 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
   assert.equal(findMirroredPlaylistSlug(buildUrl(['http://rajawebtv.', 'my.id/go/free'])), 'berita');
   assert.equal(findMirroredPlaylistSlug('https://putra1996.github.io/Free-TV/public/playlists/indihometv.m3u'), 'utama');
 
-  // Verify all 8 presets use clean GitHub Pages HTTPS mirror URLs and have >= 100 real channels each
-  assert.equal(EXAMPLE_SOURCES.length, 8);
+  // Verify all 11 presets (including GeulisTV, Bone TV & Goblog TV) use clean GitHub Pages HTTPS mirror URLs and have >= 100 real channels each
+  assert.equal(EXAMPLE_SOURCES.length, 11);
+  assert.equal(findMirroredPlaylistSlug('http://tvg.short.gy/geulistv'), 'geulistv');
+  assert.equal(findMirroredPlaylistSlug('https://github.com/Clasherstore/Trrertv/blob/main/update_14_juli_2026.txt'), 'geulistv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/zuf1/faraga/main/geulis_channels.m3u'), 'geulistv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/bang-joe/Playlist-Campuran/main/BoneTv'), 'bonetv');
+  assert.equal(findMirroredPlaylistSlug('https://github.com/abdillahbaihaqi04-art/bonetv/raw/main/bonetv.m3u'), 'bonetv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/punk601net/TESCHANNEL/main/BELAJARCHANNEL'), 'goblogtv');
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/PemudaNegri/iptv-indonesia/main/live.m3u'), 'goblogtv');
   assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/countries/id.m3u'), 'publik');
   assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/categories/documentary.m3u'), 'dokumenter');
   const riskyHostRe = /(?:^|\.)(?:indihometv\.com|transvision\.co\.id|mncvision\.id|rutube\.ru|bozztv\.com|juraganstreaming\.com|rinjanitv\.cloud|hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk|ibb\.co|iili\.io|imgur\.com|postimg\.cc|renderforestsites\.com|mov3\.co|anixa\.tv|pishow\.tv|live|link|app|ru|ir|su)$/i;
