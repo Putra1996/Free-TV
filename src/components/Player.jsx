@@ -5,6 +5,7 @@ import { ChannelHealthBadge } from './ChannelCard.jsx';
 import ChannelLogo from './ChannelLogo.jsx';
 import QualityPanel from './QualityPanel.jsx';
 import { PlaybackEngine, INITIAL_PLAYBACK_STATE } from '../lib/playback-engine.js';
+import { hasCapableStreamRelay } from '../lib/https-relay.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
 import { canonicalChannelBaseKey, extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
 
@@ -191,11 +192,12 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
 
   const serverGroup = useMemo(() => {
     if (!currentGroupKey || currentGroupKey.length < 2) return [channel];
+    const hasRelay = hasCapableStreamRelay();
     const score = candidate => {
       let rank = 0;
       if (healthStatuses[candidate.id] === 'online') rank -= 20;
       else if (healthStatuses[candidate.id] === 'offline') rank += 50;
-      if (candidate.headers?.referer || candidate.headers?.origin) rank += 15;
+      if ((candidate.headers?.referer || candidate.headers?.origin) && !hasRelay) rank += 15;
       if (candidate.drm?.type === 'widevine') rank += 30;
       if (/^https:\/\//i.test(candidate.url || '')) rank -= 3;
       return rank;

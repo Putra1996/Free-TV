@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isCleanStaticStreamUrl } from '../../lib/playlist.mjs';
-import { getCustomRelayUrl, probeStreamViaBridge } from './https-relay.js';
+import { hasCapableStreamRelay, probeStreamViaBridge } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 const ONLINE_TTL_MS = 90 * 1000;
@@ -24,7 +24,7 @@ export function evaluateChannelPlayability(channel) {
   if (isStaticHost()) {
     if (channel.drm?.type === 'widevine') return 'offline';
     const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin);
-    const hasRelay = Boolean(getCustomRelayUrl());
+    const hasRelay = hasCapableStreamRelay();
     if (hasLockedHeaders && !hasRelay) return 'offline';
     if (!hasRelay && !isCleanStaticStreamUrl(channel.url)) return 'offline';
   }
@@ -53,7 +53,7 @@ export function clearChannelHealthCache() {
   healthCache.clear();
 }
 
-export async function probeChannelBatch(channels, { signal, fetchImpl = globalThis.fetch, concurrency = 4, onProgress, allowGateways = Boolean(getCustomRelayUrl()) } = {}) {
+export async function probeChannelBatch(channels, { signal, fetchImpl = globalThis.fetch, concurrency = 4, onProgress, allowGateways = hasCapableStreamRelay() } = {}) {
   const valid = (channels || []).filter(item => item?.id);
   if (!valid.length) return {};
 
@@ -127,6 +127,7 @@ export async function probeChannelBatch(channels, { signal, fetchImpl = globalTh
         signal,
         fetchImpl,
         allowGateways,
+        upstreamHeaders: target.headers || null,
       });
       if (signal?.aborted) return;
       const resolved = status === 'online' ? 'online' : status === 'unknown' ? 'unknown' : 'offline';
@@ -224,7 +225,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
     probeChannelBatch(networkTargets, {
       signal: controller.signal,
       concurrency: 3,
-      allowGateways: Boolean(getCustomRelayUrl()),
+      allowGateways: hasCapableStreamRelay(),
       onProgress: partial => {
         setStatuses(prev => ({ ...prev, ...partial }));
       },
@@ -323,7 +324,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
         await probeChannelBatch(slice, {
           signal: controller.signal,
           concurrency: 4,
-          allowGateways: Boolean(getCustomRelayUrl()),
+          allowGateways: hasCapableStreamRelay(),
           onProgress: partial => {
             setStatuses(prev => ({ ...prev, ...partial }));
             for (const st of Object.values(partial)) {
@@ -353,7 +354,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
       return preflight;
     }
     setStatuses(prev => ({ ...prev, [channel.id]: 'checking' }));
-    const res = await probeChannelBatch([channel], { concurrency: 1, allowGateways: Boolean(getCustomRelayUrl()) });
+    const res = await probeChannelBatch([channel], { concurrency: 1, allowGateways: hasCapableStreamRelay() });
     const next = res[channel.id] || 'unknown';
     setStatuses(prev => ({ ...prev, [channel.id]: next }));
     return next;
