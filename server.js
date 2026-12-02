@@ -44,6 +44,12 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
   let imageBytes = 0;
   app.disable('x-powered-by');
   if (process.env.TRUST_PROXY) app.set('trust proxy', process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY);
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
   compressJson(app);
   app.use(express.json({ limit: '12mb' }));
   app.use('/api', (req, res, next) => {

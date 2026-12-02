@@ -123,7 +123,9 @@ export async function probeChannelBatch(channels, { signal, fetchImpl = globalTh
 export function useChannelHealth(visibleChannels = [], { realtimeFast = false } = {}) {
   const [statuses, setStatuses] = useState({});
   const [probing, setProbing] = useState(false);
+  const [scanProgress, setScanProgress] = useState({ active: false, scanned: 0, total: 0, online: 0, offline: 0 });
   const abortRef = useRef(null);
+  const scanAbortRef = useRef(null);
   const bootReadyRef = useRef(false);
   const [bootReady, setBootReady] = useState(false);
 
@@ -251,7 +253,10 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
     };
   }, [bootReady, realtimeFast, visibleSignature, runProbeForList]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    scanAbortRef.current?.abort();
+  }, []);
 
   const markChannelStatus = useCallback((channelId, status) => {
     if (!channelId) return;
@@ -264,6 +269,60 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
     if (!targets.length) return;
     runProbeForList(targets, { force: true });
   }, [visibleChannels, runProbeForList]);
+
+  const stopBatchScan = useCallback(() => {
+    scanAbortRef.current?.abort();
+    scanAbortRef.current = null;
+    setScanProgress(prev => (prev.active ? { ...prev, active: false } : prev));
+  }, []);
+
+  const startBatchScan = useCallback(async (channelsToScan = visibleChannels) => {
+    const targets = (channelsToScan || []).filter(item => item?.id).slice(0, 96);
+    if (!targets.length) return { online: 0, offline: 0 };
+
+    scanAbortRef.current?.abort();
+    const controller = new AbortController();
+    scanAbortRef.current = controller;
+
+    let scanned = 0;
+    let online = 0;
+    let offline = 0;
+    setScanProgress({ active: true, scanned: 0, total: targets.length, online: 0, offline: 0 });
+
+    const chunkSize = 12;
+    try {
+      for (let i = 0; i < targets.length; i += chunkSize) {
+        if (controller.signal.aborted) break;
+        const slice = targets.slice(i, i + chunkSize);
+        for (const ch of slice) healthCache.delete(ch.id);
+        setStatuses(prev => {
+          const next = { ...prev };
+          for (const ch of slice) next[ch.id] = 'checking';
+          return next;
+        });
+        await probeChannelBatch(slice, {
+          signal: controller.signal,
+          concurrency: 4,
+          allowGateways: true,
+          onProgress: partial => {
+            setStatuses(prev => ({ ...prev, ...partial }));
+            for (const st of Object.values(partial)) {
+              scanned++;
+              if (st === 'online') online++;
+              else offline++;
+            }
+            setScanProgress({ active: true, scanned, total: targets.length, online, offline });
+          },
+        });
+      }
+    } catch {} finally {
+      if (scanAbortRef.current === controller) {
+        scanAbortRef.current = null;
+        setScanProgress(prev => ({ ...prev, active: false }));
+      }
+    }
+    return { online, offline };
+  }, [visibleChannels]);
 
   const recheckSingleChannel = useCallback(async (channel) => {
     if (!channel?.id) return 'offline';
@@ -280,5 +339,5 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
     return next;
   }, [markChannelStatus]);
 
-  return { statuses, probing, markChannelStatus, recheckChannels, recheckSingleChannel };
+  return { statuses, probing, scanProgress, startBatchScan, stopBatchScan, markChannelStatus, recheckChannels, recheckSingleChannel };
 }

@@ -111,14 +111,14 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
         <p className="field-hint">Mendukung M3U, M3U8, tautan `.php`, shortlink, dan Xtream `m3u_plus`.</p>
         <div className="example-sources">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
-            <p style={{ margin: 0 }}>PLAYLIST PILIHAN & OTT NAVIGATOR</p>
+            <p style={{ margin: 0 }}>REPO TERINTEGRASI & PLAYLIST PILIHAN</p>
             {onLoadRecommendedPack && (
               <button type="button" className="text-button accent" disabled={busy} onClick={handleLoadPack} style={{ fontSize: '12px', padding: '2px 6px' }}>
-                <Sparkles size={13} />Muat semua 6 playlist
+                <Sparkles size={13} />Muat semua {EXAMPLE_SOURCES.length} repo
               </button>
             )}
           </div>
-          {EXAMPLE_SOURCES.map(source => <button key={source.url} type="button" disabled={busy} onClick={() => { setUrl(source.url); setName(source.name); setError(''); setProtectedDownloadUrl(''); }}><span className="example-source-icon"><ListVideo size={17} /></span><span><b>{source.name}</b><small>{source.description || 'Playlist M3U / M3U8'}</small></span><ArrowUpRight size={16} /></button>)}
+          {EXAMPLE_SOURCES.map(source => <button key={source.url} type="button" disabled={busy} onClick={() => { setUrl(source.url); setName(source.name); setError(''); setProtectedDownloadUrl(''); }}><span className="example-source-icon"><ListVideo size={17} /></span><span><b>{source.name}{source.repoTag && <em className="repo-mini-badge">{source.repoTag}</em>}</b><small>{source.description || 'Playlist M3U / M3U8'}</small></span><ArrowUpRight size={16} /></button>)}
         </div>
       </> : tab === 'file' ? <>
         <label className="field-label">File playlist</label>
@@ -135,7 +135,7 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
         <div key="stream-entry" className="input-with-icon"><Radio size={18} /><input id="direct-stream-url" data-autofocus className="form-input" value={streamUrl} onChange={event => setStreamUrl(event.target.value)} placeholder="https://contoh.com/live/stream.m3u8" autoComplete="off" spellCheck={false} disabled={busy} required /></div>
         <label className="field-label" htmlFor="direct-stream-category">Kategori channel</label>
         <select id="direct-stream-category" className="form-select full-width-select" value={streamCategory} onChange={event => setStreamCategory(event.target.value)} disabled={busy}>
-          {['Otomatis', 'Hiburan', 'Berita', 'Olahraga', 'Film', 'Dokumenter', 'Anak-anak', 'Musik', 'Edukasi', 'Religi'].map(cat => <option key={cat} value={cat}>{cat === 'Otomatis' ? `Otomatis (${inferCategory(name || 'Channel')})` : cat}</option>)}
+          {['Otomatis', 'TV Indonesia', 'Live Event', 'Sepak Bola', 'Olahraga', 'Berita', 'Film', 'Hiburan', 'Anak-anak', 'Dokumenter', 'Musik', 'Religi', 'Edukasi', 'TV Internasional'].map(cat => <option key={cat} value={cat}>{cat === 'Otomatis' ? `Otomatis (${inferCategory(name || 'Channel')})` : cat}</option>)}
         </select>
         <p className="field-hint">Mendukung tautan siaran HLS (.m3u8), MPEG-DASH (.mpd), MPEG-TS (.ts), FLV, atau MP4/WebM publik.</p>
       </>}

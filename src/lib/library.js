@@ -107,8 +107,8 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v8';
-const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 6);
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v9';
+const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
 function sanitizeStoredChannelsForStatic(channels = []) {
@@ -145,6 +145,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v5');
       localStorage.removeItem('tivora.preset-pack.v6');
       localStorage.removeItem('tivora.preset-pack.v7');
+      localStorage.removeItem('tivora.preset-pack.v8');
     } catch {}
     const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     const rawStored = readStorage('tivora.playlists.v1', null);
@@ -356,7 +357,7 @@ export function useLibrary() {
   }, [syncPresetBatch, addSource]);
 
   const loadRecommendedPack = useCallback(async () => {
-    return syncPresetBatch(REQUIRED_PRESET_SOURCES, { fresh: true });
+    return syncPresetBatch(EXAMPLE_SOURCES, { fresh: true });
   }, [syncPresetBatch]);
 
   useEffect(() => {
@@ -425,7 +426,7 @@ export function useLibrary() {
       ? currentSources
       : currentSources.filter(item => {
           const slug = findMirroredPlaylistSlug(item.url);
-          if (slug) return slug === 'olahraga' || slug === 'utama';
+          if (slug) return slug === 'bonetv' || slug === 'geulistv' || slug === 'olahraga' || slug === 'utama';
           return /live|event|sport|olahraga|bola|match/i.test(`${item.name} ${item.url}`)
             || item.channels?.some(ch => ch.category === 'Live Event' || ch.category === 'Sepak Bola');
         });

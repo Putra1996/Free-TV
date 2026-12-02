@@ -2522,4 +2522,585 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   color: #b8431b;
 }
 
+/* ============================================================================
+   Minimalist Zero-Image Home Hub, Multi-Repo Bar, Batch Scanner & Power Player
+   ============================================================================ */
+
+.home-minimal-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1px solid #2b3429;
+  background: linear-gradient(145deg, #192018 0%, #141914 100%);
+}
+.home-hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.home-hub-title .eyebrow {
+  margin-bottom: 4px;
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+}
+.home-hub-title h1 {
+  margin: 0;
+  font-size: clamp(19px, 2.1vw, 24px);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: #f0f5ed;
+}
+.home-quick-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.button-compact {
+  height: 35px;
+  padding: 0 13px;
+  font-size: 12px;
+  border-radius: 8px;
+  gap: 6px;
+}
+
+/* Dense Minimalist Menu Grid (12 menus above the fold, zero images) */
+.minimal-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 8px;
+}
+.minimal-menu-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid #2a3328;
+  background: #1b221a;
+  color: #e6ede3;
+  text-align: left;
+  transition: border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.minimal-menu-tile:hover {
+  border-color: #465742;
+  background: #212a20;
+  transform: translateY(-1px);
+}
+.minimal-menu-tile.active {
+  border-color: var(--accent);
+  background: #281e19;
+}
+.minimal-tile-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #242e23;
+  color: #9ed48a;
+}
+.minimal-menu-tile.accent-live .minimal-tile-icon {
+  background: #361c1b;
+  color: #f87171;
+}
+.minimal-menu-tile.accent-amber .minimal-tile-icon {
+  background: #332717;
+  color: #fbbf24;
+}
+.minimal-menu-tile.accent-blue .minimal-tile-icon {
+  background: #1b2938;
+  color: #60a5fa;
+}
+.minimal-menu-tile.accent-purple .minimal-tile-icon {
+  background: #2a1f36;
+  color: #c084fc;
+}
+.minimal-tile-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.minimal-tile-text strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #eef4eb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.minimal-tile-text small {
+  font-size: 10.5px;
+  color: #93a48d;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.minimal-tile-count {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 650;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #252f24;
+  color: #b7c8b1;
+  flex-shrink: 0;
+}
+
+/* Integrated Repository Filter Bar (GeulisTV, Bone TV, Goblog TV, Nusantara) */
+.repo-switcher-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #262f25;
+}
+.repo-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #9aad94;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.repo-pills-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.repo-pills-scroll::-webkit-scrollbar {
+  display: none;
+}
+.repo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 29px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #2f392d;
+  background: #1c231b;
+  color: #cad6c5;
+  font-size: 11.5px;
+  font-weight: 550;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: border-color .15s ease, background .15s ease, color .15s ease;
+}
+.repo-pill:hover {
+  border-color: #4a5a47;
+  color: #f2f7ef;
+}
+.repo-pill.is-community {
+  border-color: #394b35;
+}
+.repo-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.repo-pill em {
+  font-style: normal;
+  font-size: 10px;
+  opacity: 0.85;
+}
+.repo-pill-manage {
+  border-style: dashed;
+  color: #a9bca3;
+}
+.repo-mini-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 650;
+  background: #243322;
+  border: 1px solid #3c5438;
+  color: #9de188;
+}
+.featured-repo-card {
+  border-color: #354731;
+}
+.home-heading-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Status Toolbar Actions, Hide-Offline Chip & Sequential Batch Scanner */
+.status-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.status-pill.is-hide-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.status-pill.is-hide-toggle.active {
+  background: #2e231c;
+  border-color: #d96d3f;
+  color: #ffb899;
+}
+.status-recheck-button.is-scanning {
+  border-color: #e06338;
+  background: #2b1d18;
+  color: #ffb396;
+}
+.live-scanner-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 14px;
+  margin: -4px 0 14px;
+  border-radius: 10px;
+  border: 1px solid #354531;
+  background: #182017;
+}
+.live-scanner-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #dce6d7;
+}
+.scan-stat-online {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #173222;
+  color: #6ee7a0;
+  font-size: 11px;
+  font-weight: 600;
+}
+.scan-stat-offline {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #331c1c;
+  color: #fca5a5;
+  font-size: 11px;
+  font-weight: 600;
+}
+.live-scanner-track {
+  height: 5px;
+  border-radius: 999px;
+  background: #252e24;
+  overflow: hidden;
+}
+.live-scanner-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #22c55e, #e06338);
+  transition: width .2s ease;
+}
+
+/* Live Event Kickoff Schedule Pill on ChannelCard */
+.channel-schedule-pill {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #121712d9;
+  border: 1px solid #3b4a37;
+  color: #dbe8d5;
+  font-size: 10px;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+}
+
+/* Power Player Controls: Header Tools, Aspect Ratio, Audio-Only, Numeric Zap OSD */
+.player-header-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.player-tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 31px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid #323c30;
+  background: #1b221a;
+  color: #cbd7c6;
+  font-size: 11.5px;
+  font-weight: 550;
+}
+.player-tool-pill:hover {
+  border-color: #4f5f4b;
+  color: #ffffff;
+}
+.player-tool-pill.active {
+  background: #2f2019;
+  border-color: var(--accent);
+  color: #ffb89c;
+}
+.video-stage.aspect-fill video {
+  object-fit: cover;
+}
+.video-stage.aspect-16-9 video {
+  object-fit: fill;
+}
+.video-stage.aspect-4-3 video {
+  width: 75%;
+  margin: 0 auto;
+  object-fit: fill;
+}
+.video-stage.is-audio-only video {
+  opacity: 0;
+}
+.audio-only-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: radial-gradient(circle at center, #1e281d 0%, #101410 75%);
+  color: #eef4eb;
+  text-align: center;
+  padding: 20px;
+}
+.audio-only-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #263424;
+  border: 1px solid #3f573c;
+  color: #8ce077;
+}
+.audio-only-overlay p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #9cb096;
+}
+.video-zap-osd {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: #101510eb;
+  border: 1px solid var(--accent);
+  color: #f4f8f2;
+  box-shadow: 0 8px 24px #00000066;
+}
+.video-zap-osd strong {
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: #ff9d78;
+}
+.video-zap-osd span {
+  font-size: 11.5px;
+  color: #c7d4c2;
+}
+.alternate-source-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+.alternate-source-pill.is-offline {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.mini-ch-num {
+  font-style: normal;
+  font-size: 10.5px;
+  color: #8fa289;
+  margin-right: 3px;
+}
+
+/* Light Mode Overrides for Minimalist Hub, Menus, Repos & Power Player */
+:root[data-theme="light"] .home-minimal-hub {
+  background: linear-gradient(145deg, #ffffff 0%, #f3f7f0 100%);
+  border-color: #d5dfd0;
+  box-shadow: 0 4px 18px #1826190a;
+}
+:root[data-theme="light"] .home-hub-title h1 {
+  color: #162017;
+}
+:root[data-theme="light"] .minimal-menu-tile {
+  background: #ffffff;
+  border-color: #d7e1d2;
+  color: #1a251b;
+}
+:root[data-theme="light"] .minimal-menu-tile:hover {
+  background: #f6faf4;
+  border-color: #a8bca1;
+}
+:root[data-theme="light"] .minimal-menu-tile.active {
+  background: #fff3ed;
+  border-color: #cc5329;
+}
+:root[data-theme="light"] .minimal-tile-icon {
+  background: #ebf5e7;
+  color: #1e6b34;
+}
+:root[data-theme="light"] .minimal-menu-tile.accent-live .minimal-tile-icon {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+:root[data-theme="light"] .minimal-menu-tile.accent-amber .minimal-tile-icon {
+  background: #fef3c7;
+  color: #b45309;
+}
+:root[data-theme="light"] .minimal-menu-tile.accent-blue .minimal-tile-icon {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+:root[data-theme="light"] .minimal-menu-tile.accent-purple .minimal-tile-icon {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+:root[data-theme="light"] .minimal-tile-text strong {
+  color: #182319;
+}
+:root[data-theme="light"] .minimal-tile-text small {
+  color: #556756;
+}
+:root[data-theme="light"] .minimal-tile-count {
+  background: #edf2ea;
+  color: #394b3a;
+}
+:root[data-theme="light"] .repo-switcher-bar {
+  border-top-color: #dfe7db;
+}
+:root[data-theme="light"] .repo-bar-label {
+  color: #4c5e4d;
+}
+:root[data-theme="light"] .repo-pill {
+  background: #ffffff;
+  border-color: #cdd8c8;
+  color: #2c3d2d;
+}
+:root[data-theme="light"] .repo-pill:hover {
+  border-color: #93a88d;
+  color: #141e15;
+}
+:root[data-theme="light"] .repo-pill.active {
+  background: #c94e24;
+  border-color: #c94e24;
+  color: #ffffff;
+}
+:root[data-theme="light"] .repo-mini-badge {
+  background: #e7f6e3;
+  border-color: #9dd492;
+  color: #185e29;
+}
+:root[data-theme="light"] .status-pill.is-hide-toggle.active {
+  background: #fff1ea;
+  border-color: #cc5329;
+  color: #9f3511;
+}
+:root[data-theme="light"] .live-scanner-bar {
+  background: #f5f9f3;
+  border-color: #cdd9c8;
+}
+:root[data-theme="light"] .live-scanner-info {
+  color: #1f2c20;
+}
+:root[data-theme="light"] .scan-stat-online {
+  background: #dcfce7;
+  color: #14532d;
+}
+:root[data-theme="light"] .scan-stat-offline {
+  background: #fee2e2;
+  color: #991b1b;
+}
+:root[data-theme="light"] .live-scanner-track {
+  background: #dde5d8;
+}
+:root[data-theme="light"] .player-tool-pill {
+  background: #f2f6ef;
+  border-color: #cbd6c6;
+  color: #2f4030;
+}
+:root[data-theme="light"] .player-tool-pill:hover {
+  border-color: #96aa90;
+  color: #151f16;
+}
+:root[data-theme="light"] .player-tool-pill.active {
+  background: #fff1ea;
+  border-color: #cc5329;
+  color: #a63914;
+}
+:root[data-theme="light"] .alternate-source-pill.active {
+  background: #c94e24;
+  border-color: #c94e24;
+  color: #ffffff;
+}
+:root[data-theme="light"] .mini-ch-num {
+  color: #5c6e5d;
+}
+
+@media (max-width: 800px) {
+  .home-minimal-hub {
+    padding: 14px;
+    gap: 12px;
+  }
+  .minimal-menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .minimal-menu-tile {
+    padding: 8px 9px;
+    gap: 8px;
+  }
+  .minimal-tile-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .minimal-tile-text small {
+    display: none;
+  }
+  .repo-switcher-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .repo-pills-scroll {
+    width: 100%;
+  }
+  .player-tool-pill span {
+    display: none;
+  }
+}
+
+
 
