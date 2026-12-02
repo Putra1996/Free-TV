@@ -1,6 +1,10 @@
 #EXTM3U
 #EXTINF:-1 group-title="TV Indonesia",TVRI Nasional HD
 https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD
+https://op-flashcon-digdayahd-1.dens.tv/h/h217/01.m3u8
 #EXTINF:-1 group-title="TV Indonesia",GTV HD (720p)
 https://linier-gtv.rctiplus.id/gtv-sdi-avc1_1000000=7-mp4a_96000=1.m3u8
 #EXTINF:-1 group-title="TV Indonesia",Metro TV HD
@@ -10,9 +14,9 @@ https://live.cnnindonesia.com/transtv/smil:transtv/chunklist_w2685575259_b744100
 #EXTINF:-1 group-title="TV Indonesia",Trans7 HD
 https://live.cnnindonesia.com/trans7/smil:trans7/chunklist_w2685575259_b744100_sleng.m3u8
 #EXTINF:-1 group-title="TV Indonesia",MDTV HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h223/index.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h223/02.m3u8
 #EXTINF:-1 group-title="TV Indonesia",Moji HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h210/01.m3u8
 #EXTINF:-1 group-title="TV Indonesia",Moji (Cadangan)
 https://dsgtq5sngxkde.cloudfront.net/moji/index.m3u8
 #EXTINF:-1 group-title="TV Indonesia",Kompas TV HD
@@ -286,7 +290,7 @@ https://flv.intechmedia.net/live/ch107.m3u8
 #EXTINF:-1 group-title="Indonesia",RTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/index.m3u8?app_type=web&userid=lite&chname=RTV
 #EXTINF:-1 group-title="Indonesia",MOJI TV
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h210/index.m3u8
 #EXTINF:-1 group-title="Indonesia",MDTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h06/index.m3u8
 #EXTINF:-1 group-title="Indonesia",tvOne

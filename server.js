@@ -216,14 +216,31 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
 
   async function probeSingleStream(item, signal) {
     const url = typeof item?.url === 'string' ? item.url.trim() : '';
-    if (!url) return 'offline';
+    if (!url) return { status: 'offline', networkBlocked: false };
     const cacheKey = `${url}|${item?.headers?.['user-agent'] || ''}|${item?.headers?.referer || ''}`;
     const cached = probeCache.get(cacheKey);
-    if (cached && !item?.fresh && Date.now() - cached.at < 3 * 60 * 1000) return cached.status;
+    if (cached && !item?.fresh && Date.now() - cached.at < 3 * 60 * 1000) {
+      return { status: cached.status, networkBlocked: Boolean(cached.networkBlocked) };
+    }
     let status = 'offline';
+    let networkBlocked = false;
     try {
       const headers = item?.headers && typeof item.headers === 'object' ? item.headers : {};
-      const { response, finalUrl } = await fetchUpstream(url, { headers, signal, timeoutMs: 6000 });
+      let upstreamRes;
+      try {
+        upstreamRes = await fetchUpstream(url, { headers, signal, timeoutMs: 4500 });
+      } catch (err) {
+        if ([401, 403].includes(err.upstreamStatus) && !headers['user-agent'] && !signal?.aborted) {
+          upstreamRes = await fetchUpstream(url, {
+            headers: { ...headers, 'user-agent': 'ExoPlayerLib/2.19.1 (Linux; Android 13) BoneTV/3.0' },
+            signal,
+            timeoutMs: 4500,
+          });
+        } else {
+          throw err;
+        }
+      }
+      const { response, finalUrl } = upstreamRes;
       const peek = await peekResponse(response);
       const prefix = peek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
       const contentType = String(response.headers['content-type'] || '').toLowerCase();
@@ -238,7 +255,7 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         } else {
           const variantUrl = extractFirstVariantUrl(fullText, finalUrl || url);
           if (variantUrl) {
-            const childRes = await fetchUpstream(variantUrl, { headers, signal, timeoutMs: 5000 });
+            const childRes = await fetchUpstream(variantUrl, { headers, signal, timeoutMs: 4500 });
             const childPeek = await peekResponse(childRes.response);
             childRes.response.destroy();
             const childPrefix = childPeek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
@@ -256,24 +273,28 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         const isBinaryMedia = /^(video\/|audio\/|application\/(octet-stream|mp4))/.test(contentType) || peek[0] === 0x47;
         if (peek.length > 0 && !isErrorText && isBinaryMedia) status = 'online';
       }
-    } catch {
+    } catch (err) {
       status = 'offline';
+      networkBlocked = !err?.upstreamStatus || err.upstreamStatus === 403;
     }
     if (probeCache.size >= 2000) probeCache.delete(probeCache.keys().next().value);
-    probeCache.set(cacheKey, { status, at: Date.now() });
-    return status;
+    probeCache.set(cacheKey, { status, networkBlocked, at: Date.now() });
+    return { status, networkBlocked };
   }
 
   app.post('/api/probe', async (req, res) => {
-    const list = Array.isArray(req.body?.channels) ? req.body.channels.slice(0, 16) : [];
-    if (!list.length) return res.json({ ok: true, results: {} });
+    const list = Array.isArray(req.body?.channels) ? req.body.channels.slice(0, 24) : [];
+    if (!list.length) return res.json({ ok: true, results: {}, networkBlockedIds: [] });
     const controller = requestController(res);
-    const entries = await Promise.all(list.map(async item => {
+    const probed = (await Promise.all(list.map(async item => {
       const id = typeof item?.id === 'string' ? item.id.slice(0, 120) : '';
       if (!id) return null;
-      return [id, await probeSingleStream(item, controller.signal)];
-    }));
-    if (!res.destroyed) res.json({ ok: true, results: Object.fromEntries(entries.filter(Boolean)) });
+      const outcome = await probeSingleStream(item, controller.signal);
+      return { id, ...outcome };
+    }))).filter(Boolean);
+    const results = Object.fromEntries(probed.map(p => [p.id, p.status]));
+    const networkBlockedIds = probed.filter(p => p.status === 'offline' && p.networkBlocked).map(p => p.id);
+    if (!res.destroyed) res.json({ ok: true, results, networkBlockedIds });
   });
 
   app.get('/api/stream', async (req, res) => {

@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import path from 'node:path';
 import { createApplication } from '../../server.js';
 import fs from 'node:fs';
 import { EXAMPLE_SOURCES, extractRedirectUrl, findMirroredPlaylistSlug, inferCategory, parseM3U, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
+import { clearChannelHealthCache, probeChannelBatch } from '../../src/lib/channel-health.js';
 import { createStaticBridgeHlsLoader, fetchPlaylistViaBridge, probeStreamViaBridge, resetRelayStateForTests, setCustomRelayUrl } from '../../src/lib/https-relay.js';
 import { api } from '../../src/lib/library.js';
 import { PlaybackClient, staticPlaybackFallback } from '../../src/lib/playback-client.js';
@@ -649,6 +651,124 @@ test('Shaka DASH relay preserves original manifestUrl for relative segment resol
     engine.dispose();
     globalThis.shaka = prevShaka;
     globalThis.location = prevLocation;
+    setStaticHostForTests(false);
+    resetRelayStateForTests();
+  }
+});
+
+test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, falls back on network-blocked /api/probe, and Indosiar h207 HLS is mapped accurately', async () => {
+  clearChannelHealthCache();
+  resetRelayStateForTests();
+  try {
+    setStaticHostForTests(true);
+    const gatewayCalls = [];
+    const corsOpaqueFetch = async url => {
+      const s = String(url);
+      if (s.includes('allorigins') || s.includes('codetabs')) gatewayCalls.push(s);
+      throw new TypeError('Failed to fetch');
+    };
+    const staticRes = await probeChannelBatch(
+      [{ id: 'ch-indosiar-hls', name: 'Indosiar HD', url: 'https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8', headers: {} }],
+      { fetchImpl: corsOpaqueFetch },
+    );
+    assert.equal(staticRes['ch-indosiar-hls'], 'unknown', 'CORS-opaque HTTPS stream must stay unknown, never false offline');
+    assert.equal(gatewayCalls.length, 0, 'Default health probe must not route Indonesian Geo-IP streams through US public gateways');
+
+    clearChannelHealthCache();
+    setStaticHostForTests(false);
+    const serverBlockedFetch = async url => {
+      if (String(url) === '/api/probe') {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            results: { 'ch-indosiar-hls': 'offline', 'ch-dead-404': 'offline' },
+            networkBlockedIds: ['ch-indosiar-hls'],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\nseg01.ts\n', {
+        status: 200,
+        headers: { 'content-type': 'application/vnd.apple.mpegurl' },
+      });
+    };
+    const hybridRes = await probeChannelBatch(
+      [
+        { id: 'ch-indosiar-hls', name: 'Indosiar HD', url: 'https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8', headers: {} },
+        { id: 'ch-dead-404', name: 'Dead 404', url: 'https://cdn.example/404.m3u8', headers: {} },
+      ],
+      { fetchImpl: serverBlockedFetch },
+    );
+    assert.equal(hybridRes['ch-indosiar-hls'], 'online', 'Browser fallback must rescue network-blocked /api/probe channels');
+    assert.equal(hybridRes['ch-dead-404'], 'offline', 'Definitive HTTP 404 channels must remain offline');
+
+    // Verify Server Mode /api/stream 502 automatically falls back to direct browser HLS URL
+    const loadedSources = [];
+    class MockFallbackHls {
+      static Events = { MANIFEST_PARSED: 'mp', LEVEL_SWITCHED: 'ls', FRAG_LOADED: 'fl', ERROR: 'err' };
+      static ErrorTypes = { NETWORK_ERROR: 'net', MEDIA_ERROR: 'med' };
+      static isSupported() { return true; }
+      constructor() { this.handlers = {}; }
+      on(ev, fn) { this.handlers[ev] = fn; }
+      attachMedia() {}
+      stopLoad() {}
+      loadSource(src) {
+        loadedSources.push(src);
+        if (src.startsWith('/api/stream')) {
+          queueMicrotask(() => {
+            this.handlers.err?.('err', { fatal: true, type: 'net', response: { code: 502 } });
+          });
+        }
+      }
+      destroy() {}
+    }
+    const fakeVideo = {
+      muted: false,
+      paused: true,
+      readyState: 0,
+      addEventListener() {},
+      removeEventListener() {},
+      canPlayType: () => '',
+      pause() {},
+      removeAttribute() {},
+      load() {},
+    };
+    const fakeClient = {
+      size: () => ({ width: 0, height: 0 }),
+      levels: () => [],
+      codec: () => null,
+      bandwidth: () => 2500000,
+      performanceHint: () => null,
+      source: async () => ({ kind: 'hls', streamUrl: '/api/stream?token=blocked', direct: false, capabilities: { transcoding: false } }),
+      rememberBandwidth() {},
+      release() {},
+      close() {},
+    };
+    const engine = new PlaybackEngine(fakeVideo, {
+      client: fakeClient,
+      debounceMs: 0,
+      importHls: async () => ({ default: MockFallbackHls }),
+    });
+    engine.switch(
+      { id: 'ch-indosiar-hls', name: 'Indosiar HD', url: 'https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8', headers: {} },
+      { autoplay: false },
+    );
+    await new Promise(resolve => setTimeout(resolve, 40));
+    engine.dispose();
+    assert.equal(loadedSources[0], '/api/stream?token=blocked');
+    assert.equal(loadedSources[1], 'https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8', 'PlaybackEngine must fall back from failed /api/stream to direct HTTPS stream URL');
+
+    // Verify catalogs map h207 to Indosiar and never to Moji
+    for (const slug of ['utama', 'bonetv', 'geulistv', 'goblogtv', 'nusantara']) {
+      const parsed = parseM3U(fs.readFileSync(path.join(process.cwd(), `public/katalog/${slug}.m3u`), 'utf8'));
+      const h207Channels = parsed.channels.filter(ch => /\/h207\//i.test(ch.url));
+      assert.ok(h207Channels.length >= 1, `${slug}.m3u must include h207 Indosiar HLS stream`);
+      for (const ch of h207Channels) {
+        assert.match(ch.name, /indosiar/i, `${slug}.m3u h207 stream must be named Indosiar, got ${ch.name}`);
+      }
+    }
+  } finally {
+    clearChannelHealthCache();
     setStaticHostForTests(false);
     resetRelayStateForTests();
   }
