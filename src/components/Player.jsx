@@ -6,7 +6,7 @@ import ChannelLogo from './ChannelLogo.jsx';
 import QualityPanel from './QualityPanel.jsx';
 import { PlaybackEngine, INITIAL_PLAYBACK_STATE } from '../lib/playback-engine.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
-import { extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
+import { canonicalChannelBaseKey, extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 const ASPECT_MODES = [
   { id: 'fit', label: 'Otomatis' },
@@ -103,15 +103,7 @@ function Diagnostics({ state, onDownload }) {
 }
 
 function baseChannelKey(name = '') {
-  return String(name)
-    .toLowerCase()
-    .replace(/^\s*\d{1,4}\s*[._:-]\s*/g, '')
-    .replace(/\[[^\]]*\]/g, '')
-    .replace(/\([^)]*\)/g, '')
-    .replace(/\b(hd|fhd|sd|uhd|4k|1080p|720p|480p|360p|alt|backup|cadangan|publik|nasional|indonesia|vidio|vision\+?|indihome|denstv|indovision)\b/gi, '')
-    .replace(/\s+\d+\s*$/g, '')
-    .replace(/[^a-z0-9]+/g, '')
-    .trim();
+  return canonicalChannelBaseKey(name);
 }
 
 export default function Player({ channel, channels, favorites, healthStatuses = {}, onHealthUpdate, onFavorite, onPlay, onClose, settings, channelQualities = {}, onChannelQuality, onGlobalQuality, onSettings, onWatched, notify }) {

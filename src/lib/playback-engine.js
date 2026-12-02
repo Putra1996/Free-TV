@@ -301,6 +301,10 @@ export class PlaybackEngine {
 
   async startDashPipeline(pipeline, manifestUrl, { forceRelay = false } = {}) {
     const { channel } = pipeline;
+    if (channel.drm && globalThis.isSecureContext === false) {
+      this.fail(pipeline, 'Siaran terenkripsi ClearKey/DRM memerlukan konteks aman (HTTPS atau localhost). Buka aplikasi melalui HTTPS atau localhost.');
+      return;
+    }
     const shaka = await loadShakaPlayer();
     if (!this.active(pipeline)) return;
     if (!shaka.Player.isBrowserSupported()) {
@@ -309,7 +313,11 @@ export class PlaybackEngine {
     }
     const dashPlayer = new shaka.Player();
     await dashPlayer.attach(this.video);
-    if (!this.active(pipeline)) { await dashPlayer.destroy().catch(() => {}); return; }
+    if (!this.active(pipeline)) {
+      await dashPlayer.detach?.().catch?.(() => {});
+      await dashPlayer.destroy().catch(() => {});
+      return;
+    }
     pipeline.dashPlayer = dashPlayer;
     const drmConfig = {};
     const servers = {};
@@ -317,22 +325,60 @@ export class PlaybackEngine {
     if (channel.drm?.licenseServer) servers['org.w3.clearkey'] = channel.drm.licenseServer;
     if (channel.drm?.widevineServer) servers['com.widevine.alpha'] = channel.drm.widevineServer;
     if (Object.keys(servers).length) drmConfig.servers = servers;
-    if (Object.keys(drmConfig).length) dashPlayer.configure({ drm: drmConfig });
-    const isAlreadyRelayed = uri => /api\.codetabs\.com\/v1\/proxy|api\.allorigins\.win\//i.test(String(uri || ''))
+    const playerConfig = {
+      streaming: {
+        bufferingGoal: 24,
+        rebufferingGoal: 2,
+        bufferBehind: 15,
+        ignoreTextStreamFailures: true,
+      },
+      abr: {
+        enabled: Boolean(pipeline.preferences?.adaptive ?? true),
+        defaultBandwidthEstimate: this.client.bandwidth(),
+        restrictToElementSize: true,
+      },
+    };
+    if (Object.keys(drmConfig).length) playerConfig.drm = drmConfig;
+    dashPlayer.configure?.(playerConfig);
+
+    const serverDashProxy = String(pipeline.source?.dashProxy || '');
+    const needsUpstreamHeaders = Boolean(channel.headers?.referer || channel.headers?.origin || channel.headers?.['user-agent']);
+    const useServerDashProxy = Boolean(serverDashProxy && (forceRelay || needsUpstreamHeaders || /^http:\/\//i.test(manifestUrl)));
+    const manifestOriginMap = new Map();
+
+    const isAlreadyRelayed = uri => /^\/api\/dash\?|api\.codetabs\.com\/v1\/proxy|api\.allorigins\.win\//i.test(String(uri || ''))
       || (getCustomRelayUrl() && String(uri || '').startsWith(getCustomRelayUrl()));
-    dashPlayer.getNetworkingEngine()?.registerRequestFilter((type, request) => {
+    const networkingEngine = dashPlayer.getNetworkingEngine?.();
+    networkingEngine?.registerRequestFilter?.((type, request) => {
       const isBinary = type === shaka.net?.NetworkingEngine?.RequestType?.SEGMENT;
-      request.uris = (request.uris || []).map(uri => (isAlreadyRelayed(uri) ? uri : wrapUrlForHttpsPlayback(uri, {
-        binary: Boolean(isBinary),
-        forceRelay,
-        upstreamHeaders: channel.headers,
-      })));
+      const isManifest = type === shaka.net?.NetworkingEngine?.RequestType?.MANIFEST;
+      request.uris = (request.uris || []).map(uri => {
+        if (!uri || /^(?:data|blob):/i.test(uri) || isAlreadyRelayed(uri)) return uri;
+        const rewritten = useServerDashProxy && /^https?:\/\//i.test(uri)
+          ? `${serverDashProxy}${serverDashProxy.includes('?') ? '&' : '?'}target=${encodeURIComponent(uri)}`
+          : wrapUrlForHttpsPlayback(uri, {
+              binary: Boolean(isBinary),
+              forceRelay,
+              upstreamHeaders: channel.headers,
+            });
+        if (isManifest && rewritten !== uri) {
+          manifestOriginMap.set(rewritten, uri);
+          try { manifestOriginMap.set(new URL(rewritten, globalThis.location?.origin || 'http://localhost').href, uri); } catch {}
+        }
+        return rewritten;
+      });
+    });
+    networkingEngine?.registerResponseFilter?.((type, response) => {
+      if (type !== shaka.net?.NetworkingEngine?.RequestType?.MANIFEST || !response) return;
+      const finalHeader = response.headers?.['x-final-url'] || response.headers?.['X-Final-Url'] || '';
+      const mappedOrigin = finalHeader || manifestOriginMap.get(response.uri) || manifestOriginMap.get(response.originalUri) || '';
+      if (mappedOrigin) response.uri = mappedOrigin;
     });
     dashPlayer.addEventListener('error', event => {
       if (!this.active(pipeline) || pipeline.dashPlayer !== dashPlayer) return;
       const detail = event?.detail;
       if (detail?.severity === 2) {
-        const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !getCustomRelayUrl();
+        const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !serverDashProxy && !getCustomRelayUrl();
         const isWidevine = channel.drm?.type === 'widevine';
         const reason = isWidevine
           ? 'Siaran ini memerlukan lisensi Widevine DRM penyedia resmi yang tidak diizinkan pada domain web statis.'
@@ -347,20 +393,28 @@ export class PlaybackEngine {
       await dashPlayer.load(manifestUrl);
     } catch (loadError) {
       if (!this.active(pipeline)) return;
-      if (!forceRelay && /^https:\/\//i.test(manifestUrl)) {
+      if (!forceRelay && (/^https:\/\//i.test(manifestUrl) || serverDashProxy)) {
+        await dashPlayer.detach?.().catch?.(() => {});
         await dashPlayer.destroy().catch(() => {});
         if (!this.active(pipeline)) return;
         pipeline.dashPlayer = null;
-        this.emit({ status: 'recovering', notice: 'Mencoba jalur relay HTTPS untuk siaran MPEG-DASH…' });
+        this.emit({ status: 'recovering', notice: 'Mencoba jalur relay untuk siaran MPEG-DASH…' });
         return this.startDashPipeline(pipeline, manifestUrl, { forceRelay: true });
       }
-      const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !getCustomRelayUrl();
+      const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !serverDashProxy && !getCustomRelayUrl();
       if (hasLockedHeaders) {
         throw new Error('Siaran DASH ini dikunci header Referer/Origin oleh server penyedia. Atur Relay HTTPS pribadi di Pengaturan atau pilih sumber lain.');
       }
       throw loadError;
     }
     if (!this.active(pipeline)) return;
+    pipeline.manifestParsed = true;
+    const tracks = dashPlayer.getVariantTracks?.() || [];
+    if (tracks.length && !pipeline.mode) {
+      this.client.rememberLevels(channel, tracks.map(t => ({ height: Number(t.height) || 0, width: Number(t.width) || 0, bitrate: Number(t.bandwidth) || 0 })));
+      this.emit({ available: qualityPlan(this.client.levels(channel)).available });
+    }
+    if (typeof dashPlayer.isLive === 'function') this.emit({ isLive: Boolean(dashPlayer.isLive()) });
     this.beginPlayback(pipeline);
   }
 
@@ -583,6 +637,20 @@ export class PlaybackEngine {
       const plan = applyHlsQuality(pipeline.hls, { ...preferences, quality: effectivePlaybackQuality(preferences, pipeline.context) });
       if (plan.downscale && preferences.compatibility && this.canTranscode()) { this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false }); return; }
       this.emit({ notice: plan.lowerFallback ? `Sumber tersedia hingga ${plan.maxHeight}p. Tidak ada peningkatan resolusi buatan.` : 'Kualitas diterapkan pada segmen berikutnya, tanpa mengosongkan buffer.' });
+    } else if (pipeline.dashPlayer) {
+      const targetHeight = qualityHeight(effectivePlaybackQuality(preferences, pipeline.context));
+      if (!targetHeight) {
+        pipeline.dashPlayer.configure?.({ abr: { enabled: Boolean(preferences.adaptive) } });
+      } else {
+        const tracks = (pipeline.dashPlayer.getVariantTracks?.() || []).filter(t => Number(t.height) > 0);
+        if (tracks.length) {
+          const sorted = [...tracks].sort((a, b) => (a.height - b.height) || ((b.bandwidth || 0) - (a.bandwidth || 0)));
+          const chosen = sorted.filter(t => t.height <= targetHeight).at(-1) || sorted[0];
+          pipeline.dashPlayer.configure?.({ abr: { enabled: false } });
+          pipeline.dashPlayer.selectVariantTrack?.(chosen, false);
+          this.emit({ notice: 'Kualitas DASH diterapkan pada segmen berikutnya.' });
+        }
+      }
     } else if (target && this.state.height > target && preferences.compatibility && this.canTranscode()) this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false });
   }
 
@@ -695,14 +763,25 @@ export class PlaybackEngine {
     if (!pipeline) return;
     this.retire(pipeline, false);
     if (pipeline.requestId) this.client.release(pipeline.requestId, pipeline.releaseWarm);
+    const activeDash = pipeline.dashPlayer;
     pipeline.hls?.destroy();
     pipeline.transport?.destroy();
-    pipeline.dashPlayer?.destroy().catch(() => {});
     pipeline.hls = null;
     pipeline.transport = null;
     pipeline.dashPlayer = null;
-    this.video.removeAttribute('src');
-    this.video.load();
+    if (activeDash) {
+      Promise.resolve(activeDash.detach?.())
+        .catch(() => {})
+        .finally(() => {
+          activeDash.destroy().catch(() => {});
+          if (!this.current && !this.pending) {
+            try { this.video.removeAttribute('src'); this.video.load(); } catch {}
+          }
+        });
+    } else {
+      this.video.removeAttribute('src');
+      this.video.load();
+    }
     if (this.current === pipeline) this.current = null;
   }
   fail(pipeline, message) {

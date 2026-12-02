@@ -102,6 +102,7 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         const playlistUAs = [
           'OTT Navigator/1.7.4.1 (Linux; Android 13)',
           'GeulisTV/2.0 (Linux; Android 13; ExoPlayerLib/2.19.1)',
+          'ExoPlayerLib/2.19.1 (Linux; Android 13) BoneTV/3.0',
           'Tivora/2.1 (OTT Navigator/1.7.4.1; GeulisTV; Linux; Android 13)',
           'Dalvik/2.1.0 (Linux; U; Android 13; OTT Navigator Build/TP1A.220624.014)',
           'TiviMate/5.1.0 (Android 13)',
@@ -182,7 +183,13 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
           : /\.(ts|mpegts|flv)$/i.test(parsed.pathname)
             ? 'mpegts'
             : 'hls';
-      res.json({ streamUrl: kind === 'dash' ? url : signer.sign(url, headers), kind, expiresIn: 12 * 60 * 60, capabilities: media.capabilities });
+      res.json({
+        streamUrl: kind === 'dash' ? url : signer.sign(url, headers),
+        ...(kind === 'dash' ? { dashProxy: signer.sign(url, headers, 'dash') } : {}),
+        kind,
+        expiresIn: 12 * 60 * 60,
+        capabilities: media.capabilities,
+      });
     } catch (error) { if (!res.destroyed) res.status(422).json({ error: friendlyError(error) }); }
   });
 
@@ -301,6 +308,78 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         res.status(response.statusCode);
         res.setHeader('Content-Type', safeType);
         for (const header of ['content-length', 'content-range', 'accept-ranges']) if (response.headers[header]) res.setHeader(header, response.headers[header]);
+        await pipeline(response, res);
+      }
+    } catch (error) {
+      if (!res.headersSent && !res.destroyed) {
+        const status = [401, 403, 404, 410, 429, 503].includes(error.upstreamStatus) ? error.upstreamStatus : 502;
+        res.status(status).json({ error: friendlyError(error), upstreamStatus: error.upstreamStatus || null });
+      } else if (!res.destroyed) res.destroy();
+    } finally { activeStreams--; }
+  });
+
+  app.get('/api/dash', async (req, res) => {
+    if (activeStreams >= 64) return res.status(503).json({ error: 'Pemutar sedang sibuk. Coba kembali sebentar lagi.' });
+    const controller = requestController(res);
+    activeStreams++;
+    try {
+      const resource = signer.verify(req.query, 'dash');
+      const rawTarget = typeof req.query.target === 'string' && req.query.target.trim() ? req.query.target.trim() : resource.url;
+      let targetUrl;
+      try {
+        const parsedTarget = new URL(rawTarget);
+        const parsedRoot = new URL(resource.url);
+        if (!['http:', 'https:'].includes(parsedTarget.protocol) || parsedTarget.username || parsedTarget.password) {
+          throw new Error('Protokol segmen DASH tidak didukung.');
+        }
+        const sameHostOrDomain = parsedTarget.hostname === parsedRoot.hostname
+          || parsedTarget.hostname.split('.').slice(-2).join('.') === parsedRoot.hostname.split('.').slice(-2).join('.');
+        const looksLikeDashMedia = /\.(?:mpd|m4s|mp4|cmf[va]|dash|aac|mp3|vtt|ttml)(?:$|\?)|\/(?:dash|mediampd|mpd|live\/eds|out\/v1)\//i.test(`${parsedTarget.pathname}${parsedTarget.search}`);
+        if (parsedTarget.href !== parsedRoot.href && !sameHostOrDomain && !looksLikeDashMedia) {
+          throw new Error('Target segmen DASH di luar cakupan manifest.');
+        }
+        targetUrl = parsedTarget.href;
+      } catch (targetErr) {
+        return res.status(400).json({ error: targetErr.message || 'Target segmen DASH tidak valid.' });
+      }
+
+      let upstreamResult;
+      try {
+        upstreamResult = await fetchUpstream(targetUrl, { headers: resource.headers, range: req.headers.range, signal: controller.signal });
+      } catch (err) {
+        if ([401, 403].includes(err.upstreamStatus) && !resource.headers?.['user-agent'] && !controller.signal.aborted) {
+          upstreamResult = await fetchUpstream(targetUrl, {
+            headers: { ...resource.headers, 'user-agent': 'ExoPlayerLib/2.19.1 (Linux; Android 13) BoneTV/3.0' },
+            range: req.headers.range,
+            signal: controller.signal,
+          });
+        } else {
+          throw err;
+        }
+      }
+
+      const { response, finalUrl } = upstreamResult;
+      const peek = await peekResponse(response);
+      const prefix = peek.toString('utf8', 0, 240).replace(/^﻿/, '').trimStart();
+      const contentType = String(response.headers['content-type'] || '').toLowerCase();
+      res.setHeader('X-Final-Url', finalUrl);
+
+      if (/dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix)) {
+        const content = (await readLimited(response, 4 * 1024 * 1024)).toString('utf8');
+        if (!res.destroyed) res.type('application/dash+xml').send(content);
+      } else {
+        if (!peek.length || /^<!doctype\s+html|^<html[\s>]/i.test(prefix) || /text\/html/.test(contentType)) {
+          response.destroy();
+          throw new Error('Sumber DASH mengirim halaman web atau respons kosong, bukan segmen video.');
+        }
+        const safeType = /^(video\/|audio\/|application\/(octet-stream|mp4|ttml\+xml)|text\/vtt)/.test(contentType)
+          ? contentType
+          : 'application/octet-stream';
+        res.status(response.statusCode);
+        res.setHeader('Content-Type', safeType);
+        for (const header of ['content-length', 'content-range', 'accept-ranges']) {
+          if (response.headers[header]) res.setHeader(header, response.headers[header]);
+        }
         await pipeline(response, res);
       }
     } catch (error) {

@@ -7,7 +7,7 @@ import StreamingSettings from './components/StreamingSettings.jsx';
 import { useChannelHealth } from './lib/channel-health.js';
 import { categoryOrder, sortRecommended, timeAgo, useLibrary } from './lib/library.js';
 import { PlaybackClient } from './lib/playback-client.js';
-import { EXAMPLE_SOURCES, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isLiveEventChannel, redactSource } from '../lib/playlist.mjs';
+import { EXAMPLE_SOURCES, canonicalChannelBaseKey, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isLiveEventChannel, redactSource } from '../lib/playlist.mjs';
 
 const PAGE_SIZE = 36;
 const HOME_CARD_LIMIT = 18;
@@ -62,15 +62,7 @@ function isFeaturedCommunityRepo(source) {
 }
 
 function normalizeChannelGroupKey(name = '') {
-  return String(name)
-    .toLowerCase()
-    .replace(/^\s*\d{1,4}\s*[._:-]\s*/g, '')
-    .replace(/\[[^\]]*\]/g, '')
-    .replace(/\([^)]*\)/g, '')
-    .replace(/\b(hd|fhd|sd|uhd|4k|1080p|720p|480p|360p|alt|backup|cadangan|publik|nasional|indonesia|vidio|vision\+?|indihome|denstv|indovision)\b/gi, '')
-    .replace(/\s+\d+\s*$/g, '')
-    .replace(/[^a-z0-9]+/g, '')
-    .trim();
+  return canonicalChannelBaseKey(name);
 }
 
 function BrandMark({ small = false }) {

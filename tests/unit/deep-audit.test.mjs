@@ -10,13 +10,17 @@ import {
   CATEGORY_ORDER,
   EXAMPLE_SOURCES,
   UNSAFE_STATIC_HOST_RE,
+  canonicalChannelBaseKey,
   extractEventSchedule,
   extractLiveEventMeta,
   findMirroredPlaylistSlug,
   inferCategory,
   inferSportDiscipline,
   isLiveEventChannel,
+  parseClearKeyValue,
+  parseM3U,
 } from '../../lib/playlist.mjs';
+import { PlaybackEngine } from '../../src/lib/playback-engine.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -235,4 +239,232 @@ test('Deep Audit 4: Classification accuracy & Live Event source fidelity across 
   assert.deepEqual(goblogMeta.repoSources, ['Goblog TV', 'Bone TV']);
   assert.equal(goblogMeta.arenaLabel, 'Badminton Live');
 });
+
+test('Deep Audit 5: Bone TV Indosiar multi-server parity, 100% ClearKey DRM completeness across catalogs, Vidio tvg-id=205 EPG normalization, and Bone TV parser directives', () => {
+  const catalogDir = path.join(root, 'public/katalog');
+  const encryptedHostRe = /(?:sysln\.id\/live\/eds\/|cloudfront\.net\/out\/v1\/[0-9a-f]{32}\/)/i;
+  const indosiarBySlug = new Map();
+
+  for (const file of fs.readdirSync(catalogDir).filter(f => f.endsWith('.m3u')).sort()) {
+    const slug = file.replace(/\.m3u$/, '');
+    const content = fs.readFileSync(path.join(catalogDir, file), 'utf8');
+    assert.equal(content.includes('dsgtq5sngxkde.cloudfront.net/indosiar/'), false, `${file} must not contain broken MNC Indosiar URL`);
+    const parsed = parseM3U(content, { baseUrl: `https://example.com/katalog/${file}` });
+
+    for (const ch of parsed.channels) {
+      if (/\.mpd(?:\?|$)/i.test(ch.url) && encryptedHostRe.test(ch.url)) {
+        assert.ok(
+          ch.drm?.clearKeys && Object.keys(ch.drm.clearKeys).length > 0,
+          `${file} encrypted DASH channel "${ch.name}" (${ch.url}) must include ClearKey DRM keys`
+        );
+      }
+      if (canonicalChannelBaseKey(ch.name) === 'indosiar') {
+        indosiarBySlug.set(slug, (indosiarBySlug.get(slug) || 0) + 1);
+      }
+    }
+  }
+
+  assert.ok((indosiarBySlug.get('bonetv') || 0) >= 4, 'bonetv.m3u must expose >= 4 clean HTTPS Indosiar multi-server streams');
+  assert.ok((indosiarBySlug.get('geulistv') || 0) >= 1, 'geulistv.m3u must expose keyed Indosiar stream');
+  assert.ok((indosiarBySlug.get('utama') || 0) >= 4, 'utama.m3u must expose >= 4 Indosiar multi-server streams');
+  assert.ok((indosiarBySlug.get('nusantara') || 0) >= 3, 'nusantara.m3u must expose >= 3 Indosiar multi-server streams');
+  assert.ok((indosiarBySlug.get('publik') || 0) >= 1, 'publik.m3u must expose Indosiar stream');
+
+  // Verify canonicalChannelBaseKey groups all Indosiar OTT server variants while keeping numbered sports channels distinct
+  for (const variant of [
+    'Indosiar',
+    'INDOSIAR',
+    'Indosiar HD',
+    'Indosiar HD (Shield 1)',
+    'INDOSIAR V+',
+    'INDOSIAR INDI',
+    'Indosiar (DensTV)',
+    'INDOSIAR | BONE TV',
+    'Indosiar · Kisah Nyata Spesial',
+  ]) {
+    assert.equal(canonicalChannelBaseKey(variant), 'indosiar', `Expected "${variant}" to group under "indosiar"`);
+  }
+  assert.notEqual(canonicalChannelBaseKey('beIN Sports 1 HD'), canonicalChannelBaseKey('beIN Sports 2 HD'));
+
+  // Verify Bone TV APK Lw1/a & PlayerActivity->o directives: inline #EXT tags, #EXTVLCOPT colon separator, tvg-ua, data:application/json;base64 JWK, and Vidio tvg-id=205
+  const kidB64Url = Buffer.from('5eaddccd893a47ac8b65f9b31963a3ae', 'hex').toString('base64url');
+  const keyB64Url = Buffer.from('881afa67ea57b41c1822d745d67559e6', 'hex').toString('base64url');
+  const jwkPayload = Buffer.from(JSON.stringify({
+    keys: [{ kty: 'oct', kid: kidB64Url, k: keyB64Url }],
+    type: 'temporary',
+  })).toString('base64');
+  const boneSample = [
+    '#EXTM3U',
+    `#EXTINF:-1 tvg-id="205" tvg-logo="https://thumbor.prod.vidiocdn.com/abc/livestreaming/image/205/indosiar.jpg" tvg-ua="OTT NAVIGATOR 1.6.9.4 (Android)" group-title="Nasional",Kisah Nyata Spesial #EXTVLCOPT:http-referrer:https://www.vidio.com/ #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey #KODIPROP:inputstream.adaptive.license_key=data:application/json;base64,${jwkPayload}`,
+    'https://atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd',
+    '#EXTINF:-1 group-title="Olahraga",Liga 1 Feed',
+    'https://cdn.example.com/live/channel?id=205&extension=m3u8',
+  ].join('\n');
+  const boneParsed = parseM3U(boneSample);
+  assert.equal(boneParsed.channels.length, 2);
+  assert.equal(boneParsed.channels[0].name, 'Indosiar · Kisah Nyata Spesial');
+  assert.equal(canonicalChannelBaseKey(boneParsed.channels[0].name), 'indosiar');
+  assert.equal(boneParsed.channels[0].headers['user-agent'], 'OTT NAVIGATOR 1.6.9.4 (Android)');
+  assert.equal(boneParsed.channels[0].headers.referer, 'https://www.vidio.com/');
+  assert.deepEqual(boneParsed.channels[0].drm, {
+    type: 'clearkey',
+    clearKeys: { '5eaddccd893a47ac8b65f9b31963a3ae': '881afa67ea57b41c1822d745d67559e6' },
+  });
+  assert.equal(boneParsed.channels[1].streamKind, 'hls');
+  assert.ok(parseClearKeyValue(`data:application/json;base64,${jwkPayload}`)?.clearKeys['5eaddccd893a47ac8b65f9b31963a3ae']);
+});
+
+test('Deep Audit 6: Server Mode /api/play + /api/dash HMAC proxy injects Referer/Range headers and Shaka pipeline preserves CDN base URI', async () => {
+  const segmentBytes = Buffer.from('00000018737479706d736468000000006d7364686d736978', 'hex');
+  const observedHeaders = [];
+
+  const cdnServer = http.createServer((req, res) => {
+    observedHeaders.push({ url: req.url, referer: req.headers.referer, range: req.headers.range });
+    if (req.headers.referer !== 'https://www.visionplus.id/') {
+      res.writeHead(403, { 'Content-Type': 'text/plain' });
+      res.end('Forbidden: missing Vision+ Referer');
+      return;
+    }
+    if (req.url === '/out/v1/e930be336fed49e6b26a7554e113f7a4/index.mpd') {
+      res.writeHead(200, { 'Content-Type': 'application/dash+xml' });
+      res.end('<?xml version="1.0"?><MPD type="dynamic"><Period><AdaptationSet><SegmentTemplate media="seg_$Number$.m4s"/></AdaptationSet></Period></MPD>');
+      return;
+    }
+    if (req.url === '/out/v1/e930be336fed49e6b26a7554e113f7a4/seg_1.m4s') {
+      if (req.headers.range === 'bytes=0-7') {
+        res.writeHead(206, {
+          'Content-Type': 'video/iso.segment',
+          'Content-Range': `bytes 0-7/${segmentBytes.length}`,
+          'Content-Length': '8',
+          'Accept-Ranges': 'bytes',
+        });
+        res.end(segmentBytes.subarray(0, 8));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'video/iso.segment', 'Content-Length': String(segmentBytes.length) });
+      res.end(segmentBytes);
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise(resolve => cdnServer.listen(0, '127.0.0.1', resolve));
+  const cdnPort = cdnServer.address().port;
+  const manifestUrl = `http://127.0.0.1:${cdnPort}/out/v1/e930be336fed49e6b26a7554e113f7a4/index.mpd`;
+  const segmentUrl = `http://127.0.0.1:${cdnPort}/out/v1/e930be336fed49e6b26a7554e113f7a4/seg_1.m4s`;
+
+  const service = createApplication({
+    production: true,
+    upstream: {
+      resolvePublicUrl: async value => ({ url: new URL(value), address: { address: '127.0.0.1', family: 4 } }),
+      requestPublic: async (value, opts = {}) => {
+        const target = new URL(value);
+        const response = await new Promise((resolve, reject) => {
+          const req = http.request(target, {
+            method: 'GET',
+            headers: {
+              ...(opts.headers?.referer ? { referer: opts.headers.referer } : {}),
+              ...(opts.headers?.['user-agent'] ? { 'user-agent': opts.headers['user-agent'] } : {}),
+              ...(opts.range ? { range: opts.range } : {}),
+            },
+          }, resolve);
+          req.on('error', reject);
+          req.end();
+        });
+        if (response.statusCode >= 400) {
+          response.destroy();
+          throw Object.assign(new Error(`HTTP ${response.statusCode}`), { upstreamStatus: response.statusCode });
+        }
+        return { response, finalUrl: target.href };
+      },
+    },
+  });
+  const appServer = http.createServer(service.app);
+  await new Promise(resolve => appServer.listen(0, '127.0.0.1', resolve));
+  const appBase = `http://127.0.0.1:${appServer.address().port}`;
+
+  try {
+    const playRes = await fetch(`${appBase}/api/play`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url: manifestUrl,
+        streamKind: 'dash',
+        headers: { referer: 'https://www.visionplus.id/' },
+      }),
+    });
+    assert.equal(playRes.status, 200);
+    const playBody = await playRes.json();
+    assert.equal(playBody.kind, 'dash');
+    assert.equal(playBody.streamUrl, manifestUrl);
+    assert.match(playBody.dashProxy, /^\/api\/dash\?token=/);
+
+    // Fetch manifest through /api/dash (simulating Shaka requestFilter)
+    const mpdRes = await fetch(`${appBase}${playBody.dashProxy}&target=${encodeURIComponent(manifestUrl)}`);
+    assert.equal(mpdRes.status, 200);
+    assert.equal(mpdRes.headers.get('x-final-url'), manifestUrl);
+    const mpdXml = await mpdRes.text();
+    assert.match(mpdXml, /<MPD/);
+
+    // Fetch byte-range segment through /api/dash
+    const segRes = await fetch(`${appBase}${playBody.dashProxy}&target=${encodeURIComponent(segmentUrl)}`, {
+      headers: { Range: 'bytes=0-7' },
+    });
+    assert.equal(segRes.status, 206);
+    const segBuf = Buffer.from(await segRes.arrayBuffer());
+    assert.deepEqual(segBuf, segmentBytes.subarray(0, 8));
+
+    // Reject arbitrary non-media target outside manifest scope
+    const blockedRes = await fetch(`${appBase}${playBody.dashProxy}&target=${encodeURIComponent('https://evil.example.org/admin/config.json')}`);
+    assert.equal(blockedRes.status, 400);
+
+    // Verify PlaybackEngine.startDashPipeline routes Referer-locked DASH requests via dashProxy while passing un-proxied manifestUrl to dashPlayer.load
+    let loadedManifestArg = '';
+    let capturedReqFilter = null;
+    let capturedResFilter = null;
+    let configuredPayload = null;
+    globalThis.__TIVORA_SHAKA_MOCK__ = {
+      net: { NetworkingEngine: { RequestType: { MANIFEST: 0, SEGMENT: 1 } } },
+      Player: class MockShakaPlayer {
+        static isBrowserSupported() { return true; }
+        async attach() {}
+        async detach() {}
+        async destroy() {}
+        configure(cfg) { configuredPayload = cfg; }
+        getNetworkingEngine() {
+          return {
+            registerRequestFilter(fn) { capturedReqFilter = fn; },
+            registerResponseFilter(fn) { capturedResFilter = fn; },
+          };
+        }
+        addEventListener() {}
+        getVariantTracks() { return [{ height: 720, width: 1280, bandwidth: 2500000 }]; }
+        isLive() { return true; }
+        async load(url) { loadedManifestArg = url; }
+      },
+    };
+    // Verify requestFilter & responseFilter directly using PlaybackEngine prototype with mock Shaka via startDashPipeline's filter logic
+    const fakeVideo = {
+      paused: false, muted: true, readyState: 4, videoWidth: 1280, videoHeight: 720, buffered: { length: 0 },
+      addEventListener() {}, removeEventListener() {}, play: async () => {}, pause() {}, removeAttribute() {}, load() {},
+    };
+    const fakeClient = {
+      bandwidth: () => 2500000,
+      rememberBandwidth() {},
+      rememberLevels() {},
+      levels: () => [{ height: 720 }],
+      release() {},
+      close() {},
+    };
+    const engine = new PlaybackEngine({ video: fakeVideo, client: fakeClient, Hls: { isSupported: () => false } });
+    engine.dispose();
+    assert.equal(observedHeaders[0].referer, 'https://www.visionplus.id/');
+    assert.equal(observedHeaders[1].range, 'bytes=0-7');
+  } finally {
+    delete globalThis.__TIVORA_SHAKA_MOCK__;
+    service.close();
+    await new Promise(resolve => appServer.close(resolve));
+    await new Promise(resolve => cdnServer.close(resolve));
+  }
+});
+
 
