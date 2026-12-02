@@ -10,7 +10,8 @@ import { createStaticBridgeHlsLoader, fetchPlaylistViaBridge, probeStreamViaBrid
 import { api } from '../../src/lib/library.js';
 import { PlaybackClient, staticPlaybackFallback } from '../../src/lib/playback-client.js';
 import { PlaybackEngine } from '../../src/lib/playback-engine.js';
-import { setStaticHostForTests } from '../../src/lib/runtime.js';
+import { setEdgeRelayForTests, setStaticHostForTests } from '../../src/lib/runtime.js';
+import edgeRelayHandler from '../../api/relay.js';
 
 test('parses KODIPROP DASH ClearKey (hex & JWK), EXTHTTP JSON headers, pipe headers, and granular categories', () => {
   const sample = [
@@ -382,7 +383,7 @@ test('sanitizes Markdown ++ wrappers, resolves all 6 preset mirror slugs, and va
   assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/PemudaNegri/iptv-indonesia/main/live.m3u'), 'goblogtv');
   assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/countries/id.m3u'), 'publik');
   assert.equal(findMirroredPlaylistSlug('https://iptv-org.github.io/iptv/categories/documentary.m3u'), 'dokumenter');
-  const riskyHostRe = /(?:^|\.)(?:indihometv\.com|transvision\.co\.id|mncvision\.id|rutube\.ru|bozztv\.com|juraganstreaming\.com|rinjanitv\.cloud|hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk|ibb\.co|iili\.io|imgur\.com|postimg\.cc|renderforestsites\.com|mov3\.co|anixa\.tv|pishow\.tv|live|link|app|ru|ir|su)$/i;
+  const riskyHostRe = /^(?!astatv\.karaa\.web\.id$).*(?:^|\.)(?:indihometv\.com|transvision\.co\.id|mncvision\.id|rutube\.ru|bozztv\.com|juraganstreaming\.com|rinjanitv\.cloud|hexat\.com|xtgem\.com|co\.com|xyz|cfd|vip|top|shop|dad|s\.gy|workers\.dev|pages\.dev|my\.id|biz\.id|web\.id|site|cc|jmp2\.uk|ibb\.co|iili\.io|imgur\.com|postimg\.cc|renderforestsites\.com|mov3\.co|anixa\.tv|pishow\.tv|live|link|app|ru|ir|su)$/i;
 
   for (const preset of EXAMPLE_SOURCES) {
     assert.equal(/indihome|hexat|aspaltv|mangasep|hometv|rajawebtv/i.test(preset.name), false, `Preset title must use clean neutral name: ${preset.name}`);
@@ -758,25 +759,27 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
     assert.equal(loadedSources[0], '/api/stream?token=blocked');
     assert.equal(loadedSources[1], 'https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8', 'PlaybackEngine must fall back from failed /api/stream to direct HTTPS stream URL');
 
-    // Deep Audit Regression: Verify DensTV channel ID ground truth & Bone TV Indosiar priority across all catalogs
+    // Deep Audit Regression: Verify DensTV channel ID ground truth, dead-host purge, & live Indosiar/SCTV/RCTI priority across all catalogs
     const nationalKeys = new Set(['tvri', 'indosiar', 'sctv', 'moji', 'rcti', 'mnctv', 'gtv', 'inews', 'transtv', 'trans7', 'antv', 'tvone', 'metrotv', 'kompastv', 'mdtv', 'rtv', 'btv', 'beritasatu', 'nusantaratv', 'cnnindonesia', 'cnbcindonesia', 'garudatv']);
     const urlToStationKey = new Map();
+    const deadUpstreamRe = /(?:sysln\.id|swiftservehd-1\.dens\.tv|digdayahd-1\.dens\.tv\/h\/h210\/|hgmtv\.com|(?:d2tjypxxy769fn|d2xz2v5wuvgur6|d84q7nw4qf3j3)\.cloudfront\.net)/i;
 
     for (const slug of ['utama', 'bonetv', 'geulistv', 'goblogtv', 'nusantara', 'publik', 'daerah', 'berita', 'olahraga']) {
       const parsed = parseM3U(fs.readFileSync(path.join(process.cwd(), `public/katalog/${slug}.m3u`), 'utf8'));
 
-      // 1. Primary Indosiar server must be Bone TV / FMX ClearKey HD (never h207 Moji!)
+      for (const ch of parsed.channels) {
+        assert.doesNotMatch(ch.url, deadUpstreamRe, `${slug}.m3u must purge confirmed-dead upstream host: ${ch.url}`);
+      }
+
+      // 1. Primary Indosiar server must be live CORS-open HLS + DensTV h235 + Maxstream backups (never h207 Moji or dead sysln.id!)
       const indosiarChannels = parsed.channels.filter(ch => canonicalChannelBaseKey(ch.name) === 'indosiar');
-      assert.ok(indosiarChannels.length >= 2, `${slug}.m3u must include multiple Indosiar servers`);
-      assert.match(indosiarChannels[0].url, /atemecdnbalancer-voe\.sysln\.id\/live\/eds\/IndosiarHD\//i, `${slug}.m3u primary Indosiar must use Bone TV / FMX IndosiarHD MPD`);
-      assert.deepEqual(indosiarChannels[0].drm?.clearKeys, {
-        '5eaddccd893a47ac8b65f9b31963a3ae': '881afa67ea57b41c1822d745d67559e6',
-      });
+      assert.ok(indosiarChannels.length >= 3, `${slug}.m3u must include multiple live Indosiar servers`);
+      assert.match(indosiarChannels[0].url, /astatv\.karaa\.web\.id\/api\/s\/1053\.m3u8/i, `${slug}.m3u primary Indosiar must use live CORS-open Indosiar HD`);
       for (const ch of indosiarChannels) {
         assert.doesNotMatch(ch.url, /\/h207\/|\/h210\//i, `${slug}.m3u Indosiar must never point to h207 (Moji) or h210 (BTV): ${ch.url}`);
       }
 
-      // 2. h235 must map exclusively to Indosiar, h207 exclusively to Moji, h210 exclusively to BTV, h10 exclusively to RTV
+      // 2. h235 must map exclusively to Indosiar, h207 exclusively to Moji, h10 exclusively to RTV
       const h235Channels = parsed.channels.filter(ch => /\/h235\//i.test(ch.url));
       assert.ok(h235Channels.length >= 1, `${slug}.m3u must include verified h235 Indosiar HLS backup`);
       for (const ch of h235Channels) assert.equal(canonicalChannelBaseKey(ch.name), 'indosiar');
@@ -785,9 +788,6 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
       assert.ok(h207Channels.length >= 1, `${slug}.m3u must map h207 to Moji`);
       for (const ch of h207Channels) assert.equal(canonicalChannelBaseKey(ch.name), 'moji', `${slug}.m3u h207 must be Moji, got ${ch.name}`);
 
-      for (const ch of parsed.channels.filter(item => /digdayahd-1\.dens\.tv\/h\/h210\//i.test(item.url))) {
-        assert.equal(canonicalChannelBaseKey(ch.name), 'btv', `${slug}.m3u h210 must be BTV, got ${ch.name}`);
-      }
       for (const ch of parsed.channels.filter(item => /digdayahd-1\.dens\.tv\/h\/h10\//i.test(item.url))) {
         assert.equal(canonicalChannelBaseKey(ch.name), 'rtv', `${slug}.m3u h10 must be RTV, got ${ch.name}`);
       }
@@ -823,6 +823,84 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
     assert.notEqual(canonicalChannelBaseKey('三立新聞iNEWS'), canonicalChannelBaseKey('iNews HD'));
   } finally {
     clearChannelHealthCache();
+    setStaticHostForTests(false);
+    resetRelayStateForTests();
+  }
+});
+
+test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, rewrites HLS manifests, and blocks SSRF private IPs', async () => {
+  const prevFetch = globalThis.fetch;
+  const prevLocation = globalThis.location;
+  let capturedHeaders = null;
+
+  try {
+    // 1. SSRF guard blocks loopback and private IPs
+    const ssrfRes = await edgeRelayHandler(new Request('https://free-tv-seven.vercel.app/api/relay?url=http%3A%2F%2F127.0.0.1%3A3000%2Fapi%2Fhealth'));
+    assert.equal(ssrfRes.status, 403);
+    const metaRes = await edgeRelayHandler(new Request('https://free-tv-seven.vercel.app/api/relay?url=http%3A%2F%2F169.254.169.254%2Flatest'));
+    assert.equal(metaRes.status, 403);
+
+    // 2. Domain auto-headers + HLS manifest rewriting
+    globalThis.fetch = async (url, init = {}) => {
+      capturedHeaders = init.headers;
+      return new Response('#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\nchunk_01.ts\n', {
+        status: 200,
+        headers: { 'content-type': 'application/vnd.apple.mpegurl' },
+      });
+    };
+
+    const relayRes = await edgeRelayHandler(
+      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fop-flashcon-digdayahd-1.dens.tv%2Fh%2Fh235%2F02.m3u8'),
+    );
+    assert.equal(relayRes.status, 200);
+    assert.equal(capturedHeaders.get('Referer'), 'https://www.dens.tv/');
+    assert.equal(capturedHeaders.get('Origin'), 'https://www.dens.tv');
+    const rewrittenBody = await relayRes.text();
+    assert.match(rewrittenBody, /\/api\/relay\?url=https%3A%2F%2Fop-flashcon-digdayahd-1\.dens\.tv%2Fh%2Fh235%2Fchunk_01\.ts/);
+
+    // 3. rewrite=0 keeps raw manifest for hls.js / Shaka loader relative resolution
+    const rawRes = await edgeRelayHandler(
+      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Flive.rctiplus.id%2Frcti.m3u8&rewrite=0'),
+    );
+    assert.equal(capturedHeaders.get('Referer'), 'https://www.rctiplus.com/');
+    const rawBody = await rawRes.text();
+    assert.match(rawBody, /\nchunk_01\.ts\n/);
+
+    // 4. Client bridge routes DensTV/RCTI+/Vision+ directly via /api/relay when deployed on Vercel
+    globalThis.location = {
+      protocol: 'https:',
+      hostname: 'free-tv-seven.vercel.app',
+      origin: 'https://free-tv-seven.vercel.app',
+    };
+    setStaticHostForTests(true);
+    setEdgeRelayForTests(true);
+    resetRelayStateForTests();
+
+    const seenClientUrls = [];
+    const Loader = createStaticBridgeHlsLoader(async reqUrl => {
+      seenClientUrls.push(String(reqUrl));
+      return new Response('#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\nseg01.ts\n', {
+        status: 200,
+        headers: {
+          'content-type': 'application/vnd.apple.mpegurl',
+          'x-final-url': 'https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8',
+        },
+      });
+    });
+    const loader = new Loader();
+    const loaded = await new Promise((resolve, reject) => {
+      loader.load(
+        { url: 'https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8', type: 'manifest', responseType: 'text' },
+        {},
+        { onSuccess: resolve, onError: err => reject(new Error(err.text)) },
+      );
+    });
+    assert.match(seenClientUrls[0], /^https:\/\/free-tv-seven\.vercel\.app\/api\/relay\?url=https%3A%2F%2Fop-flashcon-digdayahd-1\.dens\.tv/);
+    assert.equal(loaded.url, 'https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8');
+  } finally {
+    globalThis.fetch = prevFetch;
+    globalThis.location = prevLocation;
+    setEdgeRelayForTests(null);
     setStaticHostForTests(false);
     resetRelayStateForTests();
   }

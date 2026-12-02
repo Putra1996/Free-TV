@@ -1,5 +1,5 @@
 import { bufferConfig, bufferedAhead, conversionHeight, normalizeSettings, qualityHeight, qualityPlan } from '../../lib/streaming.mjs';
-import { createStaticBridgeHlsLoader, getCustomRelayUrl, wrapUrlForHttpsPlayback } from './https-relay.js';
+import { createStaticBridgeHlsLoader, getCustomRelayUrl, getSameOriginEdgeRelayUrl, hasCapableStreamRelay, requiresRelayAutoHeaders, wrapUrlForHttpsPlayback } from './https-relay.js';
 import { PlaybackClient } from './playback-client.js';
 
 let shakaPromise = null;
@@ -192,7 +192,7 @@ export class PlaybackEngine {
         const { default: mpegts } = await this.importMpegts();
         if (!this.active(pipeline)) return;
         if (!mpegts.isSupported()) { this.mediaFailure(pipeline, 'Format video MPEG-TS tidak didukung.'); return; }
-        const playUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl) : source.streamUrl;
+        const playUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl, { binary: true, upstreamHeaders: channel.headers, rewrite: false }) : source.streamUrl;
         const player = mpegts.createPlayer({ type: /\.flv(?:\?|$)/i.test(channel.url) ? 'flv' : 'mpegts', isLive: true, url: playUrl }, { enableWorker: true, liveBufferLatencyChasing: true, lazyLoad: false });
         pipeline.transport = player;
         player.on(mpegts.Events.ERROR, type => {
@@ -206,11 +206,12 @@ export class PlaybackEngine {
       } else if (source.kind === 'hls') {
         const HlsLib = await this.resolveHls();
         if (!this.active(pipeline)) return;
+        const requiresHeaderRelay = hasCapableStreamRelay() && (Boolean(channel.headers?.referer || channel.headers?.origin) || requiresRelayAutoHeaders(source.streamUrl));
         if (HlsLib?.isSupported?.()) {
-          this.startHlsPipeline(pipeline, { allowNativeBypass: Boolean(source.direct && /^https:\/\//i.test(source.streamUrl) && this.canPlayNativeHls()) });
+          this.startHlsPipeline(pipeline, { allowNativeBypass: Boolean(source.direct && !requiresHeaderRelay && /^https:\/\//i.test(source.streamUrl) && this.canPlayNativeHls()) });
         } else if (this.canPlayNativeHls()) {
           pipeline.native = true;
-          const nativeUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl) : source.streamUrl;
+          const nativeUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl, { upstreamHeaders: channel.headers, rewrite: true }) : source.streamUrl;
           this.video.setAttribute?.('src', nativeUrl);
           this.video.src = nativeUrl;
           this.video.load();
@@ -219,7 +220,7 @@ export class PlaybackEngine {
         }
       } else if (source.kind === 'native' || this.canPlayNativeHls()) {
         pipeline.native = true;
-        const nativeUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl) : source.streamUrl;
+        const nativeUrl = source.direct ? wrapUrlForHttpsPlayback(source.streamUrl, { upstreamHeaders: channel.headers, rewrite: true }) : source.streamUrl;
         this.video.setAttribute?.('src', nativeUrl);
         this.video.src = nativeUrl;
         this.video.load();
@@ -366,12 +367,15 @@ export class PlaybackEngine {
     dashPlayer.configure?.(playerConfig);
 
     const serverDashProxy = bypassServerProxy ? '' : String(pipeline.source?.dashProxy || '');
-    const needsUpstreamHeaders = Boolean(channel.headers?.referer || channel.headers?.origin || channel.headers?.['user-agent']);
+    const needsUpstreamHeaders = Boolean(channel.headers?.referer || channel.headers?.origin || channel.headers?.['user-agent']) || requiresRelayAutoHeaders(manifestUrl);
     const useServerDashProxy = Boolean(serverDashProxy && (forceRelay || needsUpstreamHeaders || /^http:\/\//i.test(manifestUrl)));
+    const effectiveForceRelay = forceRelay || (!useServerDashProxy && hasCapableStreamRelay() && needsUpstreamHeaders);
     const manifestOriginMap = new Map();
+    const edgeRelayBase = getSameOriginEdgeRelayUrl();
 
-    const isAlreadyRelayed = uri => /^\/api\/dash\?|api\.codetabs\.com\/v1\/proxy|api\.allorigins\.win\//i.test(String(uri || ''))
-      || (getCustomRelayUrl() && String(uri || '').startsWith(getCustomRelayUrl()));
+    const isAlreadyRelayed = uri => /^\/api\/(?:dash|relay)\?|api\.codetabs\.com\/v1\/proxy|api\.allorigins\.win\//i.test(String(uri || ''))
+      || (getCustomRelayUrl() && String(uri || '').startsWith(getCustomRelayUrl()))
+      || (edgeRelayBase && String(uri || '').startsWith(edgeRelayBase));
     const networkingEngine = dashPlayer.getNetworkingEngine?.();
     networkingEngine?.registerRequestFilter?.((type, request) => {
       const isBinary = type === shaka.net?.NetworkingEngine?.RequestType?.SEGMENT;
@@ -382,8 +386,9 @@ export class PlaybackEngine {
           ? `${serverDashProxy}${serverDashProxy.includes('?') ? '&' : '?'}target=${encodeURIComponent(uri)}`
           : wrapUrlForHttpsPlayback(uri, {
               binary: Boolean(isBinary),
-              forceRelay,
+              forceRelay: effectiveForceRelay,
               upstreamHeaders: channel.headers,
+              rewrite: false,
             });
         if (isManifest && rewritten !== uri) {
           manifestOriginMap.set(rewritten, uri);
@@ -402,7 +407,7 @@ export class PlaybackEngine {
       if (!this.active(pipeline) || pipeline.dashPlayer !== dashPlayer || !pipeline.manifestParsed) return;
       const detail = event?.detail;
       if (detail?.severity === 2) {
-        const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !serverDashProxy && !getCustomRelayUrl();
+        const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !serverDashProxy && !hasCapableStreamRelay();
         const isWidevine = channel.drm?.type === 'widevine';
         const reason = isWidevine
           ? 'Siaran ini memerlukan lisensi Widevine DRM penyedia resmi yang tidak diizinkan pada domain web statis.'
@@ -417,7 +422,7 @@ export class PlaybackEngine {
       await dashPlayer.load(manifestUrl);
     } catch (loadError) {
       if (!this.active(pipeline)) return;
-      if (!forceRelay && (/^https:\/\//i.test(manifestUrl) || serverDashProxy)) {
+      if (!forceRelay && !effectiveForceRelay && (/^https:\/\//i.test(manifestUrl) || serverDashProxy)) {
         await dashPlayer.detach?.().catch?.(() => {});
         await dashPlayer.destroy().catch(() => {});
         if (!this.active(pipeline)) return;
@@ -433,7 +438,7 @@ export class PlaybackEngine {
         this.emit({ status: 'recovering', notice: 'Mengalihkan ke koneksi langsung browser…' });
         return this.startDashPipeline(pipeline, manifestUrl, { forceRelay: false, bypassServerProxy: true });
       }
-      const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !serverDashProxy && !getCustomRelayUrl();
+      const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !serverDashProxy && !hasCapableStreamRelay();
       if (hasLockedHeaders) {
         throw new Error('Siaran DASH ini dikunci header Referer/Origin oleh server penyedia. Atur Relay HTTPS pribadi di Pengaturan atau pilih sumber lain.');
       }
@@ -480,7 +485,9 @@ export class PlaybackEngine {
       pipeline.hls = null;
     }
     pipeline.native = true;
-    const playUrl = pipeline.source.direct ? wrapUrlForHttpsPlayback(pipeline.source.streamUrl) : pipeline.source.streamUrl;
+    const playUrl = pipeline.source.direct
+      ? wrapUrlForHttpsPlayback(pipeline.source.streamUrl, { upstreamHeaders: pipeline.channel?.headers, rewrite: true })
+      : pipeline.source.streamUrl;
     this.video.setAttribute?.('src', playUrl);
     this.video.src = playUrl;
     this.video.load();
@@ -625,7 +632,7 @@ export class PlaybackEngine {
       this.emit({ status: 'recovering', notice: 'Mengalihkan ke pemutar HLS langsung perangkat…' });
       return;
     }
-    const hasLockedHeaders = Boolean(pipeline.channel?.headers?.referer || pipeline.channel?.headers?.origin) && !this.canTranscode() && !getCustomRelayUrl();
+    const hasLockedHeaders = Boolean(pipeline.channel?.headers?.referer || pipeline.channel?.headers?.origin) && !this.canTranscode() && !hasCapableStreamRelay();
     const isHttpHeadendOnHttps = Boolean(pipeline.source?.direct)
       && typeof globalThis.location !== 'undefined'
       && globalThis.location.protocol === 'https:'

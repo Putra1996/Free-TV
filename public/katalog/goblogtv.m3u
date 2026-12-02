@@ -1,4 +1,94 @@
 #EXTM3U
+#EXTINF:-1 tvg-id="TVRINasional.id" data-source="Goblog TV" group-title="TV Indonesia",TVRI Nasional HD
+https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
+#EXTINF:-1 tvg-id="TVRINasional.id" data-source="Goblog TV" group-title="TV Indonesia",TVRI Nasional HD (AstaTV)
+https://astatv.karaa.web.id/api/s/17.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD
+https://astatv.karaa.web.id/api/s/1053.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (DensTV 2)
+https://op-flashcon-digdayahd-1.dens.tv/h/h235/01.m3u8
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar (Maxstream)
+https://alibaba-cdn.cdnpub-maxstream.com/atm/DASH/indosiar/manifest.mpd
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD
+https://astatv.karaa.web.id/api/s/871.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h217/01.m3u8?app_type=web&userid=lite&chname=SCTV
+#EXTINF:-1 tvg-id="RCTI.id" data-source="Goblog TV" group-title="TV Indonesia",RCTI HD
+https://rcti-cutv.rctiplus.id/rcti-sdi-avc1_800000=7-mp4a_96000=1.m3u8
+#EXTINF:-1 tvg-id="RCTI.id" data-source="Goblog TV" group-title="TV Indonesia",RCTI HD (Cadangan)
+https://allcutv.rctiplus.id/rcti2023.m3u8
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=9ba3e153ef8956d6e2b0684fcf74f58f:dbc28cb5c6426080f984a5b6d436bb30
+#EXTINF:-1 tvg-id="RCTI.id" data-source="Goblog TV" group-title="TV Indonesia",RCTI HD (Vision+)
+https://nxanv-live-cdn.mncnow.id/live/eds/RCTI-DD/sa_dash_vmx/RCTI-DD.mpd
+#EXTINF:-1 tvg-id="MNCTV.id" data-source="Goblog TV" group-title="TV Indonesia",MNCTV HD
+https://astatv.karaa.web.id/api/s/9.m3u8
+#EXTINF:-1 tvg-id="GTV.id" data-source="Goblog TV" group-title="TV Indonesia",GTV HD
+https://linier-gtv.rctiplus.id/gtv-sdi-avc1_1000000=7-mp4a_96000=1.m3u8
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=88f6c7cbd793374cb5f12d7e26dcd63b:e82daa7c7bfb03d99327463fdbd37336
+#EXTINF:-1 tvg-id="GTV.id" data-source="Goblog TV" group-title="TV Indonesia",GTV HD (Vision+)
+https://nxanv-live-cdn.mncnow.id/live/eds/GTV-HD/sa_dash_vmx/GTV-HD.mpd
+#EXTINF:-1 tvg-id="iNews.id" data-source="Goblog TV" group-title="Berita",iNews HD
+https://astatv.karaa.web.id/api/s/5106.m3u8
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=4310edb8b9ffe79abb40bacafa778ec3:aebb7e86d8a336d9a93d3dd8a41153cf
+#EXTINF:-1 tvg-id="ANTV.id" data-source="Goblog TV" group-title="TV Indonesia",ANTV HD
+https://nxanv-live-cdn.mncnow.id/live/eds/ANTV/sa_dash_vmx/ANTV.mpd
+#EXTINF:-1 tvg-id="Moji.id" data-source="Goblog TV" group-title="TV Indonesia",Moji HD
+https://astatv.karaa.web.id/api/s/950.m3u8
+#EXTINF:-1 tvg-id="Moji.id" data-source="Goblog TV" group-title="TV Indonesia",Moji HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
+#EXTINF:-1 tvg-id="MDTV.id" data-source="Goblog TV" group-title="TV Indonesia",MDTV HD
+https://astatv.karaa.web.id/api/s/2831.m3u8
+#EXTINF:-1 tvg-id="MDTV.id" data-source="Goblog TV" group-title="TV Indonesia",MDTV HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h223/02.m3u8
+#EXTINF:-1 tvg-id="MetroTV.id" data-source="Goblog TV" group-title="Berita",Metro TV HD
+https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="MetroTV.id" data-source="Goblog TV" group-title="Berita",Metro TV HD (AstaTV)
+https://astatv.karaa.web.id/api/s/14.m3u8
+#EXTINF:-1 tvg-id="TransTV.id" data-source="Goblog TV" group-title="TV Indonesia",Trans TV HD
+https://live.cnnindonesia.com/transtv/smil:transtv/chunklist_w2685575259_b744100_sleng.m3u8
+#EXTINF:-1 tvg-id="Trans7.id" data-source="Goblog TV" group-title="TV Indonesia",Trans7 HD
+https://live.cnnindonesia.com/trans7/smil:trans7/chunklist_w2685575259_b744100_sleng.m3u8
+#EXTINF:-1 tvg-id="KompasTV.id" data-source="Goblog TV" group-title="Berita",Kompas TV HD
+https://astatv.karaa.web.id/api/s/18.m3u8
+#EXTINF:-1 tvg-id="KompasTV.id" data-source="Goblog TV" group-title="Berita",Kompas TV HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
+#EXTINF:-1 tvg-id="tvOne.id" data-source="Goblog TV" group-title="Berita",tvOne HD
+https://op-group1-densxvisionhd-1.dens.tv/h/h40/01.m3u8
+#EXTINF:-1 tvg-id="RTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV HD
+https://astatv.karaa.web.id/api/s/21.m3u8
+#EXTINF:-1 tvg-id="RTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV HD (Cadangan)
+https://rtvstream.rtv.co.id:4555/hls/rtv.m3u8
+#EXTINF:-1 tvg-id="RTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8
+#EXTINF:-1 tvg-id="BTV.id" data-source="Goblog TV" group-title="TV Indonesia",BTV HD
+https://lnd0t3b922.tenbytecdn.com/ta-sg1/90369cf5-6ac2-411d-b3d0-15fae10a2e2c/master.m3u8
+#EXTINF:-1 tvg-id="BTV.id" data-source="Goblog TV" group-title="TV Indonesia",BTV HD (AstaTV)
+https://astatv.karaa.web.id/api/s/28.m3u8
+#EXTINF:-1 tvg-id="CNNIndonesia.id" data-source="Goblog TV" group-title="Berita",CNN Indonesia HD
+https://astatv.karaa.web.id/api/s/26.m3u8
+#EXTINF:-1 tvg-id="CNNIndonesia.id" data-source="Goblog TV" group-title="Berita",CNN Indonesia HD (Live)
+https://live.cnnindonesia.com/livecnn/smil:cnntv/chunklist.m3u8
+#EXTINF:-1 tvg-id="CNBCIndonesia.id" data-source="Goblog TV" group-title="Berita",CNBC Indonesia HD
+https://astatv.karaa.web.id/api/s/27.m3u8
+#EXTINF:-1 tvg-id="CNBCIndonesia.id" data-source="Goblog TV" group-title="Berita",CNBC Indonesia HD (Live)
+https://video.detik.com/livecnbc/smil:cnbctv/chunklist_w1279679883_b384000_sleng.m3u8
+#EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV HD
+https://astatv.karaa.web.id/api/s/30.m3u8
+#EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV HD (Siar)
+https://nusantaratv.siar.us/nusantaratv/live/playlist.m3u8
+#EXTINF:-1 tvg-id="DAAITV.id" data-source="Goblog TV" group-title="TV Indonesia",DAAI TV HD
+https://pull.daaiplus.com/live-DAAIPLUS/live-DAAIPLUS_HD.m3u8
+#EXTINF:-1 tvg-id="DAAITV.id" data-source="Goblog TV" group-title="TV Indonesia",DAAI TV (AstaTV)
+https://astatv.karaa.web.id/api/s/i10016.m3u8
 # Koleksi Lengkap Goblog TV (Semua Playlist Live Event EPL/UCL/Serie A, Liga 1, Nasional & Dunia)
 #EXTINF:-1 data-source="Goblog TV" group-title="Live Event | Live SERIE A",ABU DHABI SPORTS 1
 https://admdn1.cdn.mangomolo.com/adsports1/smil:adsports1.stream.smil/playlist.m3u8
@@ -150,11 +240,6 @@ https://cd-stream-live.telenorcdn.net/cdgo/cdgo_viasat_sport_premium_live/cdgo_v
 https://v2.siar.us/aditv/livestream/chunks.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=4310edb8b9ffe79abb40bacafa778ec3:aebb7e86d8a336d9a93d3dd8a41153cf
-#EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",ANTV
-https://nxanv-live-cdn.mncnow.id/live/eds/ANTV/sa_dash_vmx/ANTV.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=57d2ac9210cfbca3596cc679a01c8b29:d5e35c0f39c76adf24853d7ea18c71e7
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",Asian Food Network
 https://nxanv-live-cdn.mncnow.id/live/eds/AFN-HD/sa_dash_vmx/AFN-HD.mpd
@@ -174,8 +259,6 @@ https://v2.siar.us/bmstv/livestream/playlist.m3u8
 https://5bf7b725107e5.streamlock.net/brtv/brtv/playlist.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",Bungo TV
 https://5bf7b725107e5.streamlock.net/bungotv/bungotv/playlist.m3u8
-#EXTINF:-1 tvg-id="DAAITV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",DAAI TV
-https://pull.daaiplus.com/live-DAAIPLUS/live-DAAIPLUS_HD.m3u8
 #EXTINF:-1 tvg-id="DhohoTV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Dhoho TV (720p)
 https://dhohotv.siar.us/dhohotv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="Digione.id" data-source="Goblog TV" group-title="TV Indonesia",DIGIONE
@@ -190,17 +273,8 @@ https://dutatv.siar.us/dutatv/live/playlist.m3u8
 https://v3.siar.us/ficomchannel/live/playlist.m3u8
 #EXTINF:-1 tvg-id="GARUDATV.id" data-source="Goblog TV" group-title="TV Indonesia",Garuda TV
 https://etv-cdn.kdb.co.id/GarudaTV-Stream/index.m3u8
-#EXTINF:-1 tvg-id="GarudaTV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Garuda TV
-https://hgmtv.com:19360/garudatvlivestreaming/720p.m3u8
-#EXTINF:-1 tvg-id="GarudaTV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Garuda TV (1080p)
-https://hgmtv.com:19360/garudatvlivestreaming/garudatvlivestreaming.m3u8
 #EXTINF:-1 tvg-id="GPRTV.id" data-source="Goblog TV" group-title="TV Indonesia",GPR TV
 https://kister.net/mpl/yt2m3u8?w=@GPRTVKominfo
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=88f6c7cbd793374cb5f12d7e26dcd63b:e82daa7c7bfb03d99327463fdbd37336
-#EXTINF:-1 tvg-id="GTV.id" data-source="Goblog TV" group-title="TV Indonesia",GTV
-https://nxanv-live-cdn.mncnow.id/live/eds/GTV-HD/sa_dash_vmx/GTV-HD.mpd
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",Huma Betang TV
 https://v3.siar.us/humabetangtv/live/playlist.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",Indonesiana TV
@@ -242,24 +316,8 @@ https://edge.medcom.id/live-edge/smil:mgnch.smil/playlist.m3u8
 #KODIPROP:inputstream.adaptive.license_key=828e0aba9825c3546a2831e4c0c36f7f:f85d3dcd38981368ab3da597e97ebdcc
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",MNC TV
 https://nxanv-live-cdn.mncnow.id/live/eds/MNCTV-HD/sa_dash_vmx/MNCTV-HD.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD
-https://atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (Shield 1)
-https://atemeshield1-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (DensTV)
-https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8
-#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h217/01.m3u8
 #EXTINF:-1 tvg-id="Moji.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Moji
 https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
-#EXTINF:-1 tvg-id="Moji.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Moji HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=6b7bbcf1d511a56e6b3ceda392e4fa33:d1766244d7c1c44efd4c67aafae3ee7b
@@ -267,8 +325,6 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
 https://nxanv-live-cdn.mncnow.id/live/eds/NetTV-HD/sa_dash_vmx/NetTV-HD.mpd
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",Ntv
 https://nusantaratv.siar.us/nusantaratv/live/chunks.m3u8
-#EXTINF:-1 tvg-id="nusantaratv.id" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV
-https://nusantaratv.siar.us/nusantaratv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="NusantaraTV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h37/index.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -290,11 +346,6 @@ https://v6.siar.us/pujatv/live/chunks.m3u8
 https://v10.siar.us/rctv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="RadarTasikmalayaTV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Radar Tasikmalaya TV (720p) [Not 24/7]
 https://v2.siar.us/radartasikmalaya/live/playlist.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=9ba3e153ef8956d6e2b0684fcf74f58f:dbc28cb5c6426080f984a5b6d436bb30
-#EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",RCTI
-https://nxanv-live-cdn.mncnow.id/live/eds/RCTI-DD/sa_dash_vmx/RCTI-DD.mpd
 #EXTINF:-1 tvg-id="RRINET.id" data-source="Goblog TV" group-title="TV Indonesia",RRI NET
 https://rrinet.rri.co.id/hls/live.m3u8
 #EXTINF:-1 tvg-id="RRINet.id@SD" data-source="Goblog TV" group-title="TV Indonesia",RRI Net (1080p)
@@ -305,8 +356,6 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8?app_type=web&userid=jjj&ch
 https://cdn-telkomsel-01.akamaized.net/Content/HLS/Live/channel(41869351-4a9c-4e57-b54b-8cf5dfc919e1)/index.m3u8
 #EXTINF:-1 tvg-id="RajawaliTV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",RTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/index.m3u8
-#EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",RTV
-https://rtvstream.rtv.co.id:4555/hls/rtv.m3u8
 #EXTINF:-1 tvg-id="saktitv.id" data-source="Goblog TV" group-title="TV Indonesia",Sakti TV
 https://saktitv.siar.us/saktitv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="SaliraTV.id@SD" data-source="Goblog TV" group-title="TV Indonesia",Salira TV (720p)
@@ -343,12 +392,8 @@ https://video.detik.com/trans7/smil:trans7.smil/playlist.m3u8
 #KODIPROP:inputstream.adaptive.license_key=334950781f60a66f5e58324b70ac675d:73caca97be8999ce9cfeb3babad8669d
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",Trans TV
 https://nxanv-live-cdn.mncnow.id/live/eds/TransTV-2/sa_dash_vmx/TransTV-2.mpd
-#EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",Trans TV
-https://video.detik.com/transtv/smil:transtv.smil/chunklist.m3u8
 #EXTINF:-1 tvg-id="TransTV.id@HD" data-source="Goblog TV" group-title="TV Indonesia",Trans TV HD (720p)
 https://live.cnbcindonesia.com/transtv/smil:transtv.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="Trans7.id@HD" data-source="Goblog TV" group-title="TV Indonesia",Trans7 HD (720p)
-https://live.cnbcindonesia.com/trans7/smil:trans7.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="tvkesehatan.id" data-source="Goblog TV" group-title="TV Indonesia",TV KESEHATAN
 https://5bf7b725107e5.streamlock.net/tvkesehatan/tvkesehatan/playlist.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="TV Indonesia",TV Tabalong
@@ -385,8 +430,6 @@ https://ott-balancer.tvri.go.id/live/eds/Jambi/hls/Jambi.m3u8
 https://ott-balancer.tvri.go.id/live/eds/Lampung/hls/Lampung.m3u8
 #EXTINF:-1 tvg-id="TVRI.id@Maluku" data-source="Goblog TV" group-title="TV Indonesia",TVRI Maluku (480p)
 https://ott-balancer.tvri.go.id/live/eds/Ambon/hls/Ambon.m3u8
-#EXTINF:-1 tvg-id="TVRI.id" data-source="Goblog TV" group-title="TV Indonesia",TVRI Nasional
-https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
 #EXTINF:-1 tvg-id="TVRI.id@NorthSulawesi" data-source="Goblog TV" group-title="TV Indonesia",TVRI North Sulawesi (1080p)
 https://ott-balancer.tvri.go.id/live/eds/Sulut/hls/Sulut.m3u8
 #EXTINF:-1 tvg-id="TVRI.id@NorthSumatra" data-source="Goblog TV" group-title="TV Indonesia",TVRI North Sumatra (1080p)
@@ -1121,18 +1164,8 @@ https://b1world.beritasatumedia.com/Beritasatu/B1World_manifest.m3u8
 https://b1news.beritasatumedia.com/Beritasatu/B1News_1280x720.m3u8
 #EXTINF:-1 tvg-id="BTV.id@SD" data-source="Goblog TV" group-title="Berita",BTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h313/stream.m3u8?app_type=web&userid=lite&chname=BTV
-#EXTINF:-1 tvg-id="BTV.id@SD" data-source="Goblog TV" group-title="Berita",BTV (Indonesia) (1080p)
-https://lnd0t3b922.tenbytecdn.com/ta-sg1/90369cf5-6ac2-411d-b3d0-15fae10a2e2c/master.m3u8
 #EXTINF:-1 tvg-id="cnainternational.sg" data-source="Goblog TV" group-title="Berita",CNA
 https://cdn-telkomsel-01.akamaized.net/Content/HLS/Live/channel(1f6c6383-ed85-4bbd-8a8a-de55c2b8dcbf)/index.m3u8
-#EXTINF:-1 data-source="Goblog TV" group-title="Berita",Cnbc
-https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/chunklist_w101917827_b192000_sleng.m3u8
-#EXTINF:-1 data-source="Goblog TV" group-title="Berita",CNBC Indonesia
-https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="CNBCIndonesia.id" data-source="Goblog TV" group-title="Berita",CNBC Indonesia
-https://live.cnbcindonesia.com/livecnbc/smil:cnbctv.smil/index.m3u8
-#EXTINF:-1 tvg-id="CNBCIndonesia.id@SD" data-source="Goblog TV" group-title="Berita",CNBC Indonesia
-https://video.detik.com/livecnbc/smil:cnbctv/chunklist_w1279679883_b384000_sleng.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="Berita",Cnn
 https://live.cnnindonesia.com/livecnn/smil:cnntv.smil/chunklist_w79000157_b192000_sleng.m3u8
 #EXTINF:-1 tvg-id="CNNIndonesia.id" data-source="Goblog TV" group-title="Berita",CNN Indonesia
@@ -1157,8 +1190,6 @@ https://kister.net/mpl/yt2m3u8?w=@liputan6_news
 https://nxanv-live-cdn.mncnow.id/live/eds/Metro-TV2/sa_dash_vmx/Metro-TV2.mpd
 #EXTINF:-1 tvg-id="MetroTV.id@SD" data-source="Goblog TV" group-title="Berita",Metro TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8
-#EXTINF:-1 tvg-id="MetroTV.id@SD" data-source="Goblog TV" group-title="Berita",Metro TV (Indonesia)
-https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="Newsmax-TV" data-source="Goblog TV" group-title="Berita",Newsmax
 https://nmxlive.akamaized.net/hls/live/529965/Live_1/index.m3u8
 #EXTINF:-1 tvg-id="ntvnews24.jp" data-source="Goblog TV" group-title="Berita",NTV News 24

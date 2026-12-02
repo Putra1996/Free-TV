@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
-import { fetchPlaylistViaBridge, getCustomRelayUrl } from './https-relay.js';
+import { fetchPlaylistViaBridge, hasCapableStreamRelay } from './https-relay.js';
 import { clearChannelHealthCache } from './channel-health.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
@@ -108,7 +108,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v13';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v14';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
@@ -198,6 +198,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v10');
       localStorage.removeItem('tivora.preset-pack.v11');
       localStorage.removeItem('tivora.preset-pack.v12');
+      localStorage.removeItem('tivora.preset-pack.v13');
     } catch {}
     const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     if (!packApplied) clearChannelHealthCache();
@@ -447,7 +448,7 @@ export function useLibrary() {
   const channels = useMemo(() => {
     const map = new Map();
     const staticRuntime = isStaticHost();
-    const staticWithoutCustomRelay = staticRuntime && !getCustomRelayUrl();
+    const staticWithoutCustomRelay = staticRuntime && !hasCapableStreamRelay();
     for (const source of sources.filter(item => item.enabled)) {
       const mirroredSlug = source.type === 'url' && source.url ? findMirroredPlaylistSlug(source.url) : null;
       const presetMeta = mirroredSlug ? ALL_MIRRORED_BY_SLUG.get(mirroredSlug) : null;
@@ -598,7 +599,7 @@ export const categoryOrder = CATEGORY_ORDER;
 export function sortRecommended(channels, statusMap = {}) {
   const recommendations = ['TVRI', 'Indosiar', 'RCTI', 'SCTV', 'GTV', 'Metro TV', 'MDTV', 'Moji', 'MNCTV', 'Trans TV', 'Trans7', 'ANTV', 'Kompas TV', 'TVOne', 'CNN Indonesia', 'CNBC Indonesia', 'iNews', 'RTV', 'BTV', 'Nusantara TV', 'DAAI TV', 'BRTV', 'UGTV', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
   const normalizedRecs = recommendations.map(canonicalChannelBaseKey);
-  const staticWithoutCustomRelay = isStaticHost() && !getCustomRelayUrl();
+  const staticWithoutCustomRelay = isStaticHost() && !hasCapableStreamRelay();
 
   // Pre-sort so browser-friendly streams (without Referer/Origin header locks) claim the primary recommended slot first
   const orderedInput = staticWithoutCustomRelay

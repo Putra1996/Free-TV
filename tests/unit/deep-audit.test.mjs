@@ -92,7 +92,7 @@ test('Deep Audit 1: All 11 integrated repos (including GeulisTV, Bone TV & Goblo
     // Verify all playlists from Bone TV, Geulis TV, and Goblog TV are included without artificial 200-cap
     assert.ok(repoStats.bonetv.total >= 1200, `Expected Bone TV >= 1200 channels, got ${repoStats.bonetv.total}`);
     assert.ok(repoStats.bonetv.live >= 45, `Expected Bone TV >= 45 Live Events, got ${repoStats.bonetv.live}`);
-    assert.ok(repoStats.geulistv.total >= 1500, `Expected Geulis TV >= 1500 channels, got ${repoStats.geulistv.total}`);
+    assert.ok(repoStats.geulistv.total >= 1350, `Expected Geulis TV >= 1350 channels after dead-host purge, got ${repoStats.geulistv.total}`);
     assert.ok(repoStats.geulistv.live >= 25, `Expected Geulis TV >= 25 Live Events, got ${repoStats.geulistv.live}`);
     assert.ok(repoStats.goblogtv.total >= 500, `Expected Goblog TV >= 500 channels, got ${repoStats.goblogtv.total}`);
     assert.ok(repoStats.goblogtv.live >= 30, `Expected Goblog TV >= 30 Live Events, got ${repoStats.goblogtv.live}`);

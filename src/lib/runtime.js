@@ -5,6 +5,7 @@ function detectInitialStaticHost() {
 }
 
 let staticHost = detectInitialStaticHost();
+let edgeRelayOverride = null;
 
 export function isStaticHost() {
   return staticHost || globalThis.__TIVORA_STATIC_HOST__ === true;
@@ -16,6 +17,18 @@ export function markStaticHost() {
 
 export function setStaticHostForTests(value) {
   staticHost = Boolean(value);
+}
+
+export function hasEdgeRelay() {
+  if (edgeRelayOverride !== null) return edgeRelayOverride;
+  if (globalThis.__TIVORA_EDGE_RELAY__ === true) return true;
+  if (globalThis.__TIVORA_EDGE_RELAY__ === false) return false;
+  if (typeof globalThis.location === 'undefined') return false;
+  return /\.vercel\.app$/i.test(globalThis.location.hostname || '');
+}
+
+export function setEdgeRelayForTests(value) {
+  edgeRelayOverride = value === null || value === undefined ? null : Boolean(value);
 }
 
 export function isMissingApiResponse(response) {
