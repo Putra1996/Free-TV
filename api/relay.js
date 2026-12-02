@@ -1,6 +1,6 @@
 export const config = {
   runtime: 'edge',
-  regions: ['cgk1', 'sin1'],
+  regions: ['sin1'],
 };
 
 const CORS_HEADERS = {
