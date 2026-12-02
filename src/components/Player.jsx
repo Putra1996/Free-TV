@@ -6,6 +6,7 @@ import ChannelLogo from './ChannelLogo.jsx';
 import QualityPanel from './QualityPanel.jsx';
 import { PlaybackEngine, INITIAL_PLAYBACK_STATE } from '../lib/playback-engine.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
+import { extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 const ASPECT_MODES = [
   { id: 'fit', label: 'Otomatis' },
@@ -407,12 +408,16 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   const zapPreviewChannel = zapDigits
     ? (channels.find(item => item.number === Number(zapDigits)) || channels[Number(zapDigits) - 1] || null)
     : null;
+  const playerLiveMeta = extractLiveEventMeta(channel);
+  const playerEyebrowDetail = isLiveEventChannel(channel) && (playerLiveMeta.repoSources.length > 0 || playerLiveMeta.arenaLabel || playerLiveMeta.schedule)
+    ? [playerLiveMeta.repoSources.join(' / '), playerLiveMeta.arenaLabel, playerLiveMeta.schedule].filter(Boolean).join(' · ').toUpperCase()
+    : 'PEMUTAR TIVORA';
 
   return (
     <Modal title={`Pemutar ${channel.name}`} onClose={onClose} hideHeader className="player-modal">
       <div className="player-header">
         <div>
-          <span className="player-eyebrow"><Radio size={14} />CH {String(channel.number || 1).padStart(3, '0')} · PEMUTAR TIVORA</span>
+          <span className="player-eyebrow"><Radio size={14} />CH {String(channel.number || 1).padStart(3, '0')} · {playerEyebrowDetail}</span>
           <span className="player-header-name">{channel.name}</span>
         </div>
         <div className="player-header-tools">

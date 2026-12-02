@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, getCustomRelayUrl } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
@@ -107,14 +107,61 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v9';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v10';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
+function hydrateStoredChannel(channel, idx = 0) {
+  const category = channel.category || 'Hiburan';
+  return {
+    id: channel.id,
+    name: channel.name,
+    url: channel.url,
+    logo: channel.logo || '',
+    logoUrl: channel.logoUrl || channel.logo || '',
+    tvgId: channel.tvgId || '',
+    group: channel.group !== undefined ? channel.group : category,
+    category,
+    quality: channel.quality || '',
+    headers: channel.headers && typeof channel.headers === 'object' ? channel.headers : {},
+    number: Number.isFinite(channel.number) ? channel.number : idx + 1,
+    ...(channel.eventStart ? { eventStart: channel.eventStart } : {}),
+    ...(channel.eventEnd ? { eventEnd: channel.eventEnd } : {}),
+    ...(channel.providerTag ? { providerTag: channel.providerTag } : {}),
+    ...(channel.streamKind ? { streamKind: channel.streamKind } : {}),
+    ...(channel.drm ? { drm: channel.drm } : {}),
+  };
+}
+
+function compactSourceForStorage(source) {
+  return {
+    ...source,
+    syncing: false,
+    channels: (source.channels || []).map(ch => {
+      const compact = { id: ch.id, name: ch.name, url: ch.url, category: ch.category };
+      if (ch.group && ch.group !== ch.category) compact.group = ch.group;
+      if (ch.logo) compact.logo = ch.logo;
+      if (ch.logoUrl && ch.logoUrl !== ch.logo) compact.logoUrl = ch.logoUrl;
+      if (ch.tvgId) compact.tvgId = ch.tvgId;
+      if (ch.quality) compact.quality = ch.quality;
+      if (ch.headers && Object.keys(ch.headers).length > 0) compact.headers = ch.headers;
+      if (ch.eventStart) compact.eventStart = ch.eventStart;
+      if (ch.eventEnd) compact.eventEnd = ch.eventEnd;
+      if (ch.providerTag) compact.providerTag = ch.providerTag;
+      if (ch.streamKind) compact.streamKind = ch.streamKind;
+      if (ch.drm) compact.drm = ch.drm;
+      return compact;
+    }),
+  };
+}
+
 function sanitizeStoredChannelsForStatic(channels = []) {
-  if (!isStaticHost()) return channels;
-  return channels
-    .filter(ch => ch && typeof ch.id === 'string' && typeof ch.name === 'string' && isCleanStaticStreamUrl(ch.url))
+  const hydrated = channels
+    .filter(ch => ch && typeof ch.id === 'string' && typeof ch.name === 'string' && typeof ch.url === 'string')
+    .map((ch, idx) => hydrateStoredChannel(ch, idx));
+  if (!isStaticHost()) return hydrated;
+  return hydrated
+    .filter(ch => isCleanStaticStreamUrl(ch.url))
     .map(ch => ({ ...ch, logo: '', logoUrl: '' }));
 }
 
@@ -146,6 +193,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v6');
       localStorage.removeItem('tivora.preset-pack.v7');
       localStorage.removeItem('tivora.preset-pack.v8');
+      localStorage.removeItem('tivora.preset-pack.v9');
     } catch {}
     const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     const rawStored = readStorage('tivora.playlists.v1', null);
@@ -385,7 +433,7 @@ export function useLibrary() {
   useEffect(() => {
     if (!initialized) return;
     try {
-      const persisted = sources.map(item => (item.syncing ? { ...item, syncing: false } : item));
+      const persisted = sources.map(compactSourceForStorage);
       localStorage.setItem('tivora.playlists.v1', JSON.stringify(persisted));
       setStorageError(false);
     } catch { setStorageError(true); }
@@ -395,12 +443,57 @@ export function useLibrary() {
     const map = new Map();
     const staticRuntime = isStaticHost();
     const staticWithoutCustomRelay = staticRuntime && !getCustomRelayUrl();
-    for (const source of sources.filter(item => item.enabled)) for (const channel of source.channels) {
-      if (map.has(channel.id)) { map.get(channel.id).sourceIds.push(source.id); continue; }
-      const cleanName = String(channel.name || '').replace(/^[,;]+\s*/, '').trim() || channel.name;
-      const logoUrl = staticRuntime && channel.logoUrl?.startsWith('/api/image') ? (channel.logo || '') : channel.logoUrl;
-      const category = inferCategory(cleanName, channel.group || channel.category || '', channel.url || '');
-      map.set(channel.id, { ...channel, name: cleanName, logoUrl, category, sourceIds: [source.id], sourceName: source.name, number: map.size + 1 });
+    for (const source of sources.filter(item => item.enabled)) {
+      const mirroredSlug = source.type === 'url' && source.url ? findMirroredPlaylistSlug(source.url) : null;
+      const presetMeta = mirroredSlug ? ALL_MIRRORED_BY_SLUG.get(mirroredSlug) : null;
+      const sourceRepoTag = presetMeta?.repoTag || '';
+      for (const channel of source.channels) {
+        const cleanName = String(channel.name || '').replace(/^[,;]+\s*/, '').trim() || channel.name;
+        const category = inferCategory(cleanName, channel.group || channel.category || '', channel.url || '');
+        const incomingCandidate = { ...channel, name: cleanName, category };
+        const channelRepoTag = channel.providerTag || sourceRepoTag;
+
+        if (map.has(channel.id)) {
+          const existing = map.get(channel.id);
+          if (!existing.sourceIds.includes(source.id)) existing.sourceIds.push(source.id);
+          if (!existing.sourceNames.includes(source.name)) existing.sourceNames.push(source.name);
+          if (channelRepoTag && !existing.repoTags.includes(channelRepoTag)) existing.repoTags.push(channelRepoTag);
+
+          // Promote Live Event classification & rich schedule/group metadata when Bone TV, Geulis TV, or Goblog TV tags a stream as Live Event
+          const incomingIsLive = category === 'Live Event' || isLiveEventChannel(incomingCandidate);
+          const existingIsLive = existing.category === 'Live Event' || isLiveEventChannel(existing);
+          if (category === 'Live Event' && existing.category !== 'Live Event') {
+            existing.category = 'Live Event';
+            if (channel.group) existing.group = channel.group;
+            if (/bone|geulis|goblog/i.test(channelRepoTag)) {
+              existing.sourceName = source.name;
+              existing.providerTag = channelRepoTag;
+            }
+          } else if (incomingIsLive && !existingIsLive && channel.group) {
+            existing.group = channel.group;
+          }
+          if (!existing.eventStart && channel.eventStart) existing.eventStart = channel.eventStart;
+          if (!existing.eventEnd && channel.eventEnd) existing.eventEnd = channel.eventEnd;
+          if (!existing.providerTag && channelRepoTag) existing.providerTag = channelRepoTag;
+          if (!existing.drm && channel.drm) existing.drm = channel.drm;
+          if (!existing.streamKind && channel.streamKind) existing.streamKind = channel.streamKind;
+          continue;
+        }
+
+        const logoUrl = staticRuntime && channel.logoUrl?.startsWith('/api/image') ? (channel.logo || '') : channel.logoUrl;
+        map.set(channel.id, {
+          ...channel,
+          name: cleanName,
+          logoUrl,
+          category,
+          ...(channelRepoTag && !channel.providerTag ? { providerTag: channelRepoTag } : {}),
+          sourceIds: [source.id],
+          sourceNames: [source.name],
+          repoTags: channelRepoTag ? [channelRepoTag] : [],
+          sourceName: source.name,
+          number: map.size + 1,
+        });
+      }
     }
     const list = [...map.values()];
     if (!staticWithoutCustomRelay) return list;
@@ -426,8 +519,8 @@ export function useLibrary() {
       ? currentSources
       : currentSources.filter(item => {
           const slug = findMirroredPlaylistSlug(item.url);
-          if (slug) return slug === 'bonetv' || slug === 'geulistv' || slug === 'olahraga' || slug === 'utama';
-          return /live|event|sport|olahraga|bola|match/i.test(`${item.name} ${item.url}`)
+          if (slug) return slug === 'bonetv' || slug === 'geulistv' || slug === 'goblogtv' || slug === 'olahraga' || slug === 'utama';
+          return /live|event|sport|olahraga|bola|match|bone|geulis|goblog/i.test(`${item.name} ${item.url}`)
             || item.channels?.some(ch => ch.category === 'Live Event' || ch.category === 'Sepak Bola');
         });
     if (!targets.length) {

@@ -7,7 +7,7 @@ import StreamingSettings from './components/StreamingSettings.jsx';
 import { useChannelHealth } from './lib/channel-health.js';
 import { categoryOrder, sortRecommended, timeAgo, useLibrary } from './lib/library.js';
 import { PlaybackClient } from './lib/playback-client.js';
-import { EXAMPLE_SOURCES, findMirroredPlaylistSlug, isLiveEventChannel, redactSource } from '../lib/playlist.mjs';
+import { EXAMPLE_SOURCES, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isLiveEventChannel, redactSource } from '../lib/playlist.mjs';
 
 const PAGE_SIZE = 36;
 const HOME_CARD_LIMIT = 18;
@@ -95,6 +95,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Semua');
   const [liveDiscipline, setLiveDiscipline] = useState('Semua');
+  const [liveRepoFilter, setLiveRepoFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sort, setSort] = useState('recommended');
@@ -146,6 +147,7 @@ export default function App() {
     setQuery('');
     setCategory('Semua');
     setLiveDiscipline('Semua');
+    setLiveRepoFilter('all');
     setSourceFilter('all');
     setStatusFilter('all');
     setVisibleCount(PAGE_SIZE);
@@ -173,7 +175,41 @@ export default function App() {
     return () => { document.removeEventListener('keydown', listener); document.removeEventListener('mousedown', closeDropdown); };
   }, [hasModal]);
 
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [category, liveDiscipline, query, sourceFilter, statusFilter, hideOffline, page]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [category, liveDiscipline, liveRepoFilter, query, sourceFilter, statusFilter, hideOffline, page]);
+
+  const liveRepoTabs = useMemo(() => {
+    const buckets = {
+      'Bone TV': { total: 0, match: 0 },
+      'Geulis TV': { total: 0, match: 0 },
+      'Goblog TV': { total: 0, match: 0 },
+      other: { total: 0, match: 0 },
+    };
+    for (const ch of liveHubChannels) {
+      const meta = extractLiveEventMeta(ch);
+      const isMatch = isLiveEventChannel(ch);
+      if (!meta.repoSources.length) {
+        buckets.other.total++;
+        if (isMatch) buckets.other.match++;
+      } else {
+        for (const repoName of meta.repoSources) {
+          if (buckets[repoName]) {
+            buckets[repoName].total++;
+            if (isMatch) buckets[repoName].match++;
+          }
+        }
+      }
+    }
+    const tabs = [
+      { id: 'all', label: 'Semua Sumber', total: liveHubChannels.length, match: strictLiveEventCount },
+      { id: 'Bone TV', label: 'Bone TV', total: buckets['Bone TV'].total, match: buckets['Bone TV'].match },
+      { id: 'Geulis TV', label: 'Geulis TV', total: buckets['Geulis TV'].total, match: buckets['Geulis TV'].match },
+      { id: 'Goblog TV', label: 'Goblog TV', total: buckets['Goblog TV'].total, match: buckets['Goblog TV'].match },
+    ];
+    if (buckets.other.total > 0) {
+      tabs.push({ id: 'other', label: 'Sumber Lain', total: buckets.other.total, match: buckets.other.match });
+    }
+    return tabs;
+  }, [liveHubChannels, strictLiveEventCount]);
 
   const baseChannels = useMemo(() => {
     const base = page === 'favorites'
@@ -183,8 +219,14 @@ export default function App() {
         : page === 'live'
           ? liveHubChannels
           : library.channels;
-    return sourceFilter === 'all' ? base : base.filter(channel => channel.sourceIds.includes(sourceFilter));
-  }, [page, favoriteChannels, historyChannels, liveHubChannels, library.channels, sourceFilter]);
+    const bySource = sourceFilter === 'all' ? base : base.filter(channel => channel.sourceIds.includes(sourceFilter));
+    if (page !== 'live' || liveRepoFilter === 'all') return bySource;
+    return bySource.filter(channel => {
+      const meta = extractLiveEventMeta(channel);
+      if (liveRepoFilter === 'other') return meta.repoSources.length === 0;
+      return meta.repoSources.includes(liveRepoFilter);
+    });
+  }, [page, favoriteChannels, historyChannels, liveHubChannels, library.channels, sourceFilter, liveRepoFilter]);
 
   const allCatalogCategories = useMemo(() => {
     const counts = new Map();
@@ -208,11 +250,19 @@ export default function App() {
   }, [baseChannels]);
 
   const liveDisciplineTabs = useMemo(() => {
-    const matchCount = baseChannels.filter(ch => isLiveEventChannel(ch)).length;
-    const bolaCount = baseChannels.filter(ch => ch.category === 'Sepak Bola').length;
-    const badmintonCount = baseChannels.filter(ch => ch.category === 'Badminton').length;
-    const voliCount = baseChannels.filter(ch => ch.category === 'Olahraga Voli').length;
-    const otherSportCount = baseChannels.filter(ch => ch.category === 'Olahraga').length;
+    let matchCount = 0;
+    let bolaCount = 0;
+    let badmintonCount = 0;
+    let voliCount = 0;
+    let otherSportCount = 0;
+    for (const ch of baseChannels) {
+      if (isLiveEventChannel(ch)) matchCount++;
+      const disc = inferSportDiscipline(ch);
+      if (disc === 'Sepak Bola') bolaCount++;
+      else if (disc === 'Badminton') badmintonCount++;
+      else if (disc === 'Olahraga Voli') voliCount++;
+      else otherSportCount++;
+    }
     return [
       { id: 'Semua', label: 'Semua Live & Sport', count: baseChannels.length, icon: Radio },
       { id: 'Match', label: 'Pertandingan Live', count: matchCount, icon: Flame },
@@ -228,11 +278,14 @@ export default function App() {
     return baseChannels.filter(channel => {
       if (page === 'live') {
         if (liveDiscipline === 'Match' && !isLiveEventChannel(channel)) return false;
-        if (liveDiscipline !== 'Semua' && liveDiscipline !== 'Match' && channel.category !== liveDiscipline) return false;
+        if (liveDiscipline !== 'Semua' && liveDiscipline !== 'Match' && inferSportDiscipline(channel) !== liveDiscipline) return false;
       } else if (category !== 'Semua' && channel.category !== category) {
         return false;
       }
-      return !q || `${channel.name} ${channel.category} ${channel.group || ''} ${channel.sourceName || ''}`.toLocaleLowerCase().includes(q);
+      if (!q) return true;
+      const meta = extractLiveEventMeta(channel);
+      const haystack = `${channel.name} ${channel.category} ${channel.group || ''} ${channel.sourceName || ''} ${(channel.repoTags || []).join(' ')} ${meta.arenaLabel || ''}`.toLocaleLowerCase();
+      return haystack.includes(q);
     });
   }, [baseChannels, page, liveDiscipline, category, query]);
 
@@ -532,10 +585,10 @@ export default function App() {
 
   const renderEmpty = () => {
     const Icon = query ? Search : page === 'favorites' ? Heart : page === 'history' ? History : page === 'live' ? Radio : ListVideo;
-    const isFiltered = Boolean(query || category !== 'Semua' || liveDiscipline !== 'Semua' || sourceFilter !== 'all' || statusFilter !== 'all' || hideOffline);
-    return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{query ? `Belum ketemu “${query}”` : isFiltered ? 'Belum ada siaran yang cocok dengan filter ini' : page === 'favorites' ? 'Yang favorit, lebih dekat.' : page === 'history' ? 'Cerita Anda dimulai di sini.' : page === 'live' ? 'Belum ada jadwal Live Event aktif.' : 'Playlist Anda, tontonan Anda.'}</h3><p>{query || isFiltered ? 'Coba kata kunci lain, pilih Semua Repo, atau matikan filter Sembunyikan Offline.' : page === 'favorites' ? 'Ketuk ikon hati pada channel untuk menyimpannya di sini.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Halaman ini memperbarui daftar acara olahraga & pertandingan secara otomatis tiap menit.' : 'Tambahkan playlist M3U atau M3U8 untuk mulai menjelajahi channel Anda.'}</p><button className="button button-primary" onClick={() => {
+    const isFiltered = Boolean(query || category !== 'Semua' || liveDiscipline !== 'Semua' || liveRepoFilter !== 'all' || sourceFilter !== 'all' || statusFilter !== 'all' || hideOffline);
+    return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{query ? `Belum ketemu “${query}”` : isFiltered ? 'Belum ada siaran yang cocok dengan filter ini' : page === 'favorites' ? 'Yang favorit, lebih dekat.' : page === 'history' ? 'Cerita Anda dimulai di sini.' : page === 'live' ? 'Belum ada jadwal Live Event aktif.' : 'Playlist Anda, tontonan Anda.'}</h3><p>{query || isFiltered ? 'Coba kata kunci lain, pilih Semua Sumber, atau matikan filter Sembunyikan Offline.' : page === 'favorites' ? 'Ketuk ikon hati pada channel untuk menyimpannya di sini.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Halaman ini memperbarui daftar acara olahraga & pertandingan secara otomatis tiap menit.' : 'Tambahkan playlist M3U atau M3U8 untuk mulai menjelajahi channel Anda.'}</p><button className="button button-primary" onClick={() => {
       if (isFiltered) {
-        setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setSourceFilter('all'); setStatusFilter('all');
+        setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setLiveRepoFilter('all'); setSourceFilter('all'); setStatusFilter('all');
         if (hideOffline) library.setSettings(prev => ({ ...prev, hideOffline: false }));
       } else if (page === 'favorites' || page === 'history' || page === 'live') navigate('channels');
       else setImportState({});
@@ -874,10 +927,10 @@ export default function App() {
                   : <>Semua channel, satu layar<span className="accent-text">.</span></>}
               </h1>
               <p className="page-subtitle">
-                {page === 'live' ? `${strictLiveEventCount} jadwal event & ${liveHubChannels.length} saluran olahraga dari Bone TV, GeulisTV & Nusantara dipantau otomatis.`
+                {page === 'live' ? `${strictLiveEventCount} jadwal pertandingan & ${liveHubChannels.length.toLocaleString('id-ID')} saluran olahraga dari Bone TV, Geulis TV & Goblog TV dipantau realtime.`
                   : page === 'favorites' ? 'Channel pilihan Anda, tinggal satu ketukan.'
                   : page === 'history' ? 'Temukan kembali channel yang sudah Anda nikmati.'
-                  : page === 'playlists' ? 'Aktifkan atau sinkronkan GeulisTV, Bone TV, Goblog TV, Nusantara, atau tambahkan M3U pribadi.'
+                  : page === 'playlists' ? 'Aktifkan atau sinkronkan Bone TV, Geulis TV, Goblog TV, Nusantara, atau tambahkan M3U pribadi.'
                   : page === 'settings' ? 'Atur tema Gelap/Terang, sembunyikan Offline otomatis, kualitas video, dan privasi.'
                   : query ? `${filtered.length} channel ditemukan untuk “${query}”.`
                   : `Jelajahi ${library.channels.length.toLocaleString('id-ID')} channel terklasifikasi rapi dari ${activeSources.length} repositori aktif.`}
@@ -901,19 +954,39 @@ export default function App() {
         {library.bootstrapError && <div className="inline-alert error bootstrap-alert" role="alert"><AlertCircle size={18} /><div><strong>Repositori bawaan belum dapat dimuat.</strong><p>{library.bootstrapError}</p></div><button className="text-button" onClick={library.loadDefault} disabled={library.loading}><RefreshCw size={15} />Coba lagi</button></div>}
 
         {page === 'live' && (
-          <section className="live-realtime-banner" aria-label="Status pembaruan Live Event realtime">
-            <div className="live-realtime-left">
-              <span className="live-realtime-pill"><i />LIVE REALTIME</span>
-              <div>
-                <strong>Pemantauan Otomatis Aktif · {wibClockLive} WIB</strong>
-                <p>Sumber Bone TV, GeulisTV &amp; Olahraga diperbarui otomatis setiap menit · Sinkron terakhir: {timeAgo(library.lastLiveSyncAt)}</p>
+          <>
+            <section className="live-realtime-banner" aria-label="Status pembaruan Live Event realtime">
+              <div className="live-realtime-left">
+                <span className="live-realtime-pill"><i />LIVE REALTIME</span>
+                <div>
+                  <strong>Pemantauan Otomatis Aktif · {wibClockLive} WIB</strong>
+                  <p>Sumber Bone TV, Geulis TV &amp; Goblog TV disinkronkan otomatis setiap menit · Sinkron terakhir: {timeAgo(library.lastLiveSyncAt)}</p>
+                </div>
+              </div>
+              <div className="live-realtime-stats">
+                <span className="live-stat-chip is-online"><b>{statusCounts.online}</b> Siap Tonton</span>
+                <span className="live-stat-chip"><b>{categoryMatched.length}</b> Saluran Event</span>
+              </div>
+            </section>
+
+            <div className="repo-switcher-bar live-source-bar" role="group" aria-label="Filter sumber Live Event Bone TV, Geulis TV, dan Goblog TV">
+              <span className="repo-bar-label"><FolderGit2 size={14} />Sumber Live:</span>
+              <div className="repo-pills-scroll">
+                {liveRepoTabs.map(tab => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={`repo-pill ${liveRepoFilter === tab.id ? 'active' : ''} ${tab.id !== 'all' && tab.id !== 'other' ? 'is-community' : ''}`}
+                    aria-pressed={liveRepoFilter === tab.id}
+                    onClick={() => setLiveRepoFilter(tab.id)}
+                  >
+                    <span>{tab.label}</span>
+                    <em>{tab.match > 0 ? `${tab.match} Live · ${tab.total}` : tab.total}</em>
+                  </button>
+                ))}
               </div>
             </div>
-            <div className="live-realtime-stats">
-              <span className="live-stat-chip is-online"><b>{statusCounts.online}</b> Siap Tonton</span>
-              <span className="live-stat-chip"><b>{categoryMatched.length}</b> Saluran Event</span>
-            </div>
-          </section>
+          </>
         )}
 
         {['home', 'live', 'channels', 'favorites', 'history'].includes(page) && (
