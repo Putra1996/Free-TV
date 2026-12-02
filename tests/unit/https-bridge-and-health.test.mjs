@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { createApplication } from '../../server.js';
 import fs from 'node:fs';
-import { EXAMPLE_SOURCES, extractRedirectUrl, findMirroredPlaylistSlug, inferCategory, parseM3U, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
+import { EXAMPLE_SOURCES, canonicalChannelBaseKey, extractRedirectUrl, findMirroredPlaylistSlug, inferCategory, parseM3U, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
 import { clearChannelHealthCache, probeChannelBatch } from '../../src/lib/channel-health.js';
 import { createStaticBridgeHlsLoader, fetchPlaylistViaBridge, probeStreamViaBridge, resetRelayStateForTests, setCustomRelayUrl } from '../../src/lib/https-relay.js';
 import { api } from '../../src/lib/library.js';
@@ -750,23 +750,77 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
       importHls: async () => ({ default: MockFallbackHls }),
     });
     engine.switch(
-      { id: 'ch-indosiar-hls', name: 'Indosiar HD', url: 'https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8', headers: {} },
+      { id: 'ch-indosiar-hls', name: 'Indosiar HD (DensTV)', url: 'https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8', headers: {} },
       { autoplay: false },
     );
     await new Promise(resolve => setTimeout(resolve, 40));
     engine.dispose();
     assert.equal(loadedSources[0], '/api/stream?token=blocked');
-    assert.equal(loadedSources[1], 'https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8', 'PlaybackEngine must fall back from failed /api/stream to direct HTTPS stream URL');
+    assert.equal(loadedSources[1], 'https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8', 'PlaybackEngine must fall back from failed /api/stream to direct HTTPS stream URL');
 
-    // Verify catalogs map h207 to Indosiar and never to Moji
-    for (const slug of ['utama', 'bonetv', 'geulistv', 'goblogtv', 'nusantara']) {
+    // Deep Audit Regression: Verify DensTV channel ID ground truth & Bone TV Indosiar priority across all catalogs
+    const nationalKeys = new Set(['tvri', 'indosiar', 'sctv', 'moji', 'rcti', 'mnctv', 'gtv', 'inews', 'transtv', 'trans7', 'antv', 'tvone', 'metrotv', 'kompastv', 'mdtv', 'rtv', 'btv', 'beritasatu', 'nusantaratv', 'cnnindonesia', 'cnbcindonesia', 'garudatv']);
+    const urlToStationKey = new Map();
+
+    for (const slug of ['utama', 'bonetv', 'geulistv', 'goblogtv', 'nusantara', 'publik', 'daerah', 'berita', 'olahraga']) {
       const parsed = parseM3U(fs.readFileSync(path.join(process.cwd(), `public/katalog/${slug}.m3u`), 'utf8'));
+
+      // 1. Primary Indosiar server must be Bone TV / FMX ClearKey HD (never h207 Moji!)
+      const indosiarChannels = parsed.channels.filter(ch => canonicalChannelBaseKey(ch.name) === 'indosiar');
+      assert.ok(indosiarChannels.length >= 2, `${slug}.m3u must include multiple Indosiar servers`);
+      assert.match(indosiarChannels[0].url, /atemecdnbalancer-voe\.sysln\.id\/live\/eds\/IndosiarHD\//i, `${slug}.m3u primary Indosiar must use Bone TV / FMX IndosiarHD MPD`);
+      assert.deepEqual(indosiarChannels[0].drm?.clearKeys, {
+        '5eaddccd893a47ac8b65f9b31963a3ae': '881afa67ea57b41c1822d745d67559e6',
+      });
+      for (const ch of indosiarChannels) {
+        assert.doesNotMatch(ch.url, /\/h207\/|\/h210\//i, `${slug}.m3u Indosiar must never point to h207 (Moji) or h210 (BTV): ${ch.url}`);
+      }
+
+      // 2. h235 must map exclusively to Indosiar, h207 exclusively to Moji, h210 exclusively to BTV, h10 exclusively to RTV
+      const h235Channels = parsed.channels.filter(ch => /\/h235\//i.test(ch.url));
+      assert.ok(h235Channels.length >= 1, `${slug}.m3u must include verified h235 Indosiar HLS backup`);
+      for (const ch of h235Channels) assert.equal(canonicalChannelBaseKey(ch.name), 'indosiar');
+
       const h207Channels = parsed.channels.filter(ch => /\/h207\//i.test(ch.url));
-      assert.ok(h207Channels.length >= 1, `${slug}.m3u must include h207 Indosiar HLS stream`);
-      for (const ch of h207Channels) {
-        assert.match(ch.name, /indosiar/i, `${slug}.m3u h207 stream must be named Indosiar, got ${ch.name}`);
+      assert.ok(h207Channels.length >= 1, `${slug}.m3u must map h207 to Moji`);
+      for (const ch of h207Channels) assert.equal(canonicalChannelBaseKey(ch.name), 'moji', `${slug}.m3u h207 must be Moji, got ${ch.name}`);
+
+      for (const ch of parsed.channels.filter(item => /digdayahd-1\.dens\.tv\/h\/h210\//i.test(item.url))) {
+        assert.equal(canonicalChannelBaseKey(ch.name), 'btv', `${slug}.m3u h210 must be BTV, got ${ch.name}`);
+      }
+      for (const ch of parsed.channels.filter(item => /digdayahd-1\.dens\.tv\/h\/h10\//i.test(item.url))) {
+        assert.equal(canonicalChannelBaseKey(ch.name), 'rtv', `${slug}.m3u h10 must be RTV, got ${ch.name}`);
+      }
+
+      // 3. Zero cross-station URL collisions across national stations
+      for (const ch of parsed.channels) {
+        const key = canonicalChannelBaseKey(ch.name);
+        if (!nationalKeys.has(key)) continue;
+        const cleanUrl = ch.url.split('?')[0];
+        if (urlToStationKey.has(cleanUrl)) {
+          assert.equal(urlToStationKey.get(cleanUrl), key, `URL ${cleanUrl} collided between ${urlToStationKey.get(cleanUrl)} and ${key} in ${slug}.m3u`);
+        } else {
+          urlToStationKey.set(cleanUrl, key);
+        }
       }
     }
+
+    // 4. Parser station-identity guard auto-corrects mislabeled external third-party M3U files & keeps CJK / CNN Indonesia keys distinct
+    const mislabeledExternal = parseM3U([
+      '#EXTM3U',
+      '#EXTINF:-1 group-title="TV Indonesia",Indosiar HD',
+      'https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8',
+      '#EXTINF:-1 group-title="TV Indonesia",Moji HD',
+      'https://op-flashcon-digdayahd-1.dens.tv/h/h210/01.m3u8',
+      '#EXTINF:-1 group-title="TV Indonesia",Garuda TV (Flashcon)',
+      'https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8?app_type=web&amp;userid=lite',
+    ].join('\n'));
+    assert.equal(canonicalChannelBaseKey(mislabeledExternal.channels[0].name), 'moji');
+    assert.equal(canonicalChannelBaseKey(mislabeledExternal.channels[1].name), 'btv');
+    assert.equal(canonicalChannelBaseKey(mislabeledExternal.channels[2].name), 'rtv');
+    assert.equal(mislabeledExternal.channels[2].url.includes('&amp;'), false, 'HTML-escaped &amp; in M3U URLs must be normalized');
+    assert.notEqual(canonicalChannelBaseKey('CNN Indonesia HD'), canonicalChannelBaseKey('CNN International'));
+    assert.notEqual(canonicalChannelBaseKey('三立新聞iNEWS'), canonicalChannelBaseKey('iNews HD'));
   } finally {
     clearChannelHealthCache();
     setStaticHostForTests(false);

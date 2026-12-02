@@ -105,14 +105,10 @@ https://linear-253.frequency.stream/mt/roku/253/hls/master/playlist.m3u8
 https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischnlintl-lggb/playlist.m3u8
 #EXTINF:-1 data-source="Bone TV" group-title="Live Event | TENNIS",Tennis Channel (1080p)
 https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischannelnl-samsungnl/playlist.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Bone TV" group-title="TV Indonesia",Indosiar HD
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Bone TV" group-title="TV Indonesia",Indosiar HD (Dens 2)
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Bone TV" group-title="TV Indonesia",Indosiar HD (FMX)
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Bone TV" group-title="TV Indonesia",Indosiar HD
 https://atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
@@ -124,10 +120,19 @@ https://atemeshield1-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd
 #KODIPROP:inputstream.adaptive.license_key=5eaddccd893a47ac8b65f9b31963a3ae:881afa67ea57b41c1822d745d67559e6
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Bone TV" group-title="TV Indonesia",Indosiar HD (Shield 2)
 https://atemeshield2-voe.sysln.id/live/eds/IndosiarHD/mpd/IndosiarHD.mpd
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Bone TV" group-title="TV Indonesia",Indosiar HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Bone TV" group-title="TV Indonesia",Indosiar HD (DensTV 2)
+https://op-flashcon-digdayahd-1.dens.tv/h/h235/index.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Bone TV" group-title="TV Indonesia",Indosiar INDI
 https://indihuy.streamized.net/atm/DASH/indosiar/manifest.mpd
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=a79a188263724bfcaafc4a7c3b3cd8ce:4d4732d93e6720de0ef884d7106e14f7
 #EXTINF:-1 tvg-id="SCTV.id" data-source="Bone TV" group-title="TV Indonesia",SCTV HD
+https://atemecdnbalancer-voe.sysln.id/live/eds/SCTVHD/mpd/SCTVHD.mpd
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Bone TV" group-title="TV Indonesia",SCTV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h217/01.m3u8
 #EXTINF:-1 tvg-id="Apple TV.id" data-source="Bone TV" group-title="TV Indonesia",ABTV BLITAR
 https://5bf7b725107e5.streamlock.net/abtv/abtv/chunklist_w1913721130.m3u8
@@ -297,10 +302,15 @@ https://tglmp04.akamaized.net/out/v1/898b1cbac7c747e3b1f3deb460e9b67e/manifest.m
 https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8
 #EXTINF:-1 tvg-id="Apple TV.id" data-source="Bone TV" group-title="TV Indonesia",MGSTV (SUKABUMI)
 https://mgstv.siar.us/live/mgstv.m3u8
-#EXTINF:-1 tvg-id="itzplay.id" data-source="Bone TV" group-title="TV Indonesia",Moji
-https://op-flashcon-digdayahd-1.dens.tv/h/h210/01.m3u8
+#EXTINF:-1 tvg-id="Moji.id" data-source="Bone TV" group-title="TV Indonesia",Moji
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
 #EXTINF:-1 tvg-id="Moji.id" data-source="Bone TV" group-title="TV Indonesia",MOJI TV DNS
-https://op-flashcon-digdayahd-1.dens.tv/h/h210/index.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/index.m3u8
+#KODIPROP:inputstream.adaptive.manifest_type=mpd
+#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
+#KODIPROP:inputstream.adaptive.license_key=052861ebedab473089d0e7480d0c5b63:4d51aa0304af98c449fdec1548a199f9
+#EXTINF:-1 tvg-id="Moji.id" data-source="Bone TV" group-title="TV Indonesia",Moji HD (FMX)
+https://atemeshield1-voe.sysln.id/live/eds/MOJIOChannel/mpd/MOJIOChannel.mpd
 #EXTINF:-1 tvg-id="itzplay.id" data-source="Bone TV" group-title="TV Indonesia",Mr.Bean Animation
 https://amg00627-amg00627c30-rakuten-es-3990.playouts.now.amagi.tv/playlist/amg00627-banijayfast-mrbeanescc-rakutenes/playlist.m3u8
 #EXTINF:-1 tvg-id="itzplay.id" data-source="Bone TV" group-title="TV Indonesia",Mr.Bean Classic
@@ -1300,7 +1310,7 @@ https://qp-pldt-live-bpk-02-prod.akamaized.net/bpk-tv/cg_onesportsplus_hd1/defau
 https://d1zqtf09wb8nt5.cloudfront.net/livedash/oil/freetv/live/one_1/live.livx?indexMode&dvr=7200000
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 data-source="Bone TV" group-title="Olahraga",ONESPORT 2
-https://d1zqtf09wb8nt5.cloudfront.net/livedash/oil/freetv/live/one_2/live.livx?indexMode&amp;dvr=7200000
+https://d1zqtf09wb8nt5.cloudfront.net/livedash/oil/freetv/live/one_2/live.livx?indexMode&dvr=7200000
 #EXTINF:-1 data-source="Bone TV" group-title="Olahraga",Overtime (1080p)
 https://d1a8aq6t30gkqj.cloudfront.net/v1/amc_overtime_1/samsungheadend_us/latest/main/hls/playlist_hd.m3u8
 #EXTINF:-1 data-source="Bone TV" group-title="Olahraga",Pac 12 Insider
@@ -1567,7 +1577,7 @@ https://d1zqtf09wb8nt5.cloudfront.net/livedash/oil/freetv/live/sport_5_4k_avc/li
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=bc8890f394376152b7570ac185a95536:dbbd601df4236ea0f55e60d99dd70564
 #EXTINF:-1 data-source="Bone TV" group-title="Olahraga",SPORT5 GOLD ð®ð±
-https://d1zqtf09wb8nt5.cloudfront.net/livedash/oil/freetv/live/sport_5_gold/live.livx?indexMode&amp;dvr=7200000
+https://d1zqtf09wb8nt5.cloudfront.net/livedash/oil/freetv/live/sport_5_gold/live.livx?indexMode&dvr=7200000
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=da7c66ccf42f459c00fdf1ad847d4fc0:13a48dc2c1257fd9a119b448de5225f6
@@ -2175,7 +2185,7 @@ https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
 #EXTINF:-1 tvg-id="itzplay.id" data-source="Bone TV" group-title="Berita",Mediacorp CNA
 https://tglmp03.akamaized.net/out/v1/f97b5eedb5ec4b4ea770859bd4e9d28e/manifest.mpd
 #EXTINF:-1 tvg-id="itzplay.id" data-source="Bone TV" group-title="Berita",MetroTV
-https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8?
+https://op-flashcon-digdayahd-1.dens.tv/h/h12/01.m3u8
 #EXTINF:-1 tvg-id="News1.th" data-source="Bone TV" group-title="Berita",News 1
 https://server1.streamssl.com/stream/news1.m3u8
 #EXTINF:-1 data-source="Bone TV" group-title="Berita",News Nation
@@ -2239,7 +2249,7 @@ https://cdnb4u.wiseplayout.com/B4U_Movies/HD1080/HD1080.m3u8
 https://live-stream.utkalbongo.com/hls/livebanglatvstream.m3u8
 #EXTINF:-1 data-source="Bone TV" group-title="Film",Bhojpuri Cinema
 https://live-bhojpuri.akamaized.net/liveabr/playlist.m3u8
-#EXTINF:-1 data-source="Bone TV" group-title="Film",Cinema World
+#EXTINF:-1 data-source="Bone TV" group-title="Film",Crema TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h202/02.m3u8
 #EXTINF:-1 tvg-id="cinemaxasia.sg" data-source="Bone TV" group-title="Film",CINEMAX
 https://delivery.tvprem.net/stream/cinemax/playlist.m3u8?token=dtkuvo&v=20200807
@@ -3348,7 +3358,7 @@ https://d1rc86nwwc9fag.cloudfront.net/260723/smil:zeebangla.smil/chunklist_b8960
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=df81f15150f74c799fdde64ef49dfb75:05794a012ae74d77953f2b9fae6804c7
-#EXTINF:-1 data-source="Bone TV" group-title="TV Internasional",Zee Chinema
+#EXTINF:-1 data-source="Bone TV" group-title="Dokumenter",Animal Planet
 https://d1g8wgjurz8via.cloudfront.net/bpk-tv/Animalplanethd2/default/index.mpd
 #EXTINF:-1 tvg-id="Cable.th" data-source="Bone TV" group-title="TV Internasional",ทีวีรัฐสภา
 https://tv-live.tpchannel.org/live/tv_1080p.m3u8?vhost=tv-live.tpchannel.org

@@ -130,7 +130,25 @@ Berdasarkan audit mendalam pada alur pemutaran Android Chrome (`putra1996.github
 
 ---
 
-## 6. Panduan Menjalankan di Server Produksi
+## 6. Audit Mendalam Fase 5: Akurasi Pemetaan Stasiun TV Nasional (Indosiar vs Moji vs BTV vs RTV) & Mesin ClearKey Android Chrome
+
+Berdasarkan audit silang seluruh 11 katalog (`public/katalog/*.m3u`) terhadap siaran langsung aktual pada Android Chrome (`free-tv-seven.vercel.app`) serta referensi multi-repositori (`Bone TV`, `iptv-org`, `heriyadi07/iptv`, `Playlist-Campuran`, `Trrertv`), ditemukan dan diperbaiki temuan berikut:
+
+1. **Koreksi Total Pemetaan ID Saluran DensTV & Prioritas Multi-Server Bone TV (`public/katalog/*.m3u`, `lib/playlist.mjs`)**:
+   - *Akar masalah*: Path `op-flashcon-digdayahd-1.dens.tv/h/h207/{01,02,index}.m3u8` adalah siaran **Moji TV** (bukan Indosiar), `h/h210/{01,index}.m3u8` adalah **BTV** (bukan Moji), dan `h/h10/01.m3u8` pada `Garuda TV (Flashcon)` adalah **RTV** (bukan Garuda TV). Selain itu `bonetv.m3u` sempat melabeli `h/h202` (`Crema TV`) sebagai `Cinema World` dan `Animalplanethd2` sebagai `Zee Chinema`.
+   - *Perbaikan*:
+     - **Indosiar**: Menempatkan server utama **Bone TV / FirstMediaX ClearKey HD** (`atemecdnbalancer-voe.sysln.id/live/eds/IndosiarHD/mediampd/IndosiarHD.mpd`, `atemeshield1-voe.sysln.id`, `atemeshield2-voe.sysln.id`) sebagai Server 1–3, diikuti **DensTV `h/h235/02.m3u8` & `h/h235/index.m3u8`** (ID asli Indosiar), **Maxstream DASH**, dan **Indi DASH**.
+     - **SCTV**: Menambahkan **Bone TV / FMX SCTV HD ClearKey** (`atemecdnbalancer-voe.sysln.id/live/eds/SCTVHD/mpd/SCTVHD.mpd`) di samping **DensTV `h/h217/01.m3u8`**.
+     - **Moji**: Mengembalikan `h/h207/{01,index}.m3u8` khusus untuk **Moji HD**, ditambah **Moji FMX ClearKey HD** (`MOJIOChannel.mpd`) dan CloudFront HLS.
+     - **BTV, RTV & Garuda TV**: Memetakan `h/h210` khusus ke **BTV**, `h/h10` khusus ke **RTV**, dan **Garuda TV** ke stream resminya (`hgmtv.com` 1080p/720p).
+     - **Pelindung Identitas Parser (`DENSTV_HD_STATION_BY_PATH`)**: Bahkan bila pengguna mengimpor playlist pihak ketiga eksternal yang salah memberi nama `h207` sebagai Indosiar atau `h210` sebagai Moji, `parseM3U()` otomatis mengoreksi identitas stasiunnya, menormalisasi `&amp;` pada query URL, serta menjaga kunci `CNN Indonesia` vs `CNN` dan kanal aksara CJK (`三立新聞iNEWS`) tetap terpisah.
+2. **Prioritas EME `org.w3.clearkey` & Serialisasi Teardown Shaka di Android Chrome (`src/lib/playback-engine.js`)**:
+   - *Akar masalah*: Perangkat Android Chrome memiliki modul hardware `com.widevine.alpha` bawaan; pada manifest `.mpd` multi-DRM yang mencantumkan UUID Widevine sekaligus ClearKey tanpa server lisensi Widevine, ketiadaan `preferredKeySystems: ['org.w3.clearkey']` dapat memicu pemilihan key system yang salah. Selain itu `activeDash.detach()` bersifat asinkron sehingga perpindahan cepat antar-server DASH dapat menghapus `MediaKeys`/`src` milik server berikutnya, dan notifikasi pemulihan sementara (`"Mengalihkan ke pemutar HLS langsung perangkat…"`) tidak dibersihkan setelah event `playing`.
+   - *Perbaikan*: Mengatur `drm.preferredKeySystems = ['org.w3.clearkey']` untuk semua kanal ClearKey, menyerialisasi `this.dashTeardown` sebelum memasang pipeline baru ke `<video>`, menjaga listener error Shaka agar tidak memutus pipeline sebelum `manifestParsed` selesai melakukan fallback, memangkas retry timeout manifest/DRM ke `7.5s` agar failover Multi-Server responsif, membersihkan otomatis *notice* pemulihan saat status `playing` tercapai, serta menaikkan cache `tivora.preset-pack.v13` agar perangkat klien langsung menyegarkan katalog terbaru.
+
+---
+
+## 7. Panduan Menjalankan di Server Produksi
 
 ### Menggunakan Node.js Langsung / PM2 / Systemd
 ```bash

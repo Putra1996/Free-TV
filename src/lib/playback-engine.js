@@ -69,6 +69,7 @@ export class PlaybackEngine {
     this.current = null;
     this.pending = null;
     this.intent = null;
+    this.dashTeardown = null;
     this.didInitializeAudio = false;
     this.monitor = setInterval(() => this.tick(), 1000);
     this.monitor.unref?.();
@@ -175,6 +176,10 @@ export class PlaybackEngine {
       clearTimeout(pending.deadline);
       this.pending = null;
       this.destroyPipeline(this.current);
+      if (this.dashTeardown) {
+        await this.dashTeardown;
+        if (this.disposed || pending.generation !== this.generation || pending.controller.signal.aborted) return;
+      }
       const pipeline = { ...pending, source, originalSource, conversion, events: [], timers: new Set(), retired: false, hasPlayed: false, hasMetadata: false, manifestParsed: false, nativeFallbackTried: false, relayFallbackTried: false, lastProgress: this.now(), lastTime: -1, lastFrames: 0, lastFrameAt: this.now(), stallAt: null, mediaRecovered: false, lastHeartbeat: 0 };
       this.current = pipeline;
       if (!this.didInitializeAudio) { this.video.muted = pending.preferences.muted; this.didInitializeAudio = true; }
@@ -273,7 +278,8 @@ export class PlaybackEngine {
         if (pipeline.preferences.rememberCodec && (!pipeline.mode || pipeline.codecReason)) this.client.rememberCodec(pipeline.channel, pipeline.mode || 'native');
       }
       this.updateResolution(pipeline);
-      this.emit({ status: 'playing', error: '', paused: false, metrics: { ...pipeline.context.metrics } });
+      const nextNotice = /^(?:Mengalihkan ke|Mencoba jalur|Menyambungkan kembali|Menyesuaikan buffer|Memulihkan siaran)/i.test(this.state.notice || '') ? '' : this.state.notice;
+      this.emit({ status: 'playing', error: '', notice: nextNotice, paused: false, metrics: { ...pipeline.context.metrics } });
     });
     listen('pause', () => { this.emit({ paused: true }); if (pipeline.stallAt !== null) { pipeline.context.metrics.rebufferMs += this.now() - pipeline.stallAt; pipeline.stallAt = null; } });
     listen('play', () => { pipeline.lastProgress = this.now(); this.emit({ paused: false }); });
@@ -334,8 +340,16 @@ export class PlaybackEngine {
     if (channel.drm?.clearKeys) drmConfig.clearKeys = channel.drm.clearKeys;
     if (channel.drm?.licenseServer) servers['org.w3.clearkey'] = channel.drm.licenseServer;
     if (channel.drm?.widevineServer) servers['com.widevine.alpha'] = channel.drm.widevineServer;
+    if ((channel.drm?.clearKeys || channel.drm?.licenseServer) && !channel.drm?.widevineServer) {
+      drmConfig.preferredKeySystems = ['org.w3.clearkey'];
+    }
     if (Object.keys(servers).length) drmConfig.servers = servers;
+    drmConfig.retryParameters = { maxAttempts: 2, baseDelay: 600, timeout: 7500 };
     const playerConfig = {
+      manifest: {
+        retryParameters: { maxAttempts: 2, baseDelay: 600, timeout: 7500 },
+        dash: { ignoreMinBufferTime: true },
+      },
       streaming: {
         bufferingGoal: 24,
         rebufferingGoal: 2,
@@ -385,7 +399,7 @@ export class PlaybackEngine {
       if (mappedOrigin) response.uri = mappedOrigin;
     });
     dashPlayer.addEventListener('error', event => {
-      if (!this.active(pipeline) || pipeline.dashPlayer !== dashPlayer) return;
+      if (!this.active(pipeline) || pipeline.dashPlayer !== dashPlayer || !pipeline.manifestParsed) return;
       const detail = event?.detail;
       if (detail?.severity === 2) {
         const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin) && !serverDashProxy && !getCustomRelayUrl();
@@ -741,7 +755,8 @@ export class PlaybackEngine {
       pipeline.lastProgress = now;
       if (pipeline.hasPlayed && !video.paused && video.readyState >= 3 && ['recovering', 'buffering'].includes(this.state.status)) {
         if (pipeline.stallAt !== null) { pipeline.context.metrics.rebufferMs += now - pipeline.stallAt; pipeline.stallAt = null; }
-        this.emit({ status: 'playing', paused: false });
+        const nextNotice = /^(?:Mengalihkan ke|Mencoba jalur|Menyambungkan kembali|Menyesuaikan buffer|Memulihkan siaran)/i.test(this.state.notice || '') ? '' : this.state.notice;
+        this.emit({ status: 'playing', notice: nextNotice, paused: false });
       }
     }
     const stats = video.getVideoPlaybackQuality?.();
@@ -807,14 +822,16 @@ export class PlaybackEngine {
     pipeline.transport = null;
     pipeline.dashPlayer = null;
     if (activeDash) {
-      Promise.resolve(activeDash.detach?.())
+      const teardown = Promise.resolve(activeDash.detach?.())
         .catch(() => {})
         .finally(() => {
           activeDash.destroy().catch(() => {});
+          if (this.dashTeardown === teardown) this.dashTeardown = null;
           if (!this.current && !this.pending) {
             try { this.video.removeAttribute('src'); this.video.load(); } catch {}
           }
         });
+      this.dashTeardown = teardown;
     } else {
       this.video.removeAttribute('src');
       this.video.load();

@@ -108,7 +108,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v12';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v13';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
@@ -197,6 +197,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v9');
       localStorage.removeItem('tivora.preset-pack.v10');
       localStorage.removeItem('tivora.preset-pack.v11');
+      localStorage.removeItem('tivora.preset-pack.v12');
     } catch {}
     const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     if (!packApplied) clearChannelHealthCache();
