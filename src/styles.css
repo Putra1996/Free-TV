@@ -2936,8 +2936,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   color: #ffffff;
 }
 .alternate-source-pill.is-offline {
-  opacity: 0.45;
-  cursor: not-allowed;
+  opacity: 0.55;
+  border-style: dashed;
 }
 .mini-ch-num {
   font-style: normal;

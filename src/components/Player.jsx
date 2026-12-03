@@ -107,7 +107,27 @@ function baseChannelKey(name = '') {
   return canonicalChannelBaseKey(name);
 }
 
-export default function Player({ channel, channels, favorites, healthStatuses = {}, onHealthUpdate, onFavorite, onPlay, onClose, settings, channelQualities = {}, onChannelQuality, onGlobalQuality, onSettings, onWatched, notify }) {
+function serverVariantBadge(srv, idx) {
+  const parenMatch = /\(([^()]{1,28})\)\s*$/.exec(String(srv?.name || '').trim());
+  if (parenMatch?.[1]) {
+    const tag = parenMatch[1].trim();
+    if (!/^server\s*\d+$/i.test(tag) && !/^\d{3,4}p$/i.test(tag)) {
+      return `Server ${idx + 1} · ${tag}`;
+    }
+  }
+  const url = String(srv?.url || '');
+  const oxyMatch = /cdn(\d+)-reg(\d+)\.mm\.oxygen\.id/i.exec(url);
+  if (oxyMatch) return `Server ${idx + 1} · Oxygen Reg${oxyMatch[2]}`;
+  if (/astatv\.karaa\.web\.id/i.test(url)) return `Server ${idx + 1} · AstaTV`;
+  if (/dens\.tv/i.test(url)) return `Server ${idx + 1} · DensTV`;
+  if (/rctiplus\.id/i.test(url)) return `Server ${idx + 1} · R+`;
+  if (/cnnindonesia\.com|cnbcindonesia\.com|detik\.com/i.test(url)) return `Server ${idx + 1} · TransMedia`;
+  if (/tvri\.go\.id/i.test(url)) return `Server ${idx + 1} · TVRI OTT`;
+  const repoShort = srv?.sourceName ? srv.sourceName.replace(/^Koleksi\s+/i, '').split('·')[0].trim() : '';
+  return `Server ${idx + 1}${repoShort ? ` · ${repoShort}` : ''}`;
+}
+
+export default function Player({ channel, channels, favorites, healthStatuses = {}, onHealthUpdate, onProbeAlternates, onFavorite, onPlay, onClose, settings, channelQualities = {}, onChannelQuality, onGlobalQuality, onSettings, onWatched, notify }) {
   const videoRef = useRef(null);
   const stageRef = useRef(null);
   const engineRef = useRef(null);
@@ -139,6 +159,8 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   const isBusy = ['loading', 'buffering', 'recovering'].includes(status);
   const currentGroupKey = useMemo(() => baseChannelKey(channel.name), [channel.name]);
   const failedAutoSwitchIds = useRef(new Set());
+  const lockedGroupOrderRef = useRef({ key: '', ids: [] });
+  const unprobedCheckedIdsRef = useRef(new Set());
 
   useEffect(() => {
     failedAutoSwitchIds.current.clear();
@@ -203,12 +225,45 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
       if (/^https:\/\//i.test(candidate.url || '')) rank -= 3;
       return rank;
     };
-    const matches = channels
-      .filter(item => baseChannelKey(item.name) === currentGroupKey)
-      .sort((a, b) => score(a) - score(b));
-    if (!matches.some(item => item.id === channel.id)) matches.unshift(channel);
-    return matches.slice(0, 8);
+    const pool = channels.filter(item => baseChannelKey(item.name) === currentGroupKey);
+    if (!pool.some(item => item.id === channel.id)) pool.unshift(channel);
+
+    // Lock pill ordering once per channel group so Server 1..N never jump positions mid-session when healthStatuses mutates
+    if (lockedGroupOrderRef.current.key !== currentGroupKey || lockedGroupOrderRef.current.ids.length === 0) {
+      const initialSorted = [...pool].sort((a, b) => score(a) - score(b)).slice(0, 8);
+      if (!initialSorted.some(item => item.id === channel.id)) {
+        initialSorted[initialSorted.length - 1] = channel;
+      }
+      lockedGroupOrderRef.current = {
+        key: currentGroupKey,
+        ids: initialSorted.map(item => item.id),
+      };
+      return initialSorted;
+    }
+
+    const byId = new Map(pool.map(item => [item.id, item]));
+    const ordered = lockedGroupOrderRef.current.ids.map(id => byId.get(id)).filter(Boolean);
+    for (const extra of pool) {
+      if (ordered.length >= 8) break;
+      if (!ordered.some(item => item.id === extra.id)) ordered.push(extra);
+    }
+    if (!ordered.some(item => item.id === channel.id)) {
+      if (ordered.length >= 8) ordered[ordered.length - 1] = channel;
+      else ordered.push(channel);
+    }
+    return ordered;
   }, [channel, currentGroupKey, channels, healthStatuses]);
+
+  // Proactively verify unprobed sibling servers in the background when the user opens a multi-server channel
+  useEffect(() => {
+    if (serverGroup.length <= 1 || typeof onProbeAlternates !== 'function') return;
+    const unprobed = serverGroup.filter(
+      srv => srv.id !== channel.id && !healthStatuses[srv.id] && !unprobedCheckedIdsRef.current.has(srv.id),
+    );
+    if (!unprobed.length) return;
+    for (const srv of unprobed) unprobedCheckedIdsRef.current.add(srv.id);
+    onProbeAlternates(unprobed);
+  }, [serverGroup, channel.id, healthStatuses, onProbeAlternates]);
 
   const alternateChannels = useMemo(
     () => serverGroup.filter(item => item.id !== channel.id),
@@ -569,16 +624,21 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
                   <span><Server size={12} /> Multi-Server:</span>
                   {serverGroup.map((srv, idx) => {
                     const isCurrent = srv.id === channel.id;
-                    const srvOffline = healthStatuses[srv.id] === 'offline' && !isCurrent;
+                    const srvStatus = isCurrent && (status === 'playing' || status === 'ready')
+                      ? 'online'
+                      : isCurrent && status === 'error'
+                        ? 'offline'
+                        : healthStatuses[srv.id];
+                    const srvOffline = srvStatus === 'offline' && !isCurrent;
                     return (
                       <button
                         key={srv.id}
                         type="button"
                         className={`alternate-source-pill ${isCurrent ? 'active' : ''} ${srvOffline ? 'is-offline' : ''}`}
-                        disabled={srvOffline}
+                        title={srvOffline ? `${srv.name} sedang offline — ketuk untuk mencoba ulang` : srv.name}
                         onClick={() => { if (!isCurrent) onPlay(srv); }}
                       >
-                        {`Server ${idx + 1}${srv.sourceName ? ` · ${srv.sourceName.replace(/^Koleksi\s+/i, '').split('·')[0].trim()}` : ''}`}
+                        {serverVariantBadge(srv, idx)}
                       </button>
                     );
                   })}

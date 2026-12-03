@@ -6,6 +6,8 @@ const AUTO_RELAY_HOST_RE = /(?:^|\.)(?:dens\.tv|rctiplus\.id|mncnow\.id|visionpl
 const OXYGEN_HOST_RE = /(?:^|\.)(?:mm\.oxygen\.id|oxygen\.id)$/i;
 const OXYGEN_AES_KEY_BYTES = new TextEncoder().encode('oxygenmultimedia');
 const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
+const HLS_DRM_LOCKED_RE = /#EXT-X-(?:SESSION-)?KEY:[^\r\n]*METHOD=SAMPLE-AES(?:-CTR|-CENC)?\b/i;
+const BANNED_REDIRECT_URL_RE = /\/(?:lancartech-status\/banned|status\/banned|blocked|expired)\//i;
 let cachedOxygenSubtleKey = null;
 
 function decodeBase64ToBytes(raw = '') {
@@ -608,15 +610,47 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
     return 'unknown';
   }
 
+  // Fast same-origin Edge Relay probe (?probe=1) when deployed on Vercel without a custom relay override
+  const edgeRelay = !passiveBrowserProbe && !getCustomRelayUrl() ? getSameOriginEdgeRelayUrl() : '';
+  if (edgeRelay) {
+    const timed = createTimedSignal(signal, 8500);
+    try {
+      const doFetch = bindFetch(fetchImpl);
+      const probeReqUrl = appendCustomRelayHeaders(`${edgeRelay}?url=${encodeURIComponent(url)}&probe=1`, upstreamHeaders, { rewrite: true });
+      const res = await doFetch(probeReqUrl, {
+        method: 'GET',
+        mode: 'cors',
+        cache: 'no-store',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        signal: timed.signal,
+      });
+      if (res.ok) {
+        const ct = String(res.headers?.get?.('content-type') || '').toLowerCase();
+        if (ct.includes('application/json')) {
+          const payload = await res.json();
+          if (payload?.status === 'online' || payload?.status === 'offline') {
+            return payload.status;
+          }
+        }
+      }
+    } catch {
+      // Fall through to standard bridge probe on mock/test or transient relay error
+    } finally {
+      timed.cleanup();
+    }
+  }
+
   try {
     const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(url);
     const { response, upstreamUrl } = await fetchResourceViaBridge(url, {
       signal,
-      timeoutMs: 5500,
+      timeoutMs: 6500,
       fetchImpl,
       upstreamHeaders,
       allowGateways: !passiveBrowserProbe,
     });
+    if (BANNED_REDIRECT_URL_RE.test(upstreamUrl || url)) return 'offline';
     const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase();
     let sample = '';
     let firstByte = -1;
@@ -626,19 +660,21 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
       const rawText = await response.text();
       const maybeDecrypted = await maybeDecryptClientManifest(rawText);
       const trimmed = maybeDecrypted.replace(/^﻿/, '').trimStart();
-      if (!trimmed.startsWith('#EXTM3U')) return 'offline';
+      if (!trimmed.startsWith('#EXTM3U') || HLS_DRM_LOCKED_RE.test(trimmed)) return 'offline';
       if (/#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(trimmed)) return 'online';
       const variantUrl = extractFirstVariantFromManifest(trimmed, upstreamUrl || url);
-      if (!variantUrl) return 'offline';
+      if (!variantUrl || BANNED_REDIRECT_URL_RE.test(variantUrl)) return 'offline';
       const child = await fetchResourceViaBridge(variantUrl, {
         signal,
-        timeoutMs: 4500,
+        timeoutMs: 5500,
         fetchImpl,
         upstreamHeaders,
         expectManifest: true,
         allowGateways: !passiveBrowserProbe,
       });
+      if (BANNED_REDIRECT_URL_RE.test(child.upstreamUrl || variantUrl)) return 'offline';
       const childText = child.preloadedText ?? await child.response.text();
+      if (HLS_DRM_LOCKED_RE.test(childText)) return 'offline';
       return /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childText) ? 'online' : 'offline';
     }
 
@@ -759,6 +795,16 @@ export function createStaticBridgeHlsLoader(fetchImpl = globalThis.fetch, { onDi
           stats.loading.first = Math.max(performance.now(), stats.loading.start + 1);
           const data = isTextPlaylist ? (preloadedText ?? await response.text()) : await response.arrayBuffer();
           if (stats.aborted) return null;
+          if (
+            isTextPlaylist
+            && typeof data === 'string'
+            && HLS_DRM_LOCKED_RE.test(data)
+          ) {
+            throw Object.assign(
+              new Error('Siaran ini dikunci DRM Widevine/FairPlay (SAMPLE-AES) oleh penyedia.'),
+              { status: 403, drmLocked: true },
+            );
+          }
           if (
             context.type === 'manifest'
             && typeof data === 'string'

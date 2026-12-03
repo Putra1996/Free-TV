@@ -651,6 +651,9 @@ export class PlaybackEngine {
       : isHttpHeadendOnHttps
         ? 'Server siaran HTTP sedang sibuk, dibatasi jaringan ISP Indonesia, atau jembatan HTTPS publik mencapai batas permintaan. Coba lagi atau pilih sumber lain.'
         : 'Sumber siaran belum dapat dihubungi. Coba lagi nanti.';
+    if (typeof data.response?.text === 'string' && /SAMPLE-AES|DRM/i.test(data.response.text)) {
+      message = data.response.text;
+    }
     try { const body = JSON.parse(data.networkDetails?.responseText || data.response?.data || '{}'); if (body.error) message = body.error; } catch {}
     if ([401, 403, 404, 410].includes(status) && !pipeline.conversion) { this.fail(pipeline, message); return; }
     if (globalThis.navigator?.onLine === false) { this.emit({ status: 'recovering', online: false, notice: 'Menunggu koneksi internet…' }); return; }

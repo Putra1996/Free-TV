@@ -763,13 +763,13 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
     // Deep Audit Regression: Verify DensTV & Oxygen channel ID ground truth, dead-host purge, & live Indosiar/SCTV/RCTI priority across all catalogs
     const nationalKeys = new Set(['tvri', 'indosiar', 'sctv', 'moji', 'rcti', 'mnctv', 'gtv', 'inews', 'transtv', 'trans7', 'antv', 'tvone', 'metrotv', 'kompastv', 'mdtv', 'rtv', 'btv', 'beritasatu', 'nusantaratv', 'cnnindonesia', 'cnbcindonesia', 'garudatv', 'tvrisport', 'jtv', 'jaktv', 'daaitv', 'rodjatv', 'salamtv', 'magnachannel']);
     const urlToStationKey = new Map();
-    const deadUpstreamRe = /(?:sysln\.id|swiftservehd-1\.dens\.tv|digdayahd-1\.dens\.tv\/h\/(?:h210|h217|h235)\/|hgmtv\.com|alibaba-cdn\.cdnpub-maxstream\.com|nxanv-live-cdn\.mncnow\.id|rcti-cutv\.rctiplus\.id|indihuy\.streamized\.net|(?:dsgtq5sngxkde|d2tjypxxy769fn|d2xz2v5wuvgur6|d84q7nw4qf3j3)\.cloudfront\.net)/i;
+    const deadUpstreamRe = /(?:sysln\.id|swiftservehd-1\.dens\.tv|digdayahd-1\.dens\.tv\/h\/(?:h210|h217|h235)\/|hgmtv\.com|alibaba-cdn\.cdnpub-maxstream\.com|nxanv-live-cdn\.mncnow\.id|linear-session\.mncnow\.id|perfecttv\.net|rcti-cutv\.rctiplus\.id|indihuy\.streamized\.net|(?:dsgtq5sngxkde|d2tjypxxy769fn|d2xz2v5wuvgur6|d84q7nw4qf3j3)\.cloudfront\.net|astatv\.karaa\.web\.id\/api\/s\/(?:795|871|5484|5486|5491|5493)\.m3u8)/i;
 
     for (const slug of ['utama', 'bonetv', 'geulistv', 'goblogtv', 'nusantara', 'publik', 'daerah', 'berita', 'olahraga']) {
       const parsed = parseM3U(fs.readFileSync(path.join(process.cwd(), `public/katalog/${slug}.m3u`), 'utf8'));
 
       for (const ch of parsed.channels) {
-        assert.doesNotMatch(ch.url, deadUpstreamRe, `${slug}.m3u must purge confirmed-dead upstream host: ${ch.url}`);
+        assert.doesNotMatch(ch.url, deadUpstreamRe, `${slug}.m3u must purge confirmed-dead/DRM upstream host: ${ch.url}`);
       }
 
       // 1. Primary Indosiar server must be live CORS-open HLS + AstaTV c=1 + Oxygen TV CDN multi-server backups (never h207 Moji or dead h235/sysln.id!)
@@ -781,6 +781,13 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
       for (const ch of indosiarChannels) {
         assert.doesNotMatch(ch.url, /\/h207\/|\/h210\/|\/h235\//i, `${slug}.m3u Indosiar must never point to h207 (Moji), h210 (BTV), or dead h235: ${ch.url}`);
       }
+
+      // 1b. SCTV must have >= 4 multi-region Oxygen TV servers across reg2, reg3, and reg4 with zero SAMPLE-AES astatv 871 traps
+      const sctvChannels = parsed.channels.filter(ch => canonicalChannelBaseKey(ch.name) === 'sctv' && ch.category === 'TV Indonesia');
+      assert.ok(sctvChannels.length >= 4, `${slug}.m3u must include >= 4 live SCTV servers`);
+      assert.ok(sctvChannels.some(ch => /reg2\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg2`);
+      assert.ok(sctvChannels.some(ch => /reg3\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg3`);
+      assert.ok(sctvChannels.some(ch => /reg4\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg4`);
 
       // 2. h207 exclusively maps to Moji, h10 exclusively to RTV, s/s03 to SCTV, s/s05 to Trans TV, s/s07 to ANTV
       const h207Channels = parsed.channels.filter(ch => /\/h207\//i.test(ch.url));
@@ -905,6 +912,30 @@ test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, 
     const oxyProbeJson = await oxyProbeRes.json();
     assert.equal(oxyProbeJson.ok, true);
     assert.equal(oxyProbeJson.status, 'online');
+
+    // 3d. Probe mode (?probe=1) follows master #EXT-X-STREAM-INF child playlist and rejects SAMPLE-AES DRM traps & dead child playlists
+    globalThis.fetch = async reqUrl => {
+      const href = String(reqUrl);
+      if (href.includes('871.m3u8')) {
+        return new Response('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2500000\n/api/p?t=sctv-drm\n', {
+          status: 200,
+          headers: { 'content-type': 'application/vnd.apple.mpegurl' },
+        });
+      }
+      if (href.includes('sctv-drm')) {
+        return new Response('#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://fairplay"\n#EXTINF:4.0,\nseg0.ts\n', {
+          status: 200,
+          headers: { 'content-type': 'application/vnd.apple.mpegurl' },
+        });
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+    const drmProbeRes = await edgeRelayHandler(
+      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fastatv.karaa.web.id%2Fapi%2Fs%2F871.m3u8&probe=1'),
+    );
+    const drmProbeJson = await drmProbeRes.json();
+    assert.equal(drmProbeJson.ok, false, 'Edge relay ?probe=1 must reject SAMPLE-AES DRM child playlists');
+    assert.equal(drmProbeJson.status, 'offline');
 
     // 4. Client bridge routes DensTV/RCTI+/Vision+ directly via /api/relay when deployed on Vercel
     globalThis.location = {

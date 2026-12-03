@@ -361,5 +361,26 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
     return next;
   }, [markChannelStatus]);
 
-  return { statuses, probing, scanProgress, startBatchScan, stopBatchScan, markChannelStatus, recheckChannels, recheckSingleChannel };
+  const probeTargetsQuietly = useCallback(async (targets = []) => {
+    const candidates = (targets || []).filter(item => item?.id).slice(0, 8);
+    if (!candidates.length) return;
+    const networkTargets = syncPreflightAndCache(candidates);
+    if (!networkTargets.length) return;
+    setStatuses(prev => {
+      const next = { ...prev };
+      for (const ch of networkTargets) {
+        if (!next[ch.id]) next[ch.id] = 'checking';
+      }
+      return next;
+    });
+    await probeChannelBatch(networkTargets, {
+      concurrency: 3,
+      allowGateways: hasCapableStreamRelay(),
+      onProgress: partial => {
+        setStatuses(prev => ({ ...prev, ...partial }));
+      },
+    }).catch(() => {});
+  }, [syncPreflightAndCache]);
+
+  return { statuses, probing, scanProgress, startBatchScan, stopBatchScan, markChannelStatus, recheckChannels, recheckSingleChannel, probeTargetsQuietly };
 }
