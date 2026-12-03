@@ -3,19 +3,19 @@
   "sources": {
     "utama": {
       "slug": "utama",
-      "channels": 480,
+      "channels": 478,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "nusantara": {
       "slug": "nusantara",
-      "channels": 280,
+      "channels": 276,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "daerah": {
       "slug": "daerah",
-      "channels": 291,
+      "channels": 287,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
@@ -27,19 +27,19 @@
     },
     "olahraga": {
       "slug": "olahraga",
-      "channels": 283,
+      "channels": 281,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "berita": {
       "slug": "berita",
-      "channels": 269,
+      "channels": 267,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "publik": {
       "slug": "publik",
-      "channels": 296,
+      "channels": 294,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },

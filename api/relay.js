@@ -1,3 +1,5 @@
+import { unplayableHlsManifest, unplayableHlsUrl } from '../lib/hls-validation.mjs';
+
 export const config = {
   runtime: 'edge',
   regions: ['sin1'],
@@ -251,12 +253,42 @@ function extractFirstVariantFromManifest(manifestText, baseUrl) {
   return null;
 }
 
-const HLS_DRM_LOCKED_RE = /#EXT-X-(?:SESSION-)?KEY:[^\r\n]*METHOD=SAMPLE-AES(?:-CTR|-CENC)?\b/i;
 const BANNED_REDIRECT_URL_RE = /\/(?:lancartech-status\/banned|status\/banned|blocked|expired)\//i;
 
-function isPlayableHlsMediaPlaylist(manifestText) {
-  if (!manifestText || HLS_DRM_LOCKED_RE.test(manifestText)) return false;
+function isPlayableHlsMediaPlaylist(manifestText, baseUrl) {
+  if (!manifestText || unplayableHlsManifest(manifestText, baseUrl)) return false;
   return /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(manifestText);
+}
+
+function offlineProbe(finalUrl, upstreamStatus = null, issue = null) {
+  return new Response(JSON.stringify({
+    ok: false, status: 'offline', upstreamStatus, finalUrl,
+    ...(issue ? { reason: issue.code } : {}),
+  }), {
+    status: 200,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
+async function fetchProbeVariant(rawUrl, parentHeaders, relayHost, queryCarry, signal) {
+  let url = new URL(rawUrl);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
+      || isPrivateOrBlockedHost(url.hostname) || url.hostname === relayHost
+      || BANNED_REDIRECT_URL_RE.test(url.pathname) || unplayableHlsUrl(url.href)) return null;
+    const auto = inferAutoHeaders(url);
+    const headers = new Headers(parentHeaders);
+    if (!queryCarry.ua && auto.ua) headers.set('User-Agent', auto.ua);
+    if (!queryCarry.referer && auto.referer) headers.set('Referer', auto.referer);
+    if (!queryCarry.origin && auto.origin) headers.set('Origin', auto.origin);
+    const response = await fetch(url.href, { method: 'GET', headers, redirect: 'manual', signal });
+    if (![301, 302, 303, 307, 308].includes(response.status)) return { response, url: url.href };
+    const location = response.headers.get('location');
+    await response.body?.cancel().catch(() => {});
+    if (!location || hop === MAX_REDIRECTS) return null;
+    url = new URL(location, url);
+  }
+  return null;
 }
 
 export default async function handler(request) {
@@ -326,6 +358,8 @@ export default async function handler(request) {
   try {
     let upstreamRes = null;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const urlIssue = unplayableHlsUrl(currentUrl.href);
+      if (urlIssue) return probeMode ? offlineProbe(currentUrl.href, null, urlIssue) : jsonError(urlIssue.message, 422);
       upstreamRes = await fetch(currentUrl.href, {
         method: probeMode ? 'GET' : request.method,
         headers: upstreamHeaders,
@@ -336,9 +370,10 @@ export default async function handler(request) {
         const location = upstreamRes.headers.get('location');
         if (!location || hop === MAX_REDIRECTS) break;
         const nextUrl = new URL(location, currentUrl.href);
-        if (!['http:', 'https:'].includes(nextUrl.protocol) || isPrivateOrBlockedHost(nextUrl.hostname) || nextUrl.hostname === reqUrl.hostname) {
+        if (!['http:', 'https:'].includes(nextUrl.protocol) || nextUrl.username || nextUrl.password || isPrivateOrBlockedHost(nextUrl.hostname) || nextUrl.hostname === reqUrl.hostname) {
           return jsonError('Redirect ke host terlarang ditolak.', 403);
         }
+        await upstreamRes.body?.cancel().catch(() => {});
         currentUrl = nextUrl;
         const hopAuto = inferAutoHeaders(currentUrl);
         if (!queryCarry.ua && hopAuto.ua) upstreamHeaders.set('User-Agent', hopAuto.ua);
@@ -361,10 +396,7 @@ export default async function handler(request) {
 
     if (probeMode) {
       if (!upstreamRes.ok || BANNED_REDIRECT_URL_RE.test(currentUrl.pathname)) {
-        return new Response(JSON.stringify({ ok: false, status: 'offline', upstreamStatus: upstreamRes.status, finalUrl: currentUrl.href }), {
-          status: 200,
-          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
-        });
+        return offlineProbe(currentUrl.href, upstreamRes.status);
       }
       const probeText = isHlsUrlOrType || isDashUrlOrType
         ? await decryptOxygenManifestIfNeeded(await upstreamRes.text())
@@ -372,37 +404,21 @@ export default async function handler(request) {
       const trimmedProbe = probeText.replace(/^\uFEFF/, '').trimStart();
       let isOnline = false;
       if (trimmedProbe.startsWith('#EXTM3U')) {
-        if (HLS_DRM_LOCKED_RE.test(trimmedProbe)) {
-          isOnline = false;
-        } else if (isPlayableHlsMediaPlaylist(trimmedProbe)) {
+        const issue = unplayableHlsManifest(trimmedProbe, currentUrl.href);
+        if (issue) {
+          return offlineProbe(currentUrl.href, upstreamRes.status, issue);
+        }
+        if (isPlayableHlsMediaPlaylist(trimmedProbe, currentUrl.href)) {
           isOnline = true;
         } else {
           const variantUrl = extractFirstVariantFromManifest(trimmedProbe, currentUrl.href);
           if (variantUrl) {
             try {
-              const parsedVariant = new URL(variantUrl);
-              if (
-                ['http:', 'https:'].includes(parsedVariant.protocol)
-                && !isPrivateOrBlockedHost(parsedVariant.hostname)
-                && parsedVariant.hostname !== reqUrl.hostname
-                && !BANNED_REDIRECT_URL_RE.test(parsedVariant.pathname)
-              ) {
-                const variantAuto = inferAutoHeaders(parsedVariant);
-                const childHeaders = new Headers(upstreamHeaders);
-                if (!queryCarry.ua && variantAuto.ua) childHeaders.set('User-Agent', variantAuto.ua);
-                if (!queryCarry.referer && variantAuto.referer) childHeaders.set('Referer', variantAuto.referer);
-                if (!queryCarry.origin && variantAuto.origin) childHeaders.set('Origin', variantAuto.origin);
-                const childRes = await fetch(parsedVariant.href, {
-                  method: 'GET',
-                  headers: childHeaders,
-                  redirect: 'follow',
-                  signal: abortController.signal,
-                });
-                if (childRes.ok && !BANNED_REDIRECT_URL_RE.test(new URL(childRes.url || parsedVariant.href).pathname)) {
-                  const childDecrypted = await decryptOxygenManifestIfNeeded(await childRes.text());
-                  const childTrimmed = childDecrypted.replace(/^\uFEFF/, '').trimStart();
-                  isOnline = childTrimmed.startsWith('#EXTM3U') && isPlayableHlsMediaPlaylist(childTrimmed);
-                }
+              const child = await fetchProbeVariant(variantUrl, upstreamHeaders, reqUrl.hostname, queryCarry, abortController.signal);
+              if (child?.response.ok) {
+                const childDecrypted = await decryptOxygenManifestIfNeeded(await child.response.text());
+                const childTrimmed = childDecrypted.replace(/^\uFEFF/, '').trimStart();
+                isOnline = childTrimmed.startsWith('#EXTM3U') && isPlayableHlsMediaPlaylist(childTrimmed, child.url);
               }
             } catch {
               isOnline = false;
@@ -430,6 +446,8 @@ export default async function handler(request) {
       const maybeDecrypted = await decryptOxygenManifestIfNeeded(bodyText);
       const trimmed = maybeDecrypted.replace(/^\uFEFF/, '').trimStart();
       if (trimmed.startsWith('#EXTM3U')) {
+        const issue = unplayableHlsManifest(trimmed, currentUrl.href);
+        if (issue) return jsonError(issue.message, 422);
         const payload = rewriteMode
           ? rewriteHlsPlaylist(trimmed, currentUrl.href, reqUrl.origin, rawH, queryCarry)
           : trimmed;

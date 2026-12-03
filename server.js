@@ -10,11 +10,11 @@ import { extractRedirectUrl, findMirroredPlaylistSlug, isRecognizedPlaylist, par
 import { requestPublic, readLimited, resolvePublicUrl, closeUpstreamConnections } from './lib/upstream.mjs';
 import { createMediaSigner, rewriteManifest } from './lib/media-tokens.mjs';
 import { createCompatibilityRouter } from './lib/compatibility.mjs';
+import { unplayableHlsManifest, unplayableHlsUrl } from './lib/hls-validation.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
 const OXYGEN_KEY = Buffer.from('oxygenmultimedia', 'utf8');
-const HLS_DRM_LOCKED_RE = /#EXT-X-(?:SESSION-)?KEY:[^\r\n]*METHOD=SAMPLE-AES(?:-CTR|-CENC)?\b/i;
 const BANNED_REDIRECT_URL_RE = /\/(?:lancartech-status\/banned|status\/banned|blocked|expired)\//i;
 
 function decryptOxygenManifestSync(rawText = '') {
@@ -238,7 +238,7 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
 
   async function probeSingleStream(item, signal) {
     const url = typeof item?.url === 'string' ? item.url.trim() : '';
-    if (!url) return { status: 'offline', networkBlocked: false };
+    if (!url || unplayableHlsUrl(url)) return { status: 'offline', networkBlocked: false };
     const cacheKey = `${url}|${item?.headers?.['user-agent'] || ''}|${item?.headers?.referer || ''}`;
     const cached = probeCache.get(cacheKey);
     if (cached && !item?.fresh && Date.now() - cached.at < 3 * 60 * 1000) {
@@ -263,35 +263,36 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         }
       }
       const { response, finalUrl } = upstreamRes;
-      if (BANNED_REDIRECT_URL_RE.test(finalUrl || url)) {
+      if (BANNED_REDIRECT_URL_RE.test(finalUrl || url) || unplayableHlsUrl(finalUrl || url)) {
         response.destroy();
         status = 'offline';
       } else {
         const peek = await peekResponse(response);
         const prefix = peek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
         const contentType = String(response.headers['content-type'] || '').toLowerCase();
-        const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(url);
+        const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(finalUrl || '') || /\.m3u8(?:\?|$)/i.test(url);
         if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType) || looksHlsUrl) {
-          const rawFullText = (prefix.includes('#EXTINF') || prefix.includes('#EXT-X-TARGETDURATION')) && !prefix.includes('#EXT-X-KEY')
-            ? prefix
-            : (await readLimited(response, 256 * 1024)).toString('utf8');
+          // A bumper or DRM marker can appear after the first chunk; inspect the
+          // complete, bounded manifest rather than only the sniffed prefix.
+          const rawFullText = (await readLimited(response, 256 * 1024)).toString('utf8');
           response.destroy();
-          const fullText = decryptOxygenManifestSync(rawFullText);
-          if (HLS_DRM_LOCKED_RE.test(fullText)) {
+          const fullText = decryptOxygenManifestSync(rawFullText).replace(/^\uFEFF/, '').trimStart();
+          if (unplayableHlsManifest(fullText, finalUrl || url)) {
             status = 'offline';
           } else if (fullText.startsWith('#EXTM3U') && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(fullText)) {
             status = 'online';
           } else if (fullText.startsWith('#EXTM3U')) {
             const variantUrl = extractFirstVariantUrl(fullText, finalUrl || url);
-            if (variantUrl) {
+            if (variantUrl && !unplayableHlsUrl(variantUrl) && !BANNED_REDIRECT_URL_RE.test(variantUrl)) {
               const childRes = await fetchUpstream(variantUrl, { headers, signal, timeoutMs: 4500 });
               const childRaw = (await readLimited(childRes.response, 256 * 1024)).toString('utf8');
               childRes.response.destroy();
-              const childText = decryptOxygenManifestSync(childRaw).replace(/^﻿/, '').trimStart();
+              const childText = decryptOxygenManifestSync(childRaw).replace(/^\uFEFF/, '').trimStart();
+              const childUrl = childRes.finalUrl || variantUrl;
               if (
-                !BANNED_REDIRECT_URL_RE.test(childRes.finalUrl || variantUrl)
+                !BANNED_REDIRECT_URL_RE.test(childUrl)
                 && childText.startsWith('#EXTM3U')
-                && !HLS_DRM_LOCKED_RE.test(childText)
+                && !unplayableHlsManifest(childText, childUrl)
                 && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childText)
               ) {
                 status = 'online';
@@ -338,6 +339,8 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     activeStreams++;
     try {
       const resource = signer.verify(req.query, 'stream');
+      const urlIssue = unplayableHlsUrl(resource.url);
+      if (urlIssue) return res.status(422).json({ error: urlIssue.message, code: urlIssue.code });
       let upstreamResult;
       try {
         upstreamResult = await fetchUpstream(resource.url, { headers: resource.headers, range: req.headers.range, signal: controller.signal });
@@ -349,17 +352,25 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         }
       }
       const { response, finalUrl } = upstreamResult;
+      const resolvedUrl = finalUrl || resource.url;
+      const redirectedIssue = unplayableHlsUrl(resolvedUrl);
+      if (redirectedIssue) {
+        response.destroy();
+        return res.status(422).json({ error: redirectedIssue.message, code: redirectedIssue.code });
+      }
       const peek = await peekResponse(response);
       const prefix = peek.toString('utf8', 0, 240).replace(/^﻿/, '').trimStart();
       const contentType = String(response.headers['content-type'] || '').toLowerCase();
-      const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(finalUrl || resource.url);
+      const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(resolvedUrl);
       if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType) || (looksHlsUrl && !/^<\?xml|^<MPD[\s>]/i.test(prefix))) {
         const rawContent = (await readLimited(response, 4 * 1024 * 1024)).toString('utf8');
         const content = decryptOxygenManifestSync(rawContent);
         if (!content.trimStart().startsWith('#EXTM3U')) {
           throw new Error('Sumber tidak mengembalikan manifest HLS yang valid.');
         }
-        if (!res.destroyed) res.type('application/vnd.apple.mpegurl').send(rewriteManifest(content, finalUrl, resource.headers, signer.sign));
+        const issue = unplayableHlsManifest(content, resolvedUrl);
+        if (issue) return res.status(422).json({ error: issue.message, code: issue.code });
+        if (!res.destroyed) res.type('application/vnd.apple.mpegurl').send(rewriteManifest(content, resolvedUrl, resource.headers, signer.sign));
       } else if (/dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix)) {
         const content = (await readLimited(response, 4 * 1024 * 1024)).toString('utf8');
         if (!res.destroyed) res.type('application/dash+xml').send(content);

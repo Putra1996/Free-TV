@@ -5,10 +5,6 @@ https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
 https://astatv.karaa.web.id/api/s/17.m3u8
 #EXTINF:-1 tvg-id="TVRINasional.id" group-title="TV Indonesia",TVRI Nasional HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h17/01.m3u8
-#EXTINF:-1 tvg-id="TVRINasional.id" group-title="TV Indonesia",TVRI Nasional HD (Oxygen)
-https://cdn1-reg2.mm.oxygen.id/hls/tvri/index.m3u8
-#EXTINF:-1 tvg-id="TVRINasional.id" group-title="TV Indonesia",TVRI Nasional HD (Oxygen Reg3)
-https://cdn1-reg3.mm.oxygen.id/hls/tvri/index.m3u8
 #EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD
 https://astatv.karaa.web.id/api/s/1053.m3u8
 #EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (Server 2)
@@ -26,7 +22,7 @@ https://cdn1-reg3.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD (Oxygen Reg4)
 https://cdn1-reg4.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD (Oxygen Reg2-B)
-https://cdn5-reg2.mm.oxygen.id/hls/sctv/index.m3u8
+https://cdn3-reg2.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" group-title="TV Indonesia",RCTI HD
 https://astatv.karaa.web.id/api/s/6.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" group-title="TV Indonesia",RCTI HD (R+)
@@ -55,8 +51,6 @@ https://op-group1-densxvisionhd-1.dens.tv/s/s07/01.m3u8
 https://live.cnnindonesia.com/transtv/smil:transtv/playlist.m3u8
 #EXTINF:-1 tvg-id="TransTV.id" group-title="TV Indonesia",Trans TV HD (Server 2)
 https://live.cnbcindonesia.com/transtv/smil:transtv.smil/playlist.m3u8
-#EXTINF:-1 tvg-id="TransTV.id" group-title="TV Indonesia",Trans TV HD (DensTV)
-https://op-group1-densxvisionhd-1.dens.tv/s/s05/01.m3u8
 #EXTINF:-1 tvg-id="Trans7.id" group-title="TV Indonesia",Trans7 HD
 https://live.cnnindonesia.com/trans7/smil:trans7/playlist.m3u8
 #EXTINF:-1 tvg-id="Trans7.id" group-title="TV Indonesia",Trans7 HD (Server 2)
@@ -175,6 +169,8 @@ https://cdn1-reg3.mm.oxygen.id/hls/tvrisport/index.m3u8
 https://cdn1-reg2.mm.oxygen.id/hls/tvriworld/index.m3u8
 #EXTINF:-1 tvg-id="TVRIWorld.id" group-title="Berita",TVRI World HD (Oxygen Reg3)
 https://cdn1-reg3.mm.oxygen.id/hls/tvriworld/index.m3u8
+#EXTINF:-1 tvg-id="JTV.id" group-title="TV Indonesia",JTV HD (DensTV)
+https://op-group1-densxvisionhd-1.dens.tv/s/s05/01.m3u8
 #EXTINF:-1 tvg-id="JTV.id" group-title="TV Indonesia",JTV Surabaya HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/jtv/index.m3u8
 #EXTINF:-1 tvg-id="JTV.id" group-title="TV Indonesia",JTV Surabaya HD (Oxygen Reg3)
@@ -431,8 +427,6 @@ https://b.webcache.maxindo.net.id/dhamma/dhamma.m3u8
 https://v3.siar.us/humabetangtv/live/playlist.m3u8
 #EXTINF:-1 group-title="General",Jogja TV (720p) [Not 24/7]
 https://stream.jogjatv.co.id/jtvlive/stream/index.m3u8
-#EXTINF:-1 group-title="General",KTV (Indonesia) (720p)
-https://flv.intechmedia.net/live/ch118.m3u8
 #EXTINF:-1 group-title="Undefined",Matrix TV Yogyakarta (720p)
 https://stream.matrixtv.id/hls/0/stream.m3u8
 #EXTINF:-1 group-title="Legislative",MBG TV (1080p)
@@ -463,8 +457,6 @@ https://sriwijayatv.siar.us/live/sriwijayatv.m3u8
 https://restreamer.indonusa.id:8443/d5f4ad43-1b5a-4b0f-8bef-5b37224ed221.m3u8
 #EXTINF:-1 group-title="Undefined",TVKU (720p)
 https://tvku.tv/hlsstream/hls/live.m3u8
-#EXTINF:-1 group-title="Kids",VTV (Indonesia) (720p)
-https://flv.intechmedia.net/live/ch107.m3u8
 #EXTINF:-1 group-title="Indonesia",RTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/index.m3u8?app_type=web&userid=lite&chname=RTV
 #EXTINF:-1 group-title="Indonesia",MOJI TV

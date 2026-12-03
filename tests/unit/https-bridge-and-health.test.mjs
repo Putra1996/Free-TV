@@ -763,7 +763,7 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
     // Deep Audit Regression: Verify DensTV & Oxygen channel ID ground truth, dead-host purge, & live Indosiar/SCTV/RCTI priority across all catalogs
     const nationalKeys = new Set(['tvri', 'indosiar', 'sctv', 'moji', 'rcti', 'mnctv', 'gtv', 'inews', 'transtv', 'trans7', 'antv', 'tvone', 'metrotv', 'kompastv', 'mdtv', 'rtv', 'btv', 'beritasatu', 'nusantaratv', 'cnnindonesia', 'cnbcindonesia', 'garudatv', 'tvrisport', 'jtv', 'jaktv', 'daaitv', 'rodjatv', 'salamtv', 'magnachannel']);
     const urlToStationKey = new Map();
-    const deadUpstreamRe = /(?:sysln\.id|swiftservehd-1\.dens\.tv|digdayahd-1\.dens\.tv\/h\/(?:h210|h217|h235)\/|hgmtv\.com|alibaba-cdn\.cdnpub-maxstream\.com|nxanv-live-cdn\.mncnow\.id|linear-session\.mncnow\.id|perfecttv\.net|rcti-cutv\.rctiplus\.id|indihuy\.streamized\.net|(?:dsgtq5sngxkde|d2tjypxxy769fn|d2xz2v5wuvgur6|d84q7nw4qf3j3)\.cloudfront\.net|astatv\.karaa\.web\.id\/api\/s\/(?:795|871|5484|5486|5491|5493)\.m3u8)/i;
+    const deadUpstreamRe = /(?:sysln\.id|swiftservehd-1\.dens\.tv|digdayahd-1\.dens\.tv\/h\/(?:h210|h217|h235)\/|hgmtv\.com|alibaba-cdn\.cdnpub-maxstream\.com|nxanv-live-cdn\.mncnow\.id|linear-session\.mncnow\.id|perfecttv\.net|rcti-cutv\.rctiplus\.id|indihuy\.streamized\.net|(?:dsgtq5sngxkde|d2tjypxxy769fn|d2xz2v5wuvgur6|d84q7nw4qf3j3)\.cloudfront\.net|astatv\.karaa\.web\.id\/api\/s\/(?:795|871|5484|5486|5491|5493)\.m3u8|cdn5-reg2\.mm\.oxygen\.id|cdn4-reg2\.mm\.oxygen\.id:8080|mm\.oxygen\.id\/hls\/tvri\/index\.m3u8|flv\.intechmedia\.net\/live\/ch(?:62|107|112|118|119)\.m3u8)/i;
 
     for (const slug of ['utama', 'bonetv', 'geulistv', 'goblogtv', 'nusantara', 'publik', 'daerah', 'berita', 'olahraga']) {
       const parsed = parseM3U(fs.readFileSync(path.join(process.cwd(), `public/katalog/${slug}.m3u`), 'utf8'));
@@ -788,8 +788,9 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
       assert.ok(sctvChannels.some(ch => /reg2\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg2`);
       assert.ok(sctvChannels.some(ch => /reg3\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg3`);
       assert.ok(sctvChannels.some(ch => /reg4\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg4`);
+      assert.ok(sctvChannels.some(ch => /cdn3-reg2\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must use the web-compatible Reg2 backup`);
 
-      // 2. h207 exclusively maps to Moji, h10 exclusively to RTV, s/s03 to SCTV, s/s05 to Trans TV, s/s07 to ANTV
+      // 2. h207 maps to Moji, h10 to RTV, and reassigned s/s05 to JTV (not Trans TV).
       const h207Channels = parsed.channels.filter(ch => /\/h207\//i.test(ch.url));
       assert.ok(h207Channels.length >= 1, `${slug}.m3u must map h207 to Moji`);
       for (const ch of h207Channels) assert.equal(canonicalChannelBaseKey(ch.name), 'moji', `${slug}.m3u h207 must be Moji, got ${ch.name}`);
@@ -797,6 +798,15 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
       for (const ch of parsed.channels.filter(item => /digdayahd-1\.dens\.tv\/h\/h10\//i.test(item.url))) {
         assert.equal(canonicalChannelBaseKey(ch.name), 'rtv', `${slug}.m3u h10 must be RTV, got ${ch.name}`);
       }
+      const densJtv = parsed.channels.filter(ch => /dens\.tv\/s\/s05\//i.test(ch.url));
+      assert.ok(densJtv.length >= 1, `${slug}.m3u must include DensTV JTV`);
+      for (const ch of densJtv) {
+        assert.equal(canonicalChannelBaseKey(ch.name), 'jtv', `${slug}.m3u s/s05 must be JTV`);
+        assert.equal(ch.tvgId, 'JTV.id');
+      }
+      const oxygenJtv = parsed.channels.filter(ch => /mm\.oxygen\.id\/hls\/jtv\//i.test(ch.url));
+      assert.ok(oxygenJtv.some(ch => /\(Oxygen Reg3\)$/.test(ch.name)), `${slug}.m3u must retain the Reg3 server label`);
+      assert.ok(oxygenJtv.every(ch => canonicalChannelBaseKey(ch.name) === 'jtv'));
 
       // 3. Zero cross-station URL collisions across national stations
       for (const ch of parsed.channels) {
@@ -820,13 +830,21 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
       'https://op-flashcon-digdayahd-1.dens.tv/h/h210/01.m3u8',
       '#EXTINF:-1 group-title="TV Indonesia",Garuda TV (Flashcon)',
       'https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8?app_type=web&amp;userid=lite',
-      '#EXTINF:-1 group-title="TV Indonesia",Saluran Salah',
+      '#EXTINF:-1 group-title="TV Indonesia",Saluran Salah (Oxygen Reg3)',
       'https://cdn2-reg2.mm.oxygen.id/hls/indosiar/index.m3u8',
+      '#EXTINF:-1 group-title="TV Indonesia",Trans TV HD (DensTV)',
+      'https://op-group1-densxvisionhd-1.dens.tv/s/s05/01.m3u8',
     ].join('\n'));
     assert.equal(canonicalChannelBaseKey(mislabeledExternal.channels[0].name), 'moji');
     assert.equal(canonicalChannelBaseKey(mislabeledExternal.channels[1].name), 'btv');
     assert.equal(canonicalChannelBaseKey(mislabeledExternal.channels[2].name), 'rtv');
-    assert.equal(canonicalChannelBaseKey(mislabeledExternal.channels[3].name), 'indosiar');
+    assert.equal(mislabeledExternal.channels[3].name, 'Indosiar HD (Oxygen Reg3)');
+    assert.equal(mislabeledExternal.channels[4].name, 'JTV HD (DensTV)');
+    assert.equal(canonicalChannelBaseKey('JTV Surabaya HD (Oxygen Reg3)'), 'jtv');
+    assert.equal(canonicalChannelBaseKey('JTV Jawa Timur'), 'jtv');
+    assert.equal(canonicalChannelBaseKey('TVMu Muhammadiyah'), canonicalChannelBaseKey('TV Mu'));
+    assert.notEqual(canonicalChannelBaseKey('JTV Madiun'), 'jtv');
+    assert.notEqual(canonicalChannelBaseKey('TV Muslim Thailand'), 'tvmu');
     assert.equal(mislabeledExternal.channels[2].url.includes('&amp;'), false, 'HTML-escaped &amp; in M3U URLs must be normalized');
     assert.notEqual(canonicalChannelBaseKey('CNN Indonesia HD'), canonicalChannelBaseKey('CNN International'));
     assert.notEqual(canonicalChannelBaseKey('三立新聞iNEWS'), canonicalChannelBaseKey('iNews HD'));
