@@ -176,7 +176,7 @@ function appendCustomRelayHeaders(baseBuiltUrl, upstreamHeaders, { rewrite = fal
   return `${baseBuiltUrl}${baseBuiltUrl.includes('?') ? '&' : '?'}${extras.join('&')}`;
 }
 
-export function orderedGateways({ binary = false, upstreamHeaders = null, targetProtocol = '', rewrite = false } = {}) {
+export function orderedGateways({ binary = false, upstreamHeaders = null, targetProtocol = '', rewrite = false, includePublicGateways = true } = {}) {
   const custom = getCustomRelayUrl();
   const edgeRelay = getSameOriginEdgeRelayUrl();
   const capableEntries = [];
@@ -201,6 +201,7 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
       buildUrl: target => appendCustomRelayHeaders(`${edgeRelay}?url=${encodeURIComponent(target)}`, upstreamHeaders, { rewrite }),
     });
   }
+  if (!includePublicGateways) return capableEntries;
   const preferredId = binary ? preferredSegmentGatewayId : preferredManifestGatewayId;
   const available = BUILTIN_GATEWAYS.filter(gw => {
     if (binary && gw.textOnly) return false;
@@ -269,12 +270,14 @@ export async function fetchResourceViaBridge(rawUrl, {
   const parsed = new URL(rawUrl);
   const httpsPage = isHttpsPage();
   const candidates = [];
-  const hasLockedHeaders = Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin));
-  const preferRelayFirst = hasCapableStreamRelay() && (hasLockedHeaders || requiresRelayAutoHeaders(parsed.href));
+  const hasLockedHeaders = Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin || upstreamHeaders['user-agent']));
+  const strictRelayStream = hasCapableStreamRelay() && (hasLockedHeaders || requiresRelayAutoHeaders(parsed.href) || isEncryptedOxygenStream(parsed.href));
+  const preferRelayFirst = strictRelayStream;
 
   if (!preferRelayFirst && (!httpsPage || parsed.protocol === 'https:')) {
     if (!corsBlockedOrigins.has(parsed.origin) || typeof onDirectCorsBlocked === 'function' || !allowGateways) {
-      candidates.push({ id: 'direct', requestUrl: parsed.href, upstreamUrl: parsed.href, timeout: Math.min(timeoutMs, 4200) });
+      const directCap = binary ? Math.min(Math.max(timeoutMs, 6000), 14000) : Math.min(timeoutMs, 5000);
+      candidates.push({ id: 'direct', requestUrl: parsed.href, upstreamUrl: parsed.href, timeout: directCap });
     }
   } else if (!preferRelayFirst && allowGateways) {
     const upgraded = opportunisticHttpsUrl(parsed.href);
@@ -284,17 +287,28 @@ export async function fetchResourceViaBridge(rawUrl, {
   }
 
   if (allowGateways) {
-    for (const gateway of orderedGateways({ binary, upstreamHeaders, targetProtocol: parsed.protocol, rewrite: false })) {
+    const gateways = orderedGateways({
+      binary,
+      upstreamHeaders,
+      targetProtocol: parsed.protocol,
+      rewrite: false,
+      includePublicGateways: !strictRelayStream,
+    });
+    for (const gateway of gateways) {
+      const isCapableRelay = gateway.id === 'edge-relay' || gateway.id === 'custom';
+      const gatewayTimeout = isCapableRelay
+        ? Math.min(Math.max(timeoutMs, binary ? 14000 : 9000), 20000)
+        : Math.min(timeoutMs, binary ? 9000 : 6500);
       candidates.push({
         id: gateway.id,
         requestUrl: gateway.buildUrl(parsed.href, { binary }),
         upstreamUrl: parsed.href,
-        timeout: Math.min(timeoutMs, 6500),
+        timeout: gatewayTimeout,
       });
     }
   }
 
-  if (preferRelayFirst && (!httpsPage || parsed.protocol === 'https:')) {
+  if (preferRelayFirst && !strictRelayStream && (!httpsPage || parsed.protocol === 'https:')) {
     candidates.push({ id: 'direct', requestUrl: parsed.href, upstreamUrl: parsed.href, timeout: Math.min(timeoutMs, 4200) });
   }
 

@@ -852,14 +852,16 @@ test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, 
     };
 
     const relayRes = await edgeRelayHandler(
-      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fop-group1-densxvisionhd-1.dens.tv%2Fs%2Fs03%2F01.m3u8'),
+      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fop-group1-densxvisionhd-1.dens.tv%2Fs%2Fs07%2F01.m3u8'),
     );
     assert.equal(relayRes.status, 200);
     assert.equal(capturedHeaders.get('Referer'), 'https://www.dens.tv/');
     assert.equal(capturedHeaders.get('Origin'), 'https://www.dens.tv');
     assert.equal(capturedHeaders.get('User-Agent'), 'DENSGO');
+    assert.match(relayRes.headers.get('cache-control') || '', /no-store.*no-cache/i, 'Live HLS manifests must enforce no-store, no-cache');
+    assert.equal(relayRes.headers.get('vercel-cdn-cache-control'), 'no-store');
     const rewrittenBody = await relayRes.text();
-    assert.match(rewrittenBody, /\/api\/relay\?url=https%3A%2F%2Fop-group1-densxvisionhd-1\.dens\.tv%2Fs%2Fs03%2Fchunk_01\.ts/);
+    assert.match(rewrittenBody, /^https:\/\/free-tv-seven\.vercel\.app\/api\/relay\?url=https%3A%2F%2Fop-group1-densxvisionhd-1\.dens\.tv%2Fs%2Fs07%2Fchunk_01\.ts/m, 'Rewritten HLS lines must emit absolute relay URLs for mobile native <video> players');
 
     // 3. rewrite=0 keeps raw manifest for hls.js / Shaka loader relative resolution
     const rawRes = await edgeRelayHandler(

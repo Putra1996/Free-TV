@@ -5,30 +5,34 @@ https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
 https://astatv.karaa.web.id/api/s/17.m3u8
 #EXTINF:-1 tvg-id="TVRINasional.id" data-source="Geulis TV" group-title="TV Indonesia",TVRI Nasional HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h17/01.m3u8
+#EXTINF:-1 tvg-id="TVRINasional.id" data-source="Geulis TV" group-title="TV Indonesia",TVRI Nasional HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/tvri/index.m3u8
+#EXTINF:-1 tvg-id="TVRINasional.id" data-source="Geulis TV" group-title="TV Indonesia",TVRI Nasional HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/tvri/index.m3u8
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD
 https://astatv.karaa.web.id/api/s/1053.m3u8
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD (Server 2)
 https://astatv.karaa.web.id/api/s/1053.m3u8?c=1
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/indosiar/index.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD (Oxygen 2)
 https://cdn1-reg2.mm.oxygen.id/hls/indosiar/index.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD (Oxygen 3)
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Geulis TV" group-title="TV Indonesia",Indosiar HD (Oxygen 2)
 https://cdn3-reg2.mm.oxygen.id/hls/indosiar/index.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD
 https://astatv.karaa.web.id/api/s/871.m3u8
-#EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD (DensTV)
-https://op-group1-densxvisionhd-1.dens.tv/s/s03/01.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD (Server 2)
+https://astatv.karaa.web.id/api/s/871.m3u8?c=1
 #EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/sctv/index.m3u8
-#EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD (Oxygen 2)
 https://cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" data-source="Geulis TV" group-title="TV Indonesia",RCTI HD
 https://astatv.karaa.web.id/api/s/6.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" data-source="Geulis TV" group-title="TV Indonesia",RCTI HD (R+)
 https://allcutv.rctiplus.id/rcti2023.m3u8
 #EXTINF:-1 tvg-id="MNCTV.id" data-source="Geulis TV" group-title="TV Indonesia",MNCTV HD
 https://astatv.karaa.web.id/api/s/9.m3u8
+#EXTINF:-1 tvg-id="MNCTV.id" data-source="Geulis TV" group-title="TV Indonesia",MNCTV HD (Server 2)
+https://astatv.karaa.web.id/api/s/9.m3u8?c=1
 #EXTINF:-1 tvg-id="GTV.id" data-source="Geulis TV" group-title="TV Indonesia",GTV HD
 https://astatv.karaa.web.id/api/s/10.m3u8
 #EXTINF:-1 tvg-id="GTV.id" data-source="Geulis TV" group-title="TV Indonesia",GTV HD (R+)
@@ -38,15 +42,31 @@ https://astatv.karaa.web.id/api/s/5106.m3u8
 #EXTINF:-1 tvg-id="iNews.id" data-source="Geulis TV" group-title="Berita",iNews HD (Live)
 https://live.i-news.tv/hls/stream.m3u8
 #EXTINF:-1 tvg-id="iNews.id" data-source="Geulis TV" group-title="Berita",iNews HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/inews/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/inews/index.m3u8
+#EXTINF:-1 tvg-id="iNews.id" data-source="Geulis TV" group-title="Berita",iNews HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/inews/index.m3u8
 #EXTINF:-1 tvg-id="ANTV.id" data-source="Geulis TV" group-title="TV Indonesia",ANTV HD
+https://op-flashcon-digdayahd-1.dens.tv/s/s07/01.m3u8
+#EXTINF:-1 tvg-id="ANTV.id" data-source="Geulis TV" group-title="TV Indonesia",ANTV HD (Server 2)
 https://op-group1-densxvisionhd-1.dens.tv/s/s07/01.m3u8
+#EXTINF:-1 tvg-id="TransTV.id" data-source="Geulis TV" group-title="TV Indonesia",Trans TV HD
+https://live.cnnindonesia.com/transtv/smil:transtv/playlist.m3u8
+#EXTINF:-1 tvg-id="TransTV.id" data-source="Geulis TV" group-title="TV Indonesia",Trans TV HD (Server 2)
+https://live.cnbcindonesia.com/transtv/smil:transtv.smil/playlist.m3u8
+#EXTINF:-1 tvg-id="TransTV.id" data-source="Geulis TV" group-title="TV Indonesia",Trans TV HD (DensTV)
+https://op-group1-densxvisionhd-1.dens.tv/s/s05/01.m3u8
+#EXTINF:-1 tvg-id="Trans7.id" data-source="Geulis TV" group-title="TV Indonesia",Trans7 HD
+https://live.cnnindonesia.com/trans7/smil:trans7/playlist.m3u8
+#EXTINF:-1 tvg-id="Trans7.id" data-source="Geulis TV" group-title="TV Indonesia",Trans7 HD (Server 2)
+https://live.cnbcindonesia.com/trans7/smil:trans7.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="Moji.id" data-source="Geulis TV" group-title="TV Indonesia",Moji HD
 https://astatv.karaa.web.id/api/s/950.m3u8
 #EXTINF:-1 tvg-id="Moji.id" data-source="Geulis TV" group-title="TV Indonesia",Moji HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
 #EXTINF:-1 tvg-id="Moji.id" data-source="Geulis TV" group-title="TV Indonesia",Moji HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/moji/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/moji/index.m3u8
+#EXTINF:-1 tvg-id="Moji.id" data-source="Geulis TV" group-title="TV Indonesia",Moji HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/moji/index.m3u8
 #EXTINF:-1 tvg-id="MDTV.id" data-source="Geulis TV" group-title="TV Indonesia",MDTV HD
 https://astatv.karaa.web.id/api/s/2831.m3u8
 #EXTINF:-1 tvg-id="MDTV.id" data-source="Geulis TV" group-title="TV Indonesia",MDTV HD (Server 2)
@@ -60,23 +80,25 @@ https://astatv.karaa.web.id/api/s/14.m3u8
 #EXTINF:-1 tvg-id="MetroTV.id" data-source="Geulis TV" group-title="Berita",Metro TV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h12/01.m3u8
 #EXTINF:-1 tvg-id="MetroTV.id" data-source="Geulis TV" group-title="Berita",Metro TV HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/metrotv/index.m3u8
-#EXTINF:-1 tvg-id="TransTV.id" data-source="Geulis TV" group-title="TV Indonesia",Trans TV HD
-https://op-group1-densxvisionhd-1.dens.tv/s/s05/01.m3u8
-#EXTINF:-1 tvg-id="TransTV.id" data-source="Geulis TV" group-title="TV Indonesia",Trans TV HD (Live)
-https://live.cnnindonesia.com/transtv/smil:transtv/playlist.m3u8
-#EXTINF:-1 tvg-id="Trans7.id" data-source="Geulis TV" group-title="TV Indonesia",Trans7 HD
-https://live.cnnindonesia.com/trans7/smil:trans7/playlist.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/metrotv/index.m3u8
+#EXTINF:-1 tvg-id="MetroTV.id" data-source="Geulis TV" group-title="Berita",Metro TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/metrotv/index.m3u8
 #EXTINF:-1 tvg-id="KompasTV.id" data-source="Geulis TV" group-title="Berita",Kompas TV HD
 https://astatv.karaa.web.id/api/s/18.m3u8
 #EXTINF:-1 tvg-id="KompasTV.id" data-source="Geulis TV" group-title="Berita",Kompas TV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
+#EXTINF:-1 tvg-id="KompasTV.id" data-source="Geulis TV" group-title="Berita",Kompas TV HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/kompastv/index.m3u8
+#EXTINF:-1 tvg-id="KompasTV.id" data-source="Geulis TV" group-title="Berita",Kompas TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/kompastv/index.m3u8
 #EXTINF:-1 tvg-id="tvOne.id" data-source="Geulis TV" group-title="Berita",tvOne HD
 https://astatv.karaa.web.id/api/s/12.m3u8
 #EXTINF:-1 tvg-id="tvOne.id" data-source="Geulis TV" group-title="Berita",tvOne HD (DensTV)
 https://op-group1-densxvisionhd-1.dens.tv/h/h40/01.m3u8
 #EXTINF:-1 tvg-id="tvOne.id" data-source="Geulis TV" group-title="Berita",tvOne HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/tvone/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/tvone/index.m3u8
+#EXTINF:-1 tvg-id="tvOne.id" data-source="Geulis TV" group-title="Berita",tvOne HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/tvone/index.m3u8
 #EXTINF:-1 tvg-id="RTV.id" data-source="Geulis TV" group-title="TV Indonesia",RTV HD
 https://astatv.karaa.web.id/api/s/21.m3u8
 #EXTINF:-1 tvg-id="RTV.id" data-source="Geulis TV" group-title="TV Indonesia",RTV HD (Cadangan)
@@ -84,13 +106,17 @@ https://rtvstream.rtv.co.id:4555/hls/rtv.m3u8
 #EXTINF:-1 tvg-id="RTV.id" data-source="Geulis TV" group-title="TV Indonesia",RTV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8
 #EXTINF:-1 tvg-id="RTV.id" data-source="Geulis TV" group-title="TV Indonesia",RTV HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/rtv/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/rtv/index.m3u8
+#EXTINF:-1 tvg-id="RTV.id" data-source="Geulis TV" group-title="TV Indonesia",RTV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/rtv/index.m3u8
 #EXTINF:-1 tvg-id="BTV.id" data-source="Geulis TV" group-title="TV Indonesia",BTV HD
 https://lnd0t3b922.tenbytecdn.com/ta-sg1/90369cf5-6ac2-411d-b3d0-15fae10a2e2c/master.m3u8
 #EXTINF:-1 tvg-id="BTV.id" data-source="Geulis TV" group-title="TV Indonesia",BTV HD (AstaTV)
 https://astatv.karaa.web.id/api/s/28.m3u8
 #EXTINF:-1 tvg-id="BTV.id" data-source="Geulis TV" group-title="TV Indonesia",BTV HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/btv/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/btv/index.m3u8
+#EXTINF:-1 tvg-id="BTV.id" data-source="Geulis TV" group-title="TV Indonesia",BTV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/btv/index.m3u8
 #EXTINF:-1 tvg-id="CNNIndonesia.id" data-source="Geulis TV" group-title="Berita",CNN Indonesia HD
 https://astatv.karaa.web.id/api/s/26.m3u8
 #EXTINF:-1 tvg-id="CNNIndonesia.id" data-source="Geulis TV" group-title="Berita",CNN Indonesia HD (Live)
@@ -99,34 +125,80 @@ https://live.cnnindonesia.com/livecnn/smil:cnntv/playlist.m3u8
 https://astatv.karaa.web.id/api/s/27.m3u8
 #EXTINF:-1 tvg-id="CNBCIndonesia.id" data-source="Geulis TV" group-title="Berita",CNBC Indonesia HD (Live)
 https://video.detik.com/livecnbc/smil:cnbctv/playlist.m3u8
+#EXTINF:-1 tvg-id="IDXChannel.id" data-source="Geulis TV" group-title="Berita",IDX Channel HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/idx/index.m3u8
+#EXTINF:-1 tvg-id="IDXChannel.id" data-source="Geulis TV" group-title="Berita",IDX Channel HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/idx/index.m3u8
 #EXTINF:-1 tvg-id="BeritaSatu.id" data-source="Geulis TV" group-title="Berita",Berita Satu HD
 https://astatv.karaa.web.id/api/s/5474.m3u8
+#EXTINF:-1 tvg-id="BeritaSatu.id" data-source="Geulis TV" group-title="Berita",Berita Satu HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/beritasatu/index.m3u8
+#EXTINF:-1 tvg-id="BeritaSatu.id" data-source="Geulis TV" group-title="Berita",Berita Satu HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/beritasatu/index.m3u8
+#EXTINF:-1 tvg-id="SinPoTV.id" data-source="Geulis TV" group-title="Berita",Sin Po TV HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/sinpotv/index.m3u8
+#EXTINF:-1 tvg-id="SinPoTV.id" data-source="Geulis TV" group-title="Berita",Sin Po TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/sinpotv/index.m3u8
+#EXTINF:-1 tvg-id="ElshintaTV.id" data-source="Geulis TV" group-title="TV Indonesia",Elshinta TV HD
+https://astatv.karaa.web.id/api/s/i10104.m3u8
+#EXTINF:-1 tvg-id="ElshintaTV.id" data-source="Geulis TV" group-title="TV Indonesia",Elshinta TV HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/elshinta/index.m3u8
+#EXTINF:-1 tvg-id="ElshintaTV.id" data-source="Geulis TV" group-title="TV Indonesia",Elshinta TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/elshinta/index.m3u8
 #EXTINF:-1 tvg-id="GarudaTV.id" data-source="Geulis TV" group-title="TV Indonesia",Garuda TV HD
 https://astatv.karaa.web.id/api/s/65.m3u8
+#EXTINF:-1 tvg-id="GarudaTV.id" data-source="Geulis TV" group-title="TV Indonesia",Garuda TV HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/garudatv/index.m3u8
+#EXTINF:-1 tvg-id="GarudaTV.id" data-source="Geulis TV" group-title="TV Indonesia",Garuda TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/garudatv/index.m3u8
 #EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Geulis TV" group-title="TV Indonesia",Nusantara TV HD
 https://astatv.karaa.web.id/api/s/30.m3u8
 #EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Geulis TV" group-title="TV Indonesia",Nusantara TV HD (Siar)
 https://nusantaratv.siar.us/nusantaratv/live/playlist.m3u8
+#EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Geulis TV" group-title="TV Indonesia",Nusantara TV HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/nusantaratv/index.m3u8
+#EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Geulis TV" group-title="TV Indonesia",Nusantara TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/nusantaratv/index.m3u8
 #EXTINF:-1 tvg-id="DAAITV.id" data-source="Geulis TV" group-title="TV Indonesia",DAAI TV HD
 https://pull.daaiplus.com/live-DAAIPLUS/live-DAAIPLUS_HD.m3u8
 #EXTINF:-1 tvg-id="DAAITV.id" data-source="Geulis TV" group-title="TV Indonesia",DAAI TV (AstaTV)
 https://astatv.karaa.web.id/api/s/i10016.m3u8
 #EXTINF:-1 tvg-id="DAAITV.id" data-source="Geulis TV" group-title="TV Indonesia",DAAI TV HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/daaitv/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/daaitv/index.m3u8
+#EXTINF:-1 tvg-id="DAAITV.id" data-source="Geulis TV" group-title="TV Indonesia",DAAI TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/daaitv/index.m3u8
 #EXTINF:-1 tvg-id="TVRISport.id" data-source="Geulis TV" group-title="Olahraga",TVRI Sport HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/tvrisport/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/tvrisport/index.m3u8
+#EXTINF:-1 tvg-id="TVRISport.id" data-source="Geulis TV" group-title="Olahraga",TVRI Sport HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/tvrisport/index.m3u8
+#EXTINF:-1 tvg-id="TVRIWorld.id" data-source="Geulis TV" group-title="Berita",TVRI World HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/tvriworld/index.m3u8
+#EXTINF:-1 tvg-id="TVRIWorld.id" data-source="Geulis TV" group-title="Berita",TVRI World HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/tvriworld/index.m3u8
 #EXTINF:-1 tvg-id="JTV.id" data-source="Geulis TV" group-title="TV Indonesia",JTV Surabaya HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/jtv/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/jtv/index.m3u8
+#EXTINF:-1 tvg-id="JTV.id" data-source="Geulis TV" group-title="TV Indonesia",JTV Surabaya HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/jtv/index.m3u8
 #EXTINF:-1 tvg-id="JakTV.id" data-source="Geulis TV" group-title="TV Indonesia",JakTV HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/jaktv/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/jaktv/index.m3u8
+#EXTINF:-1 tvg-id="JakTV.id" data-source="Geulis TV" group-title="TV Indonesia",JakTV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/jaktv/index.m3u8
+#EXTINF:-1 tvg-id="BaliTV.id" data-source="Geulis TV" group-title="TV Indonesia",Bali TV HD (Oxygen)
+https://cdn1-reg2.mm.oxygen.id/hls/balitv/index.m3u8
+#EXTINF:-1 tvg-id="BaliTV.id" data-source="Geulis TV" group-title="TV Indonesia",Bali TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/balitv/index.m3u8
 #EXTINF:-1 tvg-id="MagnaChannel.id" data-source="Geulis TV" group-title="TV Indonesia",Magna Channel HD
 https://astatv.karaa.web.id/api/s/i10033.m3u8
 #EXTINF:-1 tvg-id="RodjaTV.id" data-source="Geulis TV" group-title="Religi",Rodja TV HD
 https://astatv.karaa.web.id/api/s/110.m3u8
 #EXTINF:-1 tvg-id="RodjaTV.id" data-source="Geulis TV" group-title="Religi",Rodja TV HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/rodjatv/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/rodjatv/index.m3u8
+#EXTINF:-1 tvg-id="RodjaTV.id" data-source="Geulis TV" group-title="Religi",Rodja TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/rodjatv/index.m3u8
 #EXTINF:-1 tvg-id="SalamTV.id" data-source="Geulis TV" group-title="Religi",Salam TV HD (Oxygen)
-https://cdn2-reg2.mm.oxygen.id/hls/salamtv/index.m3u8
+https://cdn1-reg2.mm.oxygen.id/hls/salamtv/index.m3u8
+#EXTINF:-1 tvg-id="SalamTV.id" data-source="Geulis TV" group-title="Religi",Salam TV HD (Oxygen 2)
+https://cdn3-reg2.mm.oxygen.id/hls/salamtv/index.m3u8
 # Koleksi Lengkap Geulis TV (Semua Playlist Special Event, 365 Live, Nasional, Film & Sports)
 #EXTINF:-1 data-source="Geulis TV" group-title="Live Event",365 EVENT 01
 https://stream.365kubx.net/hls/ch1.m3u8
@@ -305,8 +377,6 @@ https://e.siar.us/live/dtvi.m3u8
 https://dutatv.siar.us/dutatv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="EfarinaTV.id@SD" data-source="Geulis TV" group-title="TV Indonesia",Efarina TV (720p)
 https://live.efarinatv.net/hls/stream123/index.m3u8
-#EXTINF:-1 tvg-id="tvstream-ELSHINTA-TV" data-source="Geulis TV" group-title="TV Indonesia",Elshinta TV
-https://op-flashcon-digdayahd-1.dens.tv/s/s12/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",EXIT TOL ASTANAJAPURA 1
 https://cctv-backend.cirebonkab.go.id/memfs/831767fc-d1fc-4e49-a8da-dba41fb12f88_output_0.m3u8?session=hyXeUZrW52zu3FcwYWACVp
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",EXIT TOL ASTANAJAPURA 2
@@ -1294,8 +1364,6 @@ https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/ihys8nw4wv/out/v1
 #KODIPROP:inputstream.adaptive.license_key=385ceb9714b75e0cef61254f80b31002:18dce92a2891fee68d21ede5173230f8
 #EXTINF:-1 tvg-id="itzplay.id" data-source="Geulis TV" group-title="Olahraga",Tsn 5 🇨🇦
 https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/cscevwljkq/out/v1/972185041b244140860b7d56398e9aaf/cenc.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TVRI SPORT
-https://op-flashcon-digdayahd-1.dens.tv/s/s107/index.m3u8?app_type=web&userid=wnctpm5uf2j&chname=TVRI_Sport
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TVRI SPORT HD
 https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -1369,8 +1437,6 @@ https://vs-cmaf-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_c
 https://d25tgymtnqzu8s.cloudfront.net/smil:berita/playlist.m3u8?id=5
 #EXTINF:-1 tvg-id="BERITARTM" data-source="Geulis TV" group-title="Berita",BERITA RTM
 https://mifntechnology.github.io/siaranMy/channels/BeritaRTM/index.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Berita",BERITA SATU
-https://op-flashcon-digdayahd-1.dens.tv/h/h209/index.m3u8?app_type=web&userid=wnctpm5uf2j&chname=Berita_Satu
 #EXTINF:-1 tvg-id="BeritaSatuEnglish.id@SD" data-source="Geulis TV" group-title="Berita",BeritaSatu English
 https://beritasatu.secureswiftcontent.com/han/beritasatu/bsatu10008/srtoutput/manifest.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",Bloomberg
