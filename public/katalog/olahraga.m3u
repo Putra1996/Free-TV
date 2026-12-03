@@ -3,84 +3,106 @@
 https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
 #EXTINF:-1 tvg-id="TVRINasional.id" group-title="TV Indonesia",TVRI Nasional HD (AstaTV)
 https://astatv.karaa.web.id/api/s/17.m3u8
+#EXTINF:-1 tvg-id="TVRINasional.id" group-title="TV Indonesia",TVRI Nasional HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h17/01.m3u8
 #EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD
 https://astatv.karaa.web.id/api/s/1053.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (DensTV)
-https://op-flashcon-digdayahd-1.dens.tv/h/h235/02.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (DensTV 2)
-https://op-flashcon-digdayahd-1.dens.tv/h/h235/01.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar (Maxstream)
-https://alibaba-cdn.cdnpub-maxstream.com/atm/DASH/indosiar/manifest.mpd
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (Server 2)
+https://astatv.karaa.web.id/api/s/1053.m3u8?c=1
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/indosiar/index.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (Oxygen 2)
+https://cdn1-reg2.mm.oxygen.id/hls/indosiar/index.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" group-title="TV Indonesia",Indosiar HD (Oxygen 3)
+https://cdn3-reg2.mm.oxygen.id/hls/indosiar/index.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD
 https://astatv.karaa.web.id/api/s/871.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD (DensTV)
-https://op-flashcon-digdayahd-1.dens.tv/h/h217/01.m3u8?app_type=web&userid=lite&chname=SCTV
+https://op-group1-densxvisionhd-1.dens.tv/s/s03/01.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/sctv/index.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" group-title="TV Indonesia",SCTV HD (Oxygen 2)
+https://cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" group-title="TV Indonesia",RCTI HD
-https://rcti-cutv.rctiplus.id/rcti-sdi-avc1_800000=7-mp4a_96000=1.m3u8
-#EXTINF:-1 tvg-id="RCTI.id" group-title="TV Indonesia",RCTI HD (Cadangan)
+https://astatv.karaa.web.id/api/s/6.m3u8
+#EXTINF:-1 tvg-id="RCTI.id" group-title="TV Indonesia",RCTI HD (R+)
 https://allcutv.rctiplus.id/rcti2023.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=9ba3e153ef8956d6e2b0684fcf74f58f:dbc28cb5c6426080f984a5b6d436bb30
-#EXTINF:-1 tvg-id="RCTI.id" group-title="TV Indonesia",RCTI HD (Vision+)
-https://nxanv-live-cdn.mncnow.id/live/eds/RCTI-DD/sa_dash_vmx/RCTI-DD.mpd
 #EXTINF:-1 tvg-id="MNCTV.id" group-title="TV Indonesia",MNCTV HD
 https://astatv.karaa.web.id/api/s/9.m3u8
 #EXTINF:-1 tvg-id="GTV.id" group-title="TV Indonesia",GTV HD
+https://astatv.karaa.web.id/api/s/10.m3u8
+#EXTINF:-1 tvg-id="GTV.id" group-title="TV Indonesia",GTV HD (R+)
 https://linier-gtv.rctiplus.id/gtv-sdi-avc1_1000000=7-mp4a_96000=1.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=88f6c7cbd793374cb5f12d7e26dcd63b:e82daa7c7bfb03d99327463fdbd37336
-#EXTINF:-1 tvg-id="GTV.id" group-title="TV Indonesia",GTV HD (Vision+)
-https://nxanv-live-cdn.mncnow.id/live/eds/GTV-HD/sa_dash_vmx/GTV-HD.mpd
 #EXTINF:-1 tvg-id="iNews.id" group-title="Berita",iNews HD
 https://astatv.karaa.web.id/api/s/5106.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=4310edb8b9ffe79abb40bacafa778ec3:aebb7e86d8a336d9a93d3dd8a41153cf
+#EXTINF:-1 tvg-id="iNews.id" group-title="Berita",iNews HD (Live)
+https://live.i-news.tv/hls/stream.m3u8
+#EXTINF:-1 tvg-id="iNews.id" group-title="Berita",iNews HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/inews/index.m3u8
 #EXTINF:-1 tvg-id="ANTV.id" group-title="TV Indonesia",ANTV HD
-https://nxanv-live-cdn.mncnow.id/live/eds/ANTV/sa_dash_vmx/ANTV.mpd
+https://op-group1-densxvisionhd-1.dens.tv/s/s07/01.m3u8
 #EXTINF:-1 tvg-id="Moji.id" group-title="TV Indonesia",Moji HD
 https://astatv.karaa.web.id/api/s/950.m3u8
 #EXTINF:-1 tvg-id="Moji.id" group-title="TV Indonesia",Moji HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
+#EXTINF:-1 tvg-id="Moji.id" group-title="TV Indonesia",Moji HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/moji/index.m3u8
 #EXTINF:-1 tvg-id="MDTV.id" group-title="TV Indonesia",MDTV HD
 https://astatv.karaa.web.id/api/s/2831.m3u8
+#EXTINF:-1 tvg-id="MDTV.id" group-title="TV Indonesia",MDTV HD (Server 2)
+https://astatv.karaa.web.id/api/s/5486.m3u8
 #EXTINF:-1 tvg-id="MDTV.id" group-title="TV Indonesia",MDTV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h223/02.m3u8
 #EXTINF:-1 tvg-id="MetroTV.id" group-title="Berita",Metro TV HD
 https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="MetroTV.id" group-title="Berita",Metro TV HD (AstaTV)
 https://astatv.karaa.web.id/api/s/14.m3u8
+#EXTINF:-1 tvg-id="MetroTV.id" group-title="Berita",Metro TV HD (DensTV)
+https://op-flashcon-digdayahd-1.dens.tv/h/h12/01.m3u8
+#EXTINF:-1 tvg-id="MetroTV.id" group-title="Berita",Metro TV HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/metrotv/index.m3u8
 #EXTINF:-1 tvg-id="TransTV.id" group-title="TV Indonesia",Trans TV HD
-https://live.cnnindonesia.com/transtv/smil:transtv/chunklist_w2685575259_b744100_sleng.m3u8
+https://op-group1-densxvisionhd-1.dens.tv/s/s05/01.m3u8
+#EXTINF:-1 tvg-id="TransTV.id" group-title="TV Indonesia",Trans TV HD (Live)
+https://live.cnnindonesia.com/transtv/smil:transtv/playlist.m3u8
 #EXTINF:-1 tvg-id="Trans7.id" group-title="TV Indonesia",Trans7 HD
-https://live.cnnindonesia.com/trans7/smil:trans7/chunklist_w2685575259_b744100_sleng.m3u8
+https://live.cnnindonesia.com/trans7/smil:trans7/playlist.m3u8
 #EXTINF:-1 tvg-id="KompasTV.id" group-title="Berita",Kompas TV HD
 https://astatv.karaa.web.id/api/s/18.m3u8
 #EXTINF:-1 tvg-id="KompasTV.id" group-title="Berita",Kompas TV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
 #EXTINF:-1 tvg-id="tvOne.id" group-title="Berita",tvOne HD
+https://astatv.karaa.web.id/api/s/12.m3u8
+#EXTINF:-1 tvg-id="tvOne.id" group-title="Berita",tvOne HD (DensTV)
 https://op-group1-densxvisionhd-1.dens.tv/h/h40/01.m3u8
+#EXTINF:-1 tvg-id="tvOne.id" group-title="Berita",tvOne HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/tvone/index.m3u8
 #EXTINF:-1 tvg-id="RTV.id" group-title="TV Indonesia",RTV HD
 https://astatv.karaa.web.id/api/s/21.m3u8
 #EXTINF:-1 tvg-id="RTV.id" group-title="TV Indonesia",RTV HD (Cadangan)
 https://rtvstream.rtv.co.id:4555/hls/rtv.m3u8
 #EXTINF:-1 tvg-id="RTV.id" group-title="TV Indonesia",RTV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8
+#EXTINF:-1 tvg-id="RTV.id" group-title="TV Indonesia",RTV HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/rtv/index.m3u8
 #EXTINF:-1 tvg-id="BTV.id" group-title="TV Indonesia",BTV HD
 https://lnd0t3b922.tenbytecdn.com/ta-sg1/90369cf5-6ac2-411d-b3d0-15fae10a2e2c/master.m3u8
 #EXTINF:-1 tvg-id="BTV.id" group-title="TV Indonesia",BTV HD (AstaTV)
 https://astatv.karaa.web.id/api/s/28.m3u8
+#EXTINF:-1 tvg-id="BTV.id" group-title="TV Indonesia",BTV HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/btv/index.m3u8
 #EXTINF:-1 tvg-id="CNNIndonesia.id" group-title="Berita",CNN Indonesia HD
 https://astatv.karaa.web.id/api/s/26.m3u8
 #EXTINF:-1 tvg-id="CNNIndonesia.id" group-title="Berita",CNN Indonesia HD (Live)
-https://live.cnnindonesia.com/livecnn/smil:cnntv/chunklist.m3u8
+https://live.cnnindonesia.com/livecnn/smil:cnntv/playlist.m3u8
 #EXTINF:-1 tvg-id="CNBCIndonesia.id" group-title="Berita",CNBC Indonesia HD
 https://astatv.karaa.web.id/api/s/27.m3u8
 #EXTINF:-1 tvg-id="CNBCIndonesia.id" group-title="Berita",CNBC Indonesia HD (Live)
-https://video.detik.com/livecnbc/smil:cnbctv/chunklist_w1279679883_b384000_sleng.m3u8
+https://video.detik.com/livecnbc/smil:cnbctv/playlist.m3u8
+#EXTINF:-1 tvg-id="BeritaSatu.id" group-title="Berita",Berita Satu HD
+https://astatv.karaa.web.id/api/s/5474.m3u8
+#EXTINF:-1 tvg-id="GarudaTV.id" group-title="TV Indonesia",Garuda TV HD
+https://astatv.karaa.web.id/api/s/65.m3u8
 #EXTINF:-1 tvg-id="NusantaraTV.id" group-title="TV Indonesia",Nusantara TV HD
 https://astatv.karaa.web.id/api/s/30.m3u8
 #EXTINF:-1 tvg-id="NusantaraTV.id" group-title="TV Indonesia",Nusantara TV HD (Siar)
@@ -89,6 +111,22 @@ https://nusantaratv.siar.us/nusantaratv/live/playlist.m3u8
 https://pull.daaiplus.com/live-DAAIPLUS/live-DAAIPLUS_HD.m3u8
 #EXTINF:-1 tvg-id="DAAITV.id" group-title="TV Indonesia",DAAI TV (AstaTV)
 https://astatv.karaa.web.id/api/s/i10016.m3u8
+#EXTINF:-1 tvg-id="DAAITV.id" group-title="TV Indonesia",DAAI TV HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/daaitv/index.m3u8
+#EXTINF:-1 tvg-id="TVRISport.id" group-title="Olahraga",TVRI Sport HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/tvrisport/index.m3u8
+#EXTINF:-1 tvg-id="JTV.id" group-title="TV Indonesia",JTV Surabaya HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/jtv/index.m3u8
+#EXTINF:-1 tvg-id="JakTV.id" group-title="TV Indonesia",JakTV HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/jaktv/index.m3u8
+#EXTINF:-1 tvg-id="MagnaChannel.id" group-title="TV Indonesia",Magna Channel HD
+https://astatv.karaa.web.id/api/s/i10033.m3u8
+#EXTINF:-1 tvg-id="RodjaTV.id" group-title="Religi",Rodja TV HD
+https://astatv.karaa.web.id/api/s/110.m3u8
+#EXTINF:-1 tvg-id="RodjaTV.id" group-title="Religi",Rodja TV HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/rodjatv/index.m3u8
+#EXTINF:-1 tvg-id="SalamTV.id" group-title="Religi",Salam TV HD (Oxygen)
+https://cdn2-reg2.mm.oxygen.id/hls/salamtv/index.m3u8
 #EXTINF:-1 group-title="Berita",TVRI World HD
 https://ott-balancer.tvri.go.id/live/eds/TVRIWorld/hls/TVRIWorld.m3u8
 #EXTINF:-1 group-title="TV Indonesia",BRTV (720p)
@@ -99,24 +137,10 @@ https://cdn.gunadarma.ac.id/streams/ugtv/ingestugtv.m3u8
 https://amg19223-amg19223c4-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c4-amgplt0351/playlist.m3u8
 #EXTINF:-1 group-title="Korea",NEW KMOVIES
 https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=7737
-#EXTINF:-1 group-title="Kids",Nickelodeon Junior (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/nickjr/index.m3u8
-#EXTINF:-1 group-title="Kids",Moonbug (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/moonbug/index.m3u8
-#EXTINF:-1 group-title="Kids",Cbeebies (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/cbeebies/index.m3u8
-#EXTINF:-1 group-title="Kids",ZooMoo (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/zoomoo/index.m3u8
 #EXTINF:-1 group-title="Kids",Baby Shark TV (1080p)
 https://newidco-babysharktv-1-us.roku.wurl.tv/playlist.m3u8
 #EXTINF:-1 group-title="Kids",Baby Shark TV (2)
 https://newidco-babysharktv-1-eu.rakuten.wurl.tv/playlist.m3u8
-#EXTINF:-1 group-title="Kids",Kids TV (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/hapykids/index.m3u8
-#EXTINF:-1 group-title="Korea",Arirang (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/arirang/index.m3u8
-#EXTINF:-1 group-title="Korea",TVN (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/tvn/index.m3u8
 #EXTINF:-1 group-title="Thailand",Channel 5 (Thailand) (1080p)
 https://639bc5877c5fe.streamlock.net/tv5hdlive/tv5hdlive/playlist.m3u8
 #EXTINF:-1 group-title="Malaysia",Berita RTM
@@ -127,16 +151,10 @@ https://d25tgymtnqzu8s.cloudfront.net/live/media0/tv1/HLS/tv1-avc1_2500000=21795
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8
 #EXTINF:-1 group-title="Music",Antenne Kaernten (720p)
 https://60efd7a2b4d02.streamlock.net/a_kaernten/ngrp:livestream_all/playlist.m3u8
-#EXTINF:-1 group-title="Korea",TvN movies (2)
-https://dsgtq5sngxkde.cloudfront.net/tvnmovies/index.m3u8
 #EXTINF:-1 group-title="Kids",Afarin Baxcha (1080p)
 https://5dcabf026b188.streamlock.net/afarinTV/livestream/playlist.m3u8
 #EXTINF:-1 group-title="Kids",Brat TV (1080p)
 https://streams2.sofast.tv/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/04072b68-dc6a-4d5e-98af-f356ba8d5063/playlist.m3u8
-#EXTINF:-1 group-title="Kids",Buddy Star (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/buddystars/index.m3u8
-#EXTINF:-1 group-title="Kids",Dreamworks HD (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/dreamworks/index.m3u8
 #EXTINF:-1 group-title="Music",Antenne Steiermark (720p)
 https://60efd7a2b4d02.streamlock.net/a_steiermark/ngrp:livestream_all/playlist.m3u8
 #EXTINF:-1 group-title="Family",Al-Souriya TV (1080p)
@@ -449,3 +467,37 @@ https://amg01076-lightningintern-gbnewsau-samsungau-et7fz.amagi.tv/playlist/amg0
 https://amg00353-amg00353c30-samsung-au-3440.playouts.now.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",Hardcore Pawn (1080p)
 https://amg00627-banijay-amg00627c8-samsung-au-1827.playouts.now.amagi.tv/playlist.m3u8
+#EXTINF:-1 group-title="Berita",Al Jazeera English HD
+https://astatv.karaa.web.id/api/s/77.m3u8
+#EXTINF:-1 group-title="Berita",France 24 English HD
+https://astatv.karaa.web.id/api/s/5482.m3u8
+#EXTINF:-1 group-title="Berita",CGTN HD
+https://astatv.karaa.web.id/api/s/5483.m3u8
+#EXTINF:-1 group-title="Berita",NHK World Premium HD
+https://astatv.karaa.web.id/api/s/5475.m3u8
+#EXTINF:-1 group-title="Dokumenter",Animal Planet HD
+https://astatv.karaa.web.id/api/s/2667.m3u8
+#EXTINF:-1 group-title="Dokumenter",Discovery Channel HD
+https://astatv.karaa.web.id/api/s/1157.m3u8
+#EXTINF:-1 group-title="Dokumenter",Love Nature 4K
+https://astatv.karaa.web.id/api/s/1082.m3u8
+#EXTINF:-1 group-title="Dokumenter",CGTN Documentary HD
+https://astatv.karaa.web.id/api/s/5489.m3u8
+#EXTINF:-1 group-title="Dokumenter",Knowledge+ HD
+https://astatv.karaa.web.id/api/s/5485.m3u8
+#EXTINF:-1 group-title="Film",HBO HD
+https://astatv.karaa.web.id/api/s/956.m3u8
+#EXTINF:-1 group-title="Film",AXN HD
+https://astatv.karaa.web.id/api/s/280.m3u8
+#EXTINF:-1 group-title="Film",Celestial Movies HD
+https://astatv.karaa.web.id/api/s/795.m3u8
+#EXTINF:-1 group-title="Hiburan",MNC Entertainment HD
+https://astatv.karaa.web.id/api/s/725.m3u8
+#EXTINF:-1 group-title="Hiburan",Insert Live HD
+https://astatv.karaa.web.id/api/s/5491.m3u8
+#EXTINF:-1 group-title="Hiburan",TV5 Monde HD
+https://astatv.karaa.web.id/api/s/5476.m3u8
+#EXTINF:-1 group-title="Hiburan",Fashion TV HD
+https://astatv.karaa.web.id/api/s/5493.m3u8
+#EXTINF:-1 group-title="Olahraga",Xtrem Sports HD
+https://astatv.karaa.web.id/api/s/5484.m3u8

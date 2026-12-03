@@ -5,62 +5,18 @@ https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
 https://edge.medcom.id/live-edge/smil:metro.smil/playlist.m3u8
 #EXTINF:-1 group-title="TV Indonesia",Kompas TV HD
 https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
-#EXTINF:-1 group-title="Berita",CNBC Indonesia HD
-https://video.detik.com/livecnbc/smil:cnbctv/chunklist_w1279679883_b384000_sleng.m3u8
-#EXTINF:-1 group-title="Berita",CNN Indonesia HD
-https://live.cnnindonesia.com/livecnn/smil:cnntv/chunklist.m3u8
 #EXTINF:-1 group-title="Berita",TVRI World HD
 https://ott-balancer.tvri.go.id/live/eds/TVRIWorld/hls/TVRIWorld.m3u8
-#EXTINF:-1 group-title="Berita",CNN Indonesia HD
-https://video.detik.com/livecnn/smil:cnntv/chunklist_w268557525_b384000_sleng.m3u8
-#EXTINF:-1 group-title="News",Al Jazeera English (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/aljazeera/index.m3u8
-#EXTINF:-1 group-title="News",NHK World Japan (Channel Feed)
-https://dsgtq5sngxkde.cloudfront.net/nhkworld/index.m3u8
 #EXTINF:-1 group-title="News",DW English
 https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8
-#EXTINF:-1 group-title="News",France 24 (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/france24/index.m3u8
-#EXTINF:-1 group-title="News",Channel News Asia (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/cna/index.m3u8
-#EXTINF:-1 group-title="News",Bloomberg
-https://dsgtq5sngxkde.cloudfront.net/bloomberg/index.m3u8
-#EXTINF:-1 group-title="News",TRT World (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/trtw/index.m3u8
-#EXTINF:-1 group-title="News",CNBC Asia (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/cnbc/index.m3u8
-#EXTINF:-1 group-title="News",CGTN (2)
-https://dsgtq5sngxkde.cloudfront.net/cgtn/index.m3u8
-#EXTINF:-1 group-title="News",Al Jazeera Arabic
-https://dsgtq5sngxkde.cloudfront.net/bbcworld/index.m3u8
 #EXTINF:-1 group-title="News",ABC News (720p)
 https://abc-news-dmd-streams-1.akamaized.net/out/v1/701126012d044971b3fa89406a440133/index.m3u8
-#EXTINF:-1 group-title="News",FOX News (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/foxnews/index.m3u8
 #EXTINF:-1 group-title="Documentary",Bloomberg Originals (1080p)
 https://bloomberg.com/media-manifest/streams/qt.m3u8
 #EXTINF:-1 group-title="Documentary",BBC Earth (1080p)
 https://amg00793-amg00793c6-xumo-us-2669.playouts.now.amagi.tv/BBCStudios-BBCEarthA-hls/playlist.m3u8
-#EXTINF:-1 group-title="Documentary",BBC Earth (2)
-https://dsgtq5sngxkde.cloudfront.net/bbcearth/index.m3u8
-#EXTINF:-1 group-title="Documentary",History HD (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/history/index.m3u8
-#EXTINF:-1 group-title="Documentary",Love Nature (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/lovenature/index.m3u8
-#EXTINF:-1 group-title="Documentary",Crime Investigation (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/crimeinvest/index.m3u8
-#EXTINF:-1 group-title="Documentary",Global Trekker (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/globetrekker/index.m3u8
-#EXTINF:-1 group-title="Documentary",Outdoor Channel (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/outdoor/index.m3u8
 #EXTINF:-1 group-title="Documentary",CGTN Documentary (1080p)
 https://amg00405-rakutentv-cgtndocumentary-rakuten-0ql8j.amagi.tv/master.m3u8
-#EXTINF:-1 group-title="Documentary",CGTN DOCUMENTARY (2)
-https://dsgtq5sngxkde.cloudfront.net/cgtndoc/index.m3u8
-#EXTINF:-1 group-title="News",NHK World Premium (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/nhkworldprem/index.m3u8
-#EXTINF:-1 group-title="Indonesia Channels",SindoNews (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/sindonews/index.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",TVRI Aceh
 https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh.m3u8
 #EXTINF:-1 group-title="Indonesia Channels",TVRI Bali
@@ -125,8 +81,6 @@ https://dqi7ayt2o24fn.cloudfront.net/playlist.m3u8
 https://aegis-cloudfront-1.tubi.video/e739361e-fa12-4cac-92f3-e0dbf332cd88/playlist.m3u8
 #EXTINF:-1 group-title="News",Arirang TV
 https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8
-#EXTINF:-1 group-title="News",DW (Vision+)
-https://dsgtq5sngxkde.cloudfront.net/dwtv/index.m3u8
 #EXTINF:-1 group-title="Documentary",Backstage (1080p)
 https://d2ah48mnofquik.cloudfront.net/Backstage.m3u8
 #EXTINF:-1 group-title="Documentary",BritBox Mysteries (1080p)
@@ -173,8 +127,6 @@ https://amg00090-blueantllc-lovenature-au-samsungau-wggcn.amagi.tv/playlist/amg0
 https://amg00217-newsmax-newsmax-zeasn-022k9.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Berita",Newsmax TV (720p)
 https://amg00217-newsmax-amg00217c2-zeasn-us-2412.playouts.now.amagi.tv/playlist/amg00217-newsmaxmediafast-newsmaxn1-zeasnus/playlist.m3u8
-#EXTINF:-1 group-title="Nasional",Berita Satu
-https://op-flashcon-digdayahd-1.dens.tv/h/h314/stream.m3u8
 #EXTINF:-1 group-title="Nasional",CNBC Indonesia
 https://video.detik.com/livecnbc/smil:cnbctv/playlist.m3u8
 #EXTINF:-1 group-title="Nasional",CNN Indonesia
@@ -207,8 +159,6 @@ https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng-avc1_1500000=10006-mp
 https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng-avc1_500000=10007-mp4a_64000=20002.m3u8
 #EXTINF:-1 group-title="Indonesia",CNN Indonesia
 https://live.cnnindonesia.com/livecnn/smil:cnntv/playlist.m3u8
-#EXTINF:-1 group-title="Indonesia",Berita Satu
-https://op-flashcon-digdayahd-1.dens.tv/h/h314/stream.m3u8?app_type=web&userid=lite&chname=true
 #EXTINF:-1 group-title="Indonesia",TVRI Jakarta
 https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tvridki.m3u8
 #EXTINF:-1 group-title="Indonesia",TVRI World
@@ -257,3 +207,21 @@ https://svs.itworkscdn.net/asharqdocumentarylive/asharqdocumentary.smil/playlist
 https://cnbc-live.akamaized.net/cnbc/master.m3u8
 #EXTINF:-1 group-title="UAE & Arab",CNN News 18 (1080p)
 https://n18syndication.akamaized.net/bpk-tv/CNN_News18_NW18_MOB/output01/master.m3u8
+#EXTINF:-1 group-title="Berita",Al Jazeera English HD
+https://astatv.karaa.web.id/api/s/77.m3u8
+#EXTINF:-1 group-title="Berita",France 24 English HD
+https://astatv.karaa.web.id/api/s/5482.m3u8
+#EXTINF:-1 group-title="Berita",CGTN HD
+https://astatv.karaa.web.id/api/s/5483.m3u8
+#EXTINF:-1 group-title="Berita",NHK World Premium HD
+https://astatv.karaa.web.id/api/s/5475.m3u8
+#EXTINF:-1 group-title="Dokumenter",Animal Planet HD
+https://astatv.karaa.web.id/api/s/2667.m3u8
+#EXTINF:-1 group-title="Dokumenter",Discovery Channel HD
+https://astatv.karaa.web.id/api/s/1157.m3u8
+#EXTINF:-1 group-title="Dokumenter",Love Nature 4K
+https://astatv.karaa.web.id/api/s/1082.m3u8
+#EXTINF:-1 group-title="Dokumenter",CGTN Documentary HD
+https://astatv.karaa.web.id/api/s/5489.m3u8
+#EXTINF:-1 group-title="Dokumenter",Knowledge+ HD
+https://astatv.karaa.web.id/api/s/5485.m3u8

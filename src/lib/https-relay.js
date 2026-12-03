@@ -2,7 +2,52 @@ import { extractNestedPlaylistUrls, extractRedirectUrl, findMirroredPlaylistSlug
 import { assetUrl, hasEdgeRelay } from './runtime.js';
 
 const RELAY_STORAGE_KEY = 'tivora.relay-url.v1';
-const AUTO_RELAY_HOST_RE = /(?:^|\.)(?:dens\.tv|rctiplus\.id|mncnow\.id|visionplus\.id)$/i;
+const AUTO_RELAY_HOST_RE = /(?:^|\.)(?:dens\.tv|rctiplus\.id|mncnow\.id|visionplus\.id|mm\.oxygen\.id|oxygen\.id|cnnindonesia\.com|cnbcindonesia\.com|detik\.com)$/i;
+const OXYGEN_HOST_RE = /(?:^|\.)(?:mm\.oxygen\.id|oxygen\.id)$/i;
+const OXYGEN_AES_KEY_BYTES = new TextEncoder().encode('oxygenmultimedia');
+const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
+let cachedOxygenSubtleKey = null;
+
+function decodeBase64ToBytes(raw = '') {
+  const clean = String(raw || '').replace(/[\r\n\s]+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  if (!clean) return null;
+  const padded = clean.padEnd(Math.ceil(clean.length / 4) * 4, '=');
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export async function maybeDecryptClientManifest(rawText = '') {
+  const trimmed = String(rawText || '').replace(/^\uFEFF/, '').trim();
+  if (!trimmed || trimmed.startsWith('#EXTM3U')) return trimmed;
+  const match = OXYGEN_ENCRYPTED_RE.exec(trimmed);
+  if (!match || !globalThis.crypto?.subtle) return rawText;
+  try {
+    const cipherBytes = decodeBase64ToBytes(match[1]);
+    const ivBytes = decodeBase64ToBytes(match[2]);
+    if (!cipherBytes || !ivBytes || ivBytes.byteLength !== 16) return rawText;
+    if (!cachedOxygenSubtleKey) {
+      cachedOxygenSubtleKey = globalThis.crypto.subtle.importKey(
+        'raw',
+        OXYGEN_AES_KEY_BYTES,
+        { name: 'AES-CBC' },
+        false,
+        ['decrypt'],
+      );
+    }
+    const key = await cachedOxygenSubtleKey;
+    const decryptedBuf = await globalThis.crypto.subtle.decrypt(
+      { name: 'AES-CBC', iv: ivBytes },
+      key,
+      cipherBytes,
+    );
+    const decoded = new TextDecoder().decode(decryptedBuf).replace(/^\uFEFF/, '').trim();
+    return decoded.startsWith('#EXTM3U') ? decoded : rawText;
+  } catch {
+    return rawText;
+  }
+}
 
 const BUILTIN_GATEWAYS = [
   {
@@ -70,6 +115,15 @@ export function requiresRelayAutoHeaders(rawUrl = '') {
   try {
     const parsed = new URL(String(rawUrl || ''));
     return AUTO_RELAY_HOST_RE.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function isEncryptedOxygenStream(rawUrl = '') {
+  try {
+    const parsed = new URL(String(rawUrl || ''));
+    return OXYGEN_HOST_RE.test(parsed.hostname) && (!parsed.port || parsed.port === '443');
   } catch {
     return false;
   }
@@ -281,8 +335,9 @@ export async function fetchResourceViaBridge(rawUrl, {
           : candidate.upstreamUrl;
 
       if (expectManifest) {
-        const text = await response.text();
-        const trimmed = unwrapPlaylistPayload(text);
+        const rawText = await response.text();
+        const maybeDecrypted = await maybeDecryptClientManifest(rawText);
+        const trimmed = unwrapPlaylistPayload(maybeDecrypted);
         if (!trimmed.startsWith('#EXTM3U') && !/^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(trimmed)) {
           const redirected = _redirectDepth < 2 ? extractRedirectUrl(trimmed, resolvedUpstreamUrl) : null;
           if (redirected && redirected !== parsed.href) {
@@ -554,8 +609,9 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
     let byteCount = 0;
 
     if (looksHlsUrl || /mpegurl/.test(contentType)) {
-      const text = await response.text();
-      const trimmed = text.replace(/^﻿/, '').trimStart();
+      const rawText = await response.text();
+      const maybeDecrypted = await maybeDecryptClientManifest(rawText);
+      const trimmed = maybeDecrypted.replace(/^﻿/, '').trimStart();
       if (!trimmed.startsWith('#EXTM3U')) return 'offline';
       if (/#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(trimmed)) return 'online';
       const variantUrl = extractFirstVariantFromManifest(trimmed, upstreamUrl || url);
