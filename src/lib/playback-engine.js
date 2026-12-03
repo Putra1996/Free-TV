@@ -628,7 +628,16 @@ export class PlaybackEngine {
       this.startHlsPipeline(pipeline, { allowNativeBypass: Boolean(this.canPlayNativeHls()) });
       return;
     }
-    if (pipeline.source?.direct && pipeline.source?.kind === 'hls' && /^https:\/\//i.test(pipeline.source.streamUrl) && this.switchToNativeHls(pipeline)) {
+    const streamNeedsHeaderRelay = hasCapableStreamRelay() && (Boolean(pipeline.channel?.headers?.referer || pipeline.channel?.headers?.origin || pipeline.channel?.headers?.['user-agent']) || requiresRelayAutoHeaders(pipeline.source?.streamUrl));
+    if (
+      pipeline.source?.direct
+      && pipeline.source?.kind === 'hls'
+      && !pipeline.manifestParsed
+      && !streamNeedsHeaderRelay
+      && ![401, 403, 404, 410].includes(status)
+      && /^https:\/\//i.test(pipeline.source.streamUrl)
+      && this.switchToNativeHls(pipeline)
+    ) {
       this.emit({ status: 'recovering', notice: 'Mengalihkan ke pemutar HLS langsung perangkat…' });
       return;
     }

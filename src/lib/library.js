@@ -108,7 +108,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v15';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v16';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 

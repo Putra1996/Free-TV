@@ -195,7 +195,7 @@ function buildSelfRelayUrl(relayOrigin, targetHref, rawHeadersParam, queryCarry 
     if (queryCarry.origin) out.searchParams.set('origin', queryCarry.origin);
     if (queryCarry.ua) out.searchParams.set('ua', queryCarry.ua);
   }
-  return `${out.pathname}${out.search}`;
+  return out.href;
 }
 
 function rewriteHlsPlaylist(text, finalUrl, relayOrigin, rawHeadersParam, queryCarry) {
@@ -372,11 +372,13 @@ export default async function handler(request) {
           ? rewriteHlsPlaylist(trimmed, currentUrl.href, reqUrl.origin, rawH, queryCarry)
           : trimmed;
         outHeaders.set('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
-        outHeaders.set('Cache-Control', 'no-store, max-age=0');
+        outHeaders.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        outHeaders.set('CDN-Cache-Control', 'no-store');
+        outHeaders.set('Vercel-CDN-Cache-Control', 'no-store');
         return new Response(payload, { status: upstreamRes.status, headers: outHeaders });
       }
       outHeaders.set('Content-Type', contentType);
-      outHeaders.set('Cache-Control', 'no-store');
+      outHeaders.set('Cache-Control', 'no-store, no-cache, max-age=0');
       return new Response(bodyText, { status: upstreamRes.status, headers: outHeaders });
     }
 
@@ -386,11 +388,13 @@ export default async function handler(request) {
       if (/^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(trimmedDash)) {
         const normalizedDash = ensureDashBaseUrl(trimmedDash, currentUrl.href);
         outHeaders.set('Content-Type', 'application/dash+xml; charset=utf-8');
-        outHeaders.set('Cache-Control', 'no-store, max-age=0');
+        outHeaders.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        outHeaders.set('CDN-Cache-Control', 'no-store');
+        outHeaders.set('Vercel-CDN-Cache-Control', 'no-store');
         return new Response(normalizedDash, { status: upstreamRes.status, headers: outHeaders });
       }
       outHeaders.set('Content-Type', contentType);
-      outHeaders.set('Cache-Control', 'no-store');
+      outHeaders.set('Cache-Control', 'no-store, no-cache, max-age=0');
       return new Response(dashText, { status: upstreamRes.status, headers: outHeaders });
     }
 
@@ -399,7 +403,11 @@ export default async function handler(request) {
       const val = upstreamRes.headers.get(passHeader);
       if (val) outHeaders.set(passHeader, val);
     }
-    outHeaders.set('Cache-Control', isDashUrlOrType ? 'no-store, max-age=0' : 'public, max-age=15');
+    const isMediaSegment = upstreamRes.ok && (
+      /\.(?:ts|m4s|mp4|cmf[va]|aac|mp3|vtt)(?:\?|$)/i.test(currentUrl.pathname + currentUrl.search)
+      || /^(?:video|audio)\//i.test(contentType)
+    );
+    outHeaders.set('Cache-Control', isMediaSegment ? 'public, max-age=30' : 'no-store, no-cache, max-age=0');
 
     return new Response(request.method === 'HEAD' ? null : upstreamRes.body, {
       status: upstreamRes.status,
