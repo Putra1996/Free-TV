@@ -120,6 +120,8 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 ## Pengujian
 
 ```bash
+npm ci
+npm run build  # beberapa unit test memeriksa bundle dist/
 npm test
 npx playwright install --with-deps chromium
 npm run test:media
@@ -127,13 +129,18 @@ npm run test:e2e
 npm run test:production
 ```
 
-`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, ekspor diagnostik, navigasi, impor, dan mobile viewport. Tidak mengandalkan server TV eksternal. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
+`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, failover, ekspor diagnostik, navigasi, impor, dan mobile viewport. Tidak mengandalkan server TV eksternal. Tes browser berjalan satu worker agar decoding 4K dan recovery tidak saling berebut CPU. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
 
-Pengujian live terhadap contoh eksternal adalah **opsional**, bukan bagian CI default:
+Pengujian live terhadap deployment dan sumber eksternal adalah **opsional**, bukan bagian CI default:
 
 ```bash
-npm run audit:live
+npm run test:live
+# Atau, untuk deployment lain: LIVE_BASE_URL=https://deployment-anda.example npm run test:live
 ```
+
+Tes ini memeriksa frame dan kemajuan waktu dari siaran SCTV asli melalui relay. Satu skenario menyuntikkan kegagalan pada server utama untuk memeriksa bahwa cadangan sungguhan mulai diputar. Tes ini bergantung pada jaringan, hak siar, dan ketersediaan upstream; hasilnya bukan jaminan semua channel selalu aktif.
+
+Audit live lama juga dapat dijalankan dengan `npm run audit:live`.
 
 Perbandingan baseline memakai arsip v1 yang tidak diubah dan kriteria identik: media source baru, `readyState >= 3`, tidak pause, frame telah dirender, lalu waktu media maju 0,5 detik. Bukti tersimpan di `audit/baseline-fair.json` dan `audit/after-fair.json`. Satu sampel per transisi pada feed live; bukan SLA, rata-rata statistik, atau jaminan angka yang sama pada koneksi lain.
 

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { installStreamFixtures, testPlaylist } from '../support/browser-fixtures.mjs';
+import { mockOnlineProbes, seedLibrary } from '../support/library-fixtures.mjs';
 
 test('global and per-channel quality preferences persist and reset explicitly', async ({ page }) => {
   await installStreamFixtures(page);
@@ -28,7 +29,7 @@ test('global and per-channel quality preferences persist and reset explicitly', 
 test('plays an actual 3840×2160 fixture when 4K is selected', async ({ page }) => {
   const traffic = await installStreamFixtures(page, { quality: '2160', adaptive: false });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mulai menonton', exact: true }).click();
+  await page.getByRole('button', { name: 'Tonton Studio Alpha HD', exact: true }).click();
   await expect.poll(() => page.locator('video').evaluate(video => video.videoHeight), { timeout: 25000 }).toBe(2160);
   await expect.poll(() => page.locator('video').evaluate(video => video.readyState), { timeout: 15000 }).toBeGreaterThanOrEqual(3);
   expect(await page.locator('video').evaluate(video => video.videoWidth)).toBe(3840);
@@ -42,7 +43,7 @@ test('plays an actual 3840×2160 fixture when 4K is selected', async ({ page }) 
 test('changing quality preserves playback and requests no replacement player session', async ({ page }) => {
   const traffic = await installStreamFixtures(page, { quality: '720', adaptive: false });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mulai menonton', exact: true }).click();
+  await page.getByRole('button', { name: 'Tonton Studio Alpha HD', exact: true }).click();
   await expect.poll(() => page.locator('video').evaluate(video => video.videoHeight), { timeout: 20000 }).toBe(720);
   await expect.poll(() => page.locator('video').evaluate(video => video.currentTime), { timeout: 15000 }).toBeGreaterThan(0.2);
   const before = await page.locator('video').evaluate(video => ({ src: video.currentSrc, time: video.currentTime }));
@@ -66,7 +67,7 @@ test('changing quality preserves playback and requests no replacement player ses
 test('a 4K preference on an HD-only source displays actual HD without inventing pixels', async ({ page }) => {
   const traffic = await installStreamFixtures(page, { quality: '2160', adaptive: false, onlyHeight: 720 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mulai menonton', exact: true }).click();
+  await page.getByRole('button', { name: 'Tonton Studio Alpha HD', exact: true }).click();
   await expect.poll(() => page.locator('video').evaluate(video => video.videoHeight), { timeout: 20000 }).toBe(720);
   await expect(page.locator('.playback-quality-summary')).toContainText('Aktual 720p');
   await expect(page.locator('.playback-quality-summary')).toContainText('4K');
@@ -78,7 +79,7 @@ test('a 4K preference on an HD-only source displays actual HD without inventing 
 test('rapid switching settles on the last channel and preserves volume', async ({ page }) => {
   const traffic = await installStreamFixtures(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mulai menonton', exact: true }).click();
+  await page.getByRole('button', { name: 'Tonton Studio Alpha HD', exact: true }).click();
   await expect.poll(() => page.locator('video').evaluate(video => video.readyState), { timeout: 20000 }).toBeGreaterThanOrEqual(3);
   await page.locator('video').evaluate(video => { video.volume = 0.25; video.muted = true; });
   const before = traffic.sourceRequests;
@@ -97,7 +98,7 @@ test('quality controls fit mobile and exported diagnostics exclude source creden
   await page.setViewportSize({ width: 390, height: 844 });
   await installStreamFixtures(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Mulai menonton', exact: true }).click();
+  await page.getByRole('button', { name: 'Tonton Studio Alpha HD', exact: true }).click();
   await expect.poll(() => page.locator('video').evaluate(video => video.videoHeight), { timeout: 20000 }).toBe(720);
   await page.getByRole('button', { name: 'Kualitas streaming', exact: true }).click();
   const panel = page.getByRole('region', { name: 'Pengaturan kualitas streaming' });
@@ -131,7 +132,8 @@ test('corrupted local settings do not crash the library', async ({ page }) => {
     localStorage.setItem('tivora.history.v1', 'null');
     localStorage.setItem('tivora.channel-qualities.v2', '[]');
   });
-  await page.route('**/api/playlist', route => route.fulfill({ json: testPlaylist }));
+  await seedLibrary(page, testPlaylist);
+  await mockOnlineProbes(page);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
