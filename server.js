@@ -14,6 +14,8 @@ import { createCompatibilityRouter } from './lib/compatibility.mjs';
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
 const OXYGEN_KEY = Buffer.from('oxygenmultimedia', 'utf8');
+const HLS_DRM_LOCKED_RE = /#EXT-X-(?:SESSION-)?KEY:[^\r\n]*METHOD=SAMPLE-AES(?:-CTR|-CENC)?\b/i;
+const BANNED_REDIRECT_URL_RE = /\/(?:lancartech-status\/banned|status\/banned|blocked|expired)\//i;
 
 function decryptOxygenManifestSync(rawText = '') {
   const trimmed = String(rawText || '').replace(/^\uFEFF/, '').trim();
@@ -261,38 +263,50 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         }
       }
       const { response, finalUrl } = upstreamRes;
-      const peek = await peekResponse(response);
-      const prefix = peek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
-      const contentType = String(response.headers['content-type'] || '').toLowerCase();
-      const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(url);
-      if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType) || looksHlsUrl) {
-        const rawFullText = prefix.includes('#EXTINF') || prefix.includes('#EXT-X-TARGETDURATION')
-          ? prefix
-          : (await readLimited(response, 256 * 1024)).toString('utf8');
+      if (BANNED_REDIRECT_URL_RE.test(finalUrl || url)) {
         response.destroy();
-        const fullText = decryptOxygenManifestSync(rawFullText);
-        if (fullText.startsWith('#EXTM3U') && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(fullText)) {
-          status = 'online';
-        } else if (fullText.startsWith('#EXTM3U')) {
-          const variantUrl = extractFirstVariantUrl(fullText, finalUrl || url);
-          if (variantUrl) {
-            const childRes = await fetchUpstream(variantUrl, { headers, signal, timeoutMs: 4500 });
-            const childRaw = (await readLimited(childRes.response, 256 * 1024)).toString('utf8');
-            childRes.response.destroy();
-            const childText = decryptOxygenManifestSync(childRaw).replace(/^﻿/, '').trimStart();
-            if (childText.startsWith('#EXTM3U') && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childText)) {
-              status = 'online';
+        status = 'offline';
+      } else {
+        const peek = await peekResponse(response);
+        const prefix = peek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
+        const contentType = String(response.headers['content-type'] || '').toLowerCase();
+        const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(url);
+        if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType) || looksHlsUrl) {
+          const rawFullText = (prefix.includes('#EXTINF') || prefix.includes('#EXT-X-TARGETDURATION')) && !prefix.includes('#EXT-X-KEY')
+            ? prefix
+            : (await readLimited(response, 256 * 1024)).toString('utf8');
+          response.destroy();
+          const fullText = decryptOxygenManifestSync(rawFullText);
+          if (HLS_DRM_LOCKED_RE.test(fullText)) {
+            status = 'offline';
+          } else if (fullText.startsWith('#EXTM3U') && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(fullText)) {
+            status = 'online';
+          } else if (fullText.startsWith('#EXTM3U')) {
+            const variantUrl = extractFirstVariantUrl(fullText, finalUrl || url);
+            if (variantUrl) {
+              const childRes = await fetchUpstream(variantUrl, { headers, signal, timeoutMs: 4500 });
+              const childRaw = (await readLimited(childRes.response, 256 * 1024)).toString('utf8');
+              childRes.response.destroy();
+              const childText = decryptOxygenManifestSync(childRaw).replace(/^﻿/, '').trimStart();
+              if (
+                !BANNED_REDIRECT_URL_RE.test(childRes.finalUrl || variantUrl)
+                && childText.startsWith('#EXTM3U')
+                && !HLS_DRM_LOCKED_RE.test(childText)
+                && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childText)
+              ) {
+                status = 'online';
+              }
             }
           }
+        } else if (/dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix)) {
+          response.destroy();
+          status = 'online';
+        } else {
+          response.destroy();
+          const isErrorText = looksHlsUrl || /^\s*[<[{]/.test(prefix) || /text\/(html|plain)|application\/json/.test(contentType);
+          const isBinaryMedia = /^(video\/|audio\/|application\/(octet-stream|mp4))/.test(contentType) || peek[0] === 0x47;
+          if (peek.length > 0 && !isErrorText && isBinaryMedia) status = 'online';
         }
-      } else if (/dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix)) {
-        response.destroy();
-        status = 'online';
-      } else {
-        response.destroy();
-        const isErrorText = looksHlsUrl || /^\s*[<[{]/.test(prefix) || /text\/(html|plain)|application\/json/.test(contentType);
-        const isBinaryMedia = /^(video\/|audio\/|application\/(octet-stream|mp4))/.test(contentType) || peek[0] === 0x47;
-        if (peek.length > 0 && !isErrorText && isBinaryMedia) status = 'online';
       }
     } catch (err) {
       status = 'offline';

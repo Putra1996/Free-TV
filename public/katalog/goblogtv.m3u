@@ -7,24 +7,26 @@ https://astatv.karaa.web.id/api/s/17.m3u8
 https://op-flashcon-digdayahd-1.dens.tv/h/h17/01.m3u8
 #EXTINF:-1 tvg-id="TVRINasional.id" data-source="Goblog TV" group-title="TV Indonesia",TVRI Nasional HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/tvri/index.m3u8
-#EXTINF:-1 tvg-id="TVRINasional.id" data-source="Goblog TV" group-title="TV Indonesia",TVRI Nasional HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/tvri/index.m3u8
+#EXTINF:-1 tvg-id="TVRINasional.id" data-source="Goblog TV" group-title="TV Indonesia",TVRI Nasional HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/tvri/index.m3u8
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD
 https://astatv.karaa.web.id/api/s/1053.m3u8
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (Server 2)
 https://astatv.karaa.web.id/api/s/1053.m3u8?c=1
 #EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/indosiar/index.m3u8
-#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/indosiar/index.m3u8
-#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD
-https://astatv.karaa.web.id/api/s/871.m3u8
-#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD (Server 2)
-https://astatv.karaa.web.id/api/s/871.m3u8?c=1
-#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD (Oxygen)
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/indosiar/index.m3u8
+#EXTINF:-1 tvg-id="Indosiar.id" data-source="Goblog TV" group-title="TV Indonesia",Indosiar HD (Oxygen Reg4)
+https://cdn1-reg4.mm.oxygen.id/hls/indosiar/index.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD (Oxygen Reg2)
 https://cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8
-#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/sctv/index.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/sctv/index.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD (Oxygen Reg4)
+https://cdn1-reg4.mm.oxygen.id/hls/sctv/index.m3u8
+#EXTINF:-1 tvg-id="SCTV.id" data-source="Goblog TV" group-title="TV Indonesia",SCTV HD (Oxygen Reg2-B)
+https://cdn5-reg2.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" data-source="Goblog TV" group-title="TV Indonesia",RCTI HD
 https://astatv.karaa.web.id/api/s/6.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" data-source="Goblog TV" group-title="TV Indonesia",RCTI HD (R+)
@@ -43,8 +45,8 @@ https://astatv.karaa.web.id/api/s/5106.m3u8
 https://live.i-news.tv/hls/stream.m3u8
 #EXTINF:-1 tvg-id="iNews.id" data-source="Goblog TV" group-title="Berita",iNews HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/inews/index.m3u8
-#EXTINF:-1 tvg-id="iNews.id" data-source="Goblog TV" group-title="Berita",iNews HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/inews/index.m3u8
+#EXTINF:-1 tvg-id="iNews.id" data-source="Goblog TV" group-title="Berita",iNews HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/inews/index.m3u8
 #EXTINF:-1 tvg-id="ANTV.id" data-source="Goblog TV" group-title="TV Indonesia",ANTV HD
 https://op-flashcon-digdayahd-1.dens.tv/s/s07/01.m3u8
 #EXTINF:-1 tvg-id="ANTV.id" data-source="Goblog TV" group-title="TV Indonesia",ANTV HD (Server 2)
@@ -62,15 +64,13 @@ https://live.cnbcindonesia.com/trans7/smil:trans7.smil/playlist.m3u8
 #EXTINF:-1 tvg-id="Moji.id" data-source="Goblog TV" group-title="TV Indonesia",Moji HD
 https://astatv.karaa.web.id/api/s/950.m3u8
 #EXTINF:-1 tvg-id="Moji.id" data-source="Goblog TV" group-title="TV Indonesia",Moji HD (DensTV)
-https://op-flashcon-digdayahd-1.dens.tv/h/h207/01.m3u8
+https://op-flashcon-digdayahd-1.dens.tv/h/h207/02.m3u8
 #EXTINF:-1 tvg-id="Moji.id" data-source="Goblog TV" group-title="TV Indonesia",Moji HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/moji/index.m3u8
-#EXTINF:-1 tvg-id="Moji.id" data-source="Goblog TV" group-title="TV Indonesia",Moji HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/moji/index.m3u8
+#EXTINF:-1 tvg-id="Moji.id" data-source="Goblog TV" group-title="TV Indonesia",Moji HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/moji/index.m3u8
 #EXTINF:-1 tvg-id="MDTV.id" data-source="Goblog TV" group-title="TV Indonesia",MDTV HD
 https://astatv.karaa.web.id/api/s/2831.m3u8
-#EXTINF:-1 tvg-id="MDTV.id" data-source="Goblog TV" group-title="TV Indonesia",MDTV HD (Server 2)
-https://astatv.karaa.web.id/api/s/5486.m3u8
 #EXTINF:-1 tvg-id="MDTV.id" data-source="Goblog TV" group-title="TV Indonesia",MDTV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/h/h223/02.m3u8
 #EXTINF:-1 tvg-id="MetroTV.id" data-source="Goblog TV" group-title="Berita",Metro TV HD
@@ -81,24 +81,24 @@ https://astatv.karaa.web.id/api/s/14.m3u8
 https://op-flashcon-digdayahd-1.dens.tv/h/h12/01.m3u8
 #EXTINF:-1 tvg-id="MetroTV.id" data-source="Goblog TV" group-title="Berita",Metro TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/metrotv/index.m3u8
-#EXTINF:-1 tvg-id="MetroTV.id" data-source="Goblog TV" group-title="Berita",Metro TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/metrotv/index.m3u8
+#EXTINF:-1 tvg-id="MetroTV.id" data-source="Goblog TV" group-title="Berita",Metro TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/metrotv/index.m3u8
 #EXTINF:-1 tvg-id="KompasTV.id" data-source="Goblog TV" group-title="Berita",Kompas TV HD
 https://astatv.karaa.web.id/api/s/18.m3u8
 #EXTINF:-1 tvg-id="KompasTV.id" data-source="Goblog TV" group-title="Berita",Kompas TV HD (DensTV)
 https://op-flashcon-digdayahd-1.dens.tv/s/s104/index.m3u8
 #EXTINF:-1 tvg-id="KompasTV.id" data-source="Goblog TV" group-title="Berita",Kompas TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/kompastv/index.m3u8
-#EXTINF:-1 tvg-id="KompasTV.id" data-source="Goblog TV" group-title="Berita",Kompas TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/kompastv/index.m3u8
+#EXTINF:-1 tvg-id="KompasTV.id" data-source="Goblog TV" group-title="Berita",Kompas TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/kompastv/index.m3u8
 #EXTINF:-1 tvg-id="tvOne.id" data-source="Goblog TV" group-title="Berita",tvOne HD
 https://astatv.karaa.web.id/api/s/12.m3u8
 #EXTINF:-1 tvg-id="tvOne.id" data-source="Goblog TV" group-title="Berita",tvOne HD (DensTV)
 https://op-group1-densxvisionhd-1.dens.tv/h/h40/01.m3u8
 #EXTINF:-1 tvg-id="tvOne.id" data-source="Goblog TV" group-title="Berita",tvOne HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/tvone/index.m3u8
-#EXTINF:-1 tvg-id="tvOne.id" data-source="Goblog TV" group-title="Berita",tvOne HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/tvone/index.m3u8
+#EXTINF:-1 tvg-id="tvOne.id" data-source="Goblog TV" group-title="Berita",tvOne HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/tvone/index.m3u8
 #EXTINF:-1 tvg-id="RTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV HD
 https://astatv.karaa.web.id/api/s/21.m3u8
 #EXTINF:-1 tvg-id="RTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV HD (Cadangan)
@@ -107,16 +107,16 @@ https://rtvstream.rtv.co.id:4555/hls/rtv.m3u8
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/01.m3u8
 #EXTINF:-1 tvg-id="RTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/rtv/index.m3u8
-#EXTINF:-1 tvg-id="RTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/rtv/index.m3u8
+#EXTINF:-1 tvg-id="RTV.id" data-source="Goblog TV" group-title="TV Indonesia",RTV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/rtv/index.m3u8
 #EXTINF:-1 tvg-id="BTV.id" data-source="Goblog TV" group-title="TV Indonesia",BTV HD
 https://lnd0t3b922.tenbytecdn.com/ta-sg1/90369cf5-6ac2-411d-b3d0-15fae10a2e2c/master.m3u8
 #EXTINF:-1 tvg-id="BTV.id" data-source="Goblog TV" group-title="TV Indonesia",BTV HD (AstaTV)
 https://astatv.karaa.web.id/api/s/28.m3u8
 #EXTINF:-1 tvg-id="BTV.id" data-source="Goblog TV" group-title="TV Indonesia",BTV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/btv/index.m3u8
-#EXTINF:-1 tvg-id="BTV.id" data-source="Goblog TV" group-title="TV Indonesia",BTV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/btv/index.m3u8
+#EXTINF:-1 tvg-id="BTV.id" data-source="Goblog TV" group-title="TV Indonesia",BTV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/btv/index.m3u8
 #EXTINF:-1 tvg-id="CNNIndonesia.id" data-source="Goblog TV" group-title="Berita",CNN Indonesia HD
 https://astatv.karaa.web.id/api/s/26.m3u8
 #EXTINF:-1 tvg-id="CNNIndonesia.id" data-source="Goblog TV" group-title="Berita",CNN Indonesia HD (Live)
@@ -127,78 +127,78 @@ https://astatv.karaa.web.id/api/s/27.m3u8
 https://video.detik.com/livecnbc/smil:cnbctv/playlist.m3u8
 #EXTINF:-1 tvg-id="IDXChannel.id" data-source="Goblog TV" group-title="Berita",IDX Channel HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/idx/index.m3u8
-#EXTINF:-1 tvg-id="IDXChannel.id" data-source="Goblog TV" group-title="Berita",IDX Channel HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/idx/index.m3u8
+#EXTINF:-1 tvg-id="IDXChannel.id" data-source="Goblog TV" group-title="Berita",IDX Channel HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/idx/index.m3u8
 #EXTINF:-1 tvg-id="BeritaSatu.id" data-source="Goblog TV" group-title="Berita",Berita Satu HD
 https://astatv.karaa.web.id/api/s/5474.m3u8
 #EXTINF:-1 tvg-id="BeritaSatu.id" data-source="Goblog TV" group-title="Berita",Berita Satu HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/beritasatu/index.m3u8
-#EXTINF:-1 tvg-id="BeritaSatu.id" data-source="Goblog TV" group-title="Berita",Berita Satu HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/beritasatu/index.m3u8
+#EXTINF:-1 tvg-id="BeritaSatu.id" data-source="Goblog TV" group-title="Berita",Berita Satu HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/beritasatu/index.m3u8
 #EXTINF:-1 tvg-id="SinPoTV.id" data-source="Goblog TV" group-title="Berita",Sin Po TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/sinpotv/index.m3u8
-#EXTINF:-1 tvg-id="SinPoTV.id" data-source="Goblog TV" group-title="Berita",Sin Po TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/sinpotv/index.m3u8
+#EXTINF:-1 tvg-id="SinPoTV.id" data-source="Goblog TV" group-title="Berita",Sin Po TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/sinpotv/index.m3u8
 #EXTINF:-1 tvg-id="ElshintaTV.id" data-source="Goblog TV" group-title="TV Indonesia",Elshinta TV HD
 https://astatv.karaa.web.id/api/s/i10104.m3u8
 #EXTINF:-1 tvg-id="ElshintaTV.id" data-source="Goblog TV" group-title="TV Indonesia",Elshinta TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/elshinta/index.m3u8
-#EXTINF:-1 tvg-id="ElshintaTV.id" data-source="Goblog TV" group-title="TV Indonesia",Elshinta TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/elshinta/index.m3u8
+#EXTINF:-1 tvg-id="ElshintaTV.id" data-source="Goblog TV" group-title="TV Indonesia",Elshinta TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/elshinta/index.m3u8
 #EXTINF:-1 tvg-id="GarudaTV.id" data-source="Goblog TV" group-title="TV Indonesia",Garuda TV HD
 https://astatv.karaa.web.id/api/s/65.m3u8
 #EXTINF:-1 tvg-id="GarudaTV.id" data-source="Goblog TV" group-title="TV Indonesia",Garuda TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/garudatv/index.m3u8
-#EXTINF:-1 tvg-id="GarudaTV.id" data-source="Goblog TV" group-title="TV Indonesia",Garuda TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/garudatv/index.m3u8
+#EXTINF:-1 tvg-id="GarudaTV.id" data-source="Goblog TV" group-title="TV Indonesia",Garuda TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/garudatv/index.m3u8
 #EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV HD
 https://astatv.karaa.web.id/api/s/30.m3u8
 #EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV HD (Siar)
 https://nusantaratv.siar.us/nusantaratv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/nusantaratv/index.m3u8
-#EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/nusantaratv/index.m3u8
+#EXTINF:-1 tvg-id="NusantaraTV.id" data-source="Goblog TV" group-title="TV Indonesia",Nusantara TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/nusantaratv/index.m3u8
 #EXTINF:-1 tvg-id="DAAITV.id" data-source="Goblog TV" group-title="TV Indonesia",DAAI TV HD
 https://pull.daaiplus.com/live-DAAIPLUS/live-DAAIPLUS_HD.m3u8
 #EXTINF:-1 tvg-id="DAAITV.id" data-source="Goblog TV" group-title="TV Indonesia",DAAI TV (AstaTV)
 https://astatv.karaa.web.id/api/s/i10016.m3u8
 #EXTINF:-1 tvg-id="DAAITV.id" data-source="Goblog TV" group-title="TV Indonesia",DAAI TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/daaitv/index.m3u8
-#EXTINF:-1 tvg-id="DAAITV.id" data-source="Goblog TV" group-title="TV Indonesia",DAAI TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/daaitv/index.m3u8
+#EXTINF:-1 tvg-id="DAAITV.id" data-source="Goblog TV" group-title="TV Indonesia",DAAI TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/daaitv/index.m3u8
 #EXTINF:-1 tvg-id="TVRISport.id" data-source="Goblog TV" group-title="Olahraga",TVRI Sport HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/tvrisport/index.m3u8
-#EXTINF:-1 tvg-id="TVRISport.id" data-source="Goblog TV" group-title="Olahraga",TVRI Sport HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/tvrisport/index.m3u8
+#EXTINF:-1 tvg-id="TVRISport.id" data-source="Goblog TV" group-title="Olahraga",TVRI Sport HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/tvrisport/index.m3u8
 #EXTINF:-1 tvg-id="TVRIWorld.id" data-source="Goblog TV" group-title="Berita",TVRI World HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/tvriworld/index.m3u8
-#EXTINF:-1 tvg-id="TVRIWorld.id" data-source="Goblog TV" group-title="Berita",TVRI World HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/tvriworld/index.m3u8
+#EXTINF:-1 tvg-id="TVRIWorld.id" data-source="Goblog TV" group-title="Berita",TVRI World HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/tvriworld/index.m3u8
 #EXTINF:-1 tvg-id="JTV.id" data-source="Goblog TV" group-title="TV Indonesia",JTV Surabaya HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/jtv/index.m3u8
-#EXTINF:-1 tvg-id="JTV.id" data-source="Goblog TV" group-title="TV Indonesia",JTV Surabaya HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/jtv/index.m3u8
+#EXTINF:-1 tvg-id="JTV.id" data-source="Goblog TV" group-title="TV Indonesia",JTV Surabaya HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/jtv/index.m3u8
 #EXTINF:-1 tvg-id="JakTV.id" data-source="Goblog TV" group-title="TV Indonesia",JakTV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/jaktv/index.m3u8
-#EXTINF:-1 tvg-id="JakTV.id" data-source="Goblog TV" group-title="TV Indonesia",JakTV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/jaktv/index.m3u8
+#EXTINF:-1 tvg-id="JakTV.id" data-source="Goblog TV" group-title="TV Indonesia",JakTV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/jaktv/index.m3u8
 #EXTINF:-1 tvg-id="BaliTV.id" data-source="Goblog TV" group-title="TV Indonesia",Bali TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/balitv/index.m3u8
-#EXTINF:-1 tvg-id="BaliTV.id" data-source="Goblog TV" group-title="TV Indonesia",Bali TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/balitv/index.m3u8
+#EXTINF:-1 tvg-id="BaliTV.id" data-source="Goblog TV" group-title="TV Indonesia",Bali TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/balitv/index.m3u8
 #EXTINF:-1 tvg-id="MagnaChannel.id" data-source="Goblog TV" group-title="TV Indonesia",Magna Channel HD
 https://astatv.karaa.web.id/api/s/i10033.m3u8
 #EXTINF:-1 tvg-id="RodjaTV.id" data-source="Goblog TV" group-title="Religi",Rodja TV HD
 https://astatv.karaa.web.id/api/s/110.m3u8
 #EXTINF:-1 tvg-id="RodjaTV.id" data-source="Goblog TV" group-title="Religi",Rodja TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/rodjatv/index.m3u8
-#EXTINF:-1 tvg-id="RodjaTV.id" data-source="Goblog TV" group-title="Religi",Rodja TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/rodjatv/index.m3u8
+#EXTINF:-1 tvg-id="RodjaTV.id" data-source="Goblog TV" group-title="Religi",Rodja TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/rodjatv/index.m3u8
 #EXTINF:-1 tvg-id="SalamTV.id" data-source="Goblog TV" group-title="Religi",Salam TV HD (Oxygen)
 https://cdn1-reg2.mm.oxygen.id/hls/salamtv/index.m3u8
-#EXTINF:-1 tvg-id="SalamTV.id" data-source="Goblog TV" group-title="Religi",Salam TV HD (Oxygen 2)
-https://cdn3-reg2.mm.oxygen.id/hls/salamtv/index.m3u8
+#EXTINF:-1 tvg-id="SalamTV.id" data-source="Goblog TV" group-title="Religi",Salam TV HD (Oxygen Reg3)
+https://cdn1-reg3.mm.oxygen.id/hls/salamtv/index.m3u8
 # Koleksi Lengkap Goblog TV (Semua Playlist Live Event EPL/UCL/Serie A, Liga 1, Nasional & Dunia)
 #EXTINF:-1 data-source="Goblog TV" group-title="Live Event | Live SERIE A",ABU DHABI SPORTS 1
 https://admdn1.cdn.mangomolo.com/adsports1/smil:adsports1.stream.smil/playlist.m3u8
@@ -1676,15 +1676,7 @@ https://astatv.karaa.web.id/api/s/5485.m3u8
 https://astatv.karaa.web.id/api/s/956.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="Film",AXN HD
 https://astatv.karaa.web.id/api/s/280.m3u8
-#EXTINF:-1 data-source="Goblog TV" group-title="Film",Celestial Movies HD
-https://astatv.karaa.web.id/api/s/795.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="Hiburan",MNC Entertainment HD
 https://astatv.karaa.web.id/api/s/725.m3u8
-#EXTINF:-1 data-source="Goblog TV" group-title="Hiburan",Insert Live HD
-https://astatv.karaa.web.id/api/s/5491.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="Hiburan",TV5 Monde HD
 https://astatv.karaa.web.id/api/s/5476.m3u8
-#EXTINF:-1 data-source="Goblog TV" group-title="Hiburan",Fashion TV HD
-https://astatv.karaa.web.id/api/s/5493.m3u8
-#EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",Xtrem Sports HD
-https://astatv.karaa.web.id/api/s/5484.m3u8

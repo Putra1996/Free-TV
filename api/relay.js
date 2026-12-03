@@ -236,6 +236,29 @@ function jsonError(message, status = 400) {
   });
 }
 
+function extractFirstVariantFromManifest(manifestText, baseUrl) {
+  const lines = manifestText.split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim().startsWith('#EXT-X-STREAM-INF:')) {
+      for (let j = i + 1; j < lines.length; j++) {
+        const candidate = lines[j].trim();
+        if (!candidate) continue;
+        if (candidate.startsWith('#')) break;
+        try { return new URL(candidate, baseUrl).href; } catch { return null; }
+      }
+    }
+  }
+  return null;
+}
+
+const HLS_DRM_LOCKED_RE = /#EXT-X-(?:SESSION-)?KEY:[^\r\n]*METHOD=SAMPLE-AES(?:-CTR|-CENC)?\b/i;
+const BANNED_REDIRECT_URL_RE = /\/(?:lancartech-status\/banned|status\/banned|blocked|expired)\//i;
+
+function isPlayableHlsMediaPlaylist(manifestText) {
+  if (!manifestText || HLS_DRM_LOCKED_RE.test(manifestText)) return false;
+  return /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(manifestText);
+}
+
 export default async function handler(request) {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -337,7 +360,7 @@ export default async function handler(request) {
     outHeaders.set('X-Final-Url', currentUrl.href);
 
     if (probeMode) {
-      if (!upstreamRes.ok) {
+      if (!upstreamRes.ok || BANNED_REDIRECT_URL_RE.test(currentUrl.pathname)) {
         return new Response(JSON.stringify({ ok: false, status: 'offline', upstreamStatus: upstreamRes.status, finalUrl: currentUrl.href }), {
           status: 200,
           headers: { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
@@ -347,13 +370,52 @@ export default async function handler(request) {
         ? await decryptOxygenManifestIfNeeded(await upstreamRes.text())
         : '';
       const trimmedProbe = probeText.replace(/^\uFEFF/, '').trimStart();
-      const isOnline = trimmedProbe.startsWith('#EXTM3U')
-        ? /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF|#EXT-X-MEDIA-SEQUENCE/i.test(trimmedProbe)
-        : /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(trimmedProbe)
-          ? true
-          : !isHlsUrlOrType && !isDashUrlOrType && !/text\/html/i.test(contentType);
+      let isOnline = false;
+      if (trimmedProbe.startsWith('#EXTM3U')) {
+        if (HLS_DRM_LOCKED_RE.test(trimmedProbe)) {
+          isOnline = false;
+        } else if (isPlayableHlsMediaPlaylist(trimmedProbe)) {
+          isOnline = true;
+        } else {
+          const variantUrl = extractFirstVariantFromManifest(trimmedProbe, currentUrl.href);
+          if (variantUrl) {
+            try {
+              const parsedVariant = new URL(variantUrl);
+              if (
+                ['http:', 'https:'].includes(parsedVariant.protocol)
+                && !isPrivateOrBlockedHost(parsedVariant.hostname)
+                && parsedVariant.hostname !== reqUrl.hostname
+                && !BANNED_REDIRECT_URL_RE.test(parsedVariant.pathname)
+              ) {
+                const variantAuto = inferAutoHeaders(parsedVariant);
+                const childHeaders = new Headers(upstreamHeaders);
+                if (!queryCarry.ua && variantAuto.ua) childHeaders.set('User-Agent', variantAuto.ua);
+                if (!queryCarry.referer && variantAuto.referer) childHeaders.set('Referer', variantAuto.referer);
+                if (!queryCarry.origin && variantAuto.origin) childHeaders.set('Origin', variantAuto.origin);
+                const childRes = await fetch(parsedVariant.href, {
+                  method: 'GET',
+                  headers: childHeaders,
+                  redirect: 'follow',
+                  signal: abortController.signal,
+                });
+                if (childRes.ok && !BANNED_REDIRECT_URL_RE.test(new URL(childRes.url || parsedVariant.href).pathname)) {
+                  const childDecrypted = await decryptOxygenManifestIfNeeded(await childRes.text());
+                  const childTrimmed = childDecrypted.replace(/^\uFEFF/, '').trimStart();
+                  isOnline = childTrimmed.startsWith('#EXTM3U') && isPlayableHlsMediaPlaylist(childTrimmed);
+                }
+              }
+            } catch {
+              isOnline = false;
+            }
+          }
+        }
+      } else if (/^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(trimmedProbe)) {
+        isOnline = true;
+      } else {
+        isOnline = !isHlsUrlOrType && !isDashUrlOrType && !/text\/html/i.test(contentType);
+      }
       return new Response(JSON.stringify({
-        ok: true,
+        ok: isOnline,
         status: isOnline ? 'online' : 'offline',
         upstreamStatus: upstreamRes.status,
         finalUrl: currentUrl.href,
