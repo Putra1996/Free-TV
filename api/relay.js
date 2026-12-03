@@ -11,8 +11,73 @@ const CORS_HEADERS = {
 };
 
 const DEFAULT_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+const OXYGEN_UA = 'Oxygen TV/5.9 (Linux;Android 10) ExoPlayerLib/2.12.2';
+const OXYGEN_AES_KEY_BYTES = new TextEncoder().encode('oxygenmultimedia');
+const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
 const MAX_REDIRECTS = 5;
 const UPSTREAM_TIMEOUT_MS = 14000;
+let cachedOxygenCryptoKey = null;
+
+function decodeBase64Bytes(raw = '') {
+  const clean = String(raw || '').replace(/[\r\n\s]+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  if (!clean) return null;
+  const padded = clean.padEnd(Math.ceil(clean.length / 4) * 4, '=');
+  const bin = atob(padded);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function getOxygenCryptoKey() {
+  if (!cachedOxygenCryptoKey) {
+    cachedOxygenCryptoKey = crypto.subtle.importKey(
+      'raw',
+      OXYGEN_AES_KEY_BYTES,
+      { name: 'AES-CBC' },
+      false,
+      ['decrypt'],
+    );
+  }
+  return cachedOxygenCryptoKey;
+}
+
+export async function decryptOxygenManifestIfNeeded(rawText = '') {
+  const trimmed = String(rawText || '').replace(/^\uFEFF/, '').trim();
+  if (!trimmed || trimmed.startsWith('#EXTM3U')) return trimmed;
+  const match = OXYGEN_ENCRYPTED_RE.exec(trimmed);
+  if (!match) return rawText;
+  try {
+    const cipherBytes = decodeBase64Bytes(match[1]);
+    const ivBytes = decodeBase64Bytes(match[2]);
+    if (!cipherBytes || !ivBytes || ivBytes.byteLength !== 16) return rawText;
+    const key = await getOxygenCryptoKey();
+    const decryptedBuf = await crypto.subtle.decrypt(
+      { name: 'AES-CBC', iv: ivBytes },
+      key,
+      cipherBytes,
+    );
+    const decoded = new TextDecoder().decode(decryptedBuf).replace(/^\uFEFF/, '').trim();
+    return decoded.startsWith('#EXTM3U') ? decoded : rawText;
+  } catch {
+    return rawText;
+  }
+}
+
+export function ensureDashBaseUrl(xmlText = '', finalUrl = '') {
+  const trimmed = String(xmlText || '');
+  if (!trimmed || !finalUrl || !/<MPD[\s>]/i.test(trimmed)) return trimmed;
+  try {
+    const baseHref = new URL('.', finalUrl).href;
+    const escapedBase = baseHref
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+    const withoutTopBase = trimmed.replace(/(<MPD\b[^>]*>)\s*<BaseURL>[\s\S]*?<\/BaseURL>/i, '$1');
+    return withoutTopBase.replace(/(<MPD\b[^>]*>)/i, `$1<BaseURL>${escapedBase}</BaseURL>`);
+  } catch {
+    return trimmed;
+  }
+}
 
 function isPrivateOrBlockedHost(hostname = '') {
   const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
@@ -64,10 +129,16 @@ function decodeHeadersParam(rawH) {
 
 function inferAutoHeaders(targetUrl) {
   const host = targetUrl.hostname.toLowerCase();
+  if (host.endsWith('.mm.oxygen.id') || host.endsWith('.oxygen.id')) {
+    return {
+      ua: OXYGEN_UA,
+    };
+  }
   if (host.endsWith('.dens.tv') || host === 'dens.tv') {
     return {
       referer: 'https://www.dens.tv/',
       origin: 'https://www.dens.tv',
+      ua: 'DENSGO',
     };
   }
   if (host.endsWith('.rctiplus.id')) {
@@ -80,6 +151,18 @@ function inferAutoHeaders(targetUrl) {
     return {
       referer: 'https://www.visionplus.id/',
       origin: 'https://www.visionplus.id',
+    };
+  }
+  if (host === 'vidsemar.pages.dev' || host.endsWith('.vidiocdn.com') || host.includes('vidio-com')) {
+    return {
+      referer: 'https://m.vidio.com/',
+      origin: 'https://m.vidio.com',
+    };
+  }
+  if (host.endsWith('.cubmu.com') || host.endsWith('.transvision.co.id')) {
+    return {
+      referer: 'https://www.cubmu.com/',
+      origin: 'https://www.cubmu.com',
     };
   }
   if (host.endsWith('.cnnindonesia.com')) {
@@ -199,10 +282,11 @@ export default async function handler(request) {
     ua: reqUrl.searchParams.get('ua') || decodedH['user-agent'] || decodedH['User-Agent'] || '',
   };
   const rewriteMode = reqUrl.searchParams.get('rewrite') !== '0';
+  const probeMode = reqUrl.searchParams.get('probe') === '1';
   const autoHeaders = inferAutoHeaders(currentUrl);
 
   const upstreamHeaders = new Headers();
-  upstreamHeaders.set('User-Agent', queryCarry.ua || DEFAULT_UA);
+  upstreamHeaders.set('User-Agent', queryCarry.ua || autoHeaders.ua || DEFAULT_UA);
   upstreamHeaders.set('Accept', request.headers.get('accept') || '*/*');
   if (queryCarry.referer || autoHeaders.referer) {
     upstreamHeaders.set('Referer', queryCarry.referer || autoHeaders.referer);
@@ -220,7 +304,7 @@ export default async function handler(request) {
     let upstreamRes = null;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       upstreamRes = await fetch(currentUrl.href, {
-        method: request.method,
+        method: probeMode ? 'GET' : request.method,
         headers: upstreamHeaders,
         redirect: 'manual',
         signal: abortController.signal,
@@ -233,6 +317,10 @@ export default async function handler(request) {
           return jsonError('Redirect ke host terlarang ditolak.', 403);
         }
         currentUrl = nextUrl;
+        const hopAuto = inferAutoHeaders(currentUrl);
+        if (!queryCarry.ua && hopAuto.ua) upstreamHeaders.set('User-Agent', hopAuto.ua);
+        if (!queryCarry.referer && hopAuto.referer) upstreamHeaders.set('Referer', hopAuto.referer);
+        if (!queryCarry.origin && hopAuto.origin) upstreamHeaders.set('Origin', hopAuto.origin);
         continue;
       }
       break;
@@ -243,26 +331,67 @@ export default async function handler(request) {
     }
 
     const contentType = upstreamRes.headers.get('content-type') || 'application/octet-stream';
-    const isHlsManifest = rewriteMode
-      && request.method === 'GET'
-      && upstreamRes.ok
-      && (/mpegurl/i.test(contentType) || /\.m3u8(?:\?|$)/i.test(currentUrl.pathname + currentUrl.search));
-
+    const isHlsUrlOrType = /mpegurl/i.test(contentType) || /\.m3u8(?:\?|$)/i.test(currentUrl.pathname + currentUrl.search);
+    const isDashUrlOrType = /dash\+xml/i.test(contentType) || /\.mpd(?:\?|$)/i.test(currentUrl.pathname + currentUrl.search);
     const outHeaders = new Headers(CORS_HEADERS);
     outHeaders.set('X-Final-Url', currentUrl.href);
 
-    if (isHlsManifest) {
+    if (probeMode) {
+      if (!upstreamRes.ok) {
+        return new Response(JSON.stringify({ ok: false, status: 'offline', upstreamStatus: upstreamRes.status, finalUrl: currentUrl.href }), {
+          status: 200,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+        });
+      }
+      const probeText = isHlsUrlOrType || isDashUrlOrType
+        ? await decryptOxygenManifestIfNeeded(await upstreamRes.text())
+        : '';
+      const trimmedProbe = probeText.replace(/^\uFEFF/, '').trimStart();
+      const isOnline = trimmedProbe.startsWith('#EXTM3U')
+        ? /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF|#EXT-X-MEDIA-SEQUENCE/i.test(trimmedProbe)
+        : /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(trimmedProbe)
+          ? true
+          : !isHlsUrlOrType && !isDashUrlOrType && !/text\/html/i.test(contentType);
+      return new Response(JSON.stringify({
+        ok: true,
+        status: isOnline ? 'online' : 'offline',
+        upstreamStatus: upstreamRes.status,
+        finalUrl: currentUrl.href,
+      }), {
+        status: 200,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+      });
+    }
+
+    if (request.method === 'GET' && upstreamRes.ok && isHlsUrlOrType) {
       const bodyText = await upstreamRes.text();
-      const trimmed = bodyText.replace(/^\uFEFF/, '').trimStart();
+      const maybeDecrypted = await decryptOxygenManifestIfNeeded(bodyText);
+      const trimmed = maybeDecrypted.replace(/^\uFEFF/, '').trimStart();
       if (trimmed.startsWith('#EXTM3U')) {
-        const rewritten = rewriteHlsPlaylist(trimmed, currentUrl.href, reqUrl.origin, rawH, queryCarry);
+        const payload = rewriteMode
+          ? rewriteHlsPlaylist(trimmed, currentUrl.href, reqUrl.origin, rawH, queryCarry)
+          : trimmed;
         outHeaders.set('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
         outHeaders.set('Cache-Control', 'no-store, max-age=0');
-        return new Response(rewritten, { status: upstreamRes.status, headers: outHeaders });
+        return new Response(payload, { status: upstreamRes.status, headers: outHeaders });
       }
       outHeaders.set('Content-Type', contentType);
       outHeaders.set('Cache-Control', 'no-store');
       return new Response(bodyText, { status: upstreamRes.status, headers: outHeaders });
+    }
+
+    if (request.method === 'GET' && upstreamRes.ok && isDashUrlOrType) {
+      const dashText = await upstreamRes.text();
+      const trimmedDash = dashText.replace(/^\uFEFF/, '').trimStart();
+      if (/^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(trimmedDash)) {
+        const normalizedDash = ensureDashBaseUrl(trimmedDash, currentUrl.href);
+        outHeaders.set('Content-Type', 'application/dash+xml; charset=utf-8');
+        outHeaders.set('Cache-Control', 'no-store, max-age=0');
+        return new Response(normalizedDash, { status: upstreamRes.status, headers: outHeaders });
+      }
+      outHeaders.set('Content-Type', contentType);
+      outHeaders.set('Cache-Control', 'no-store');
+      return new Response(dashText, { status: upstreamRes.status, headers: outHeaders });
     }
 
     outHeaders.set('Content-Type', contentType);
@@ -270,8 +399,7 @@ export default async function handler(request) {
       const val = upstreamRes.headers.get(passHeader);
       if (val) outHeaders.set(passHeader, val);
     }
-    const isManifestLike = /dash\+xml|\.mpd(?:\?|$)/i.test(`${contentType} ${currentUrl.pathname}`);
-    outHeaders.set('Cache-Control', isManifestLike ? 'no-store, max-age=0' : 'public, max-age=15');
+    outHeaders.set('Cache-Control', isDashUrlOrType ? 'no-store, max-age=0' : 'public, max-age=15');
 
     return new Response(request.method === 'HEAD' ? null : upstreamRes.body, {
       status: upstreamRes.status,

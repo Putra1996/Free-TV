@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isCleanStaticStreamUrl } from '../../lib/playlist.mjs';
-import { hasCapableStreamRelay, probeStreamViaBridge } from './https-relay.js';
+import { hasCapableStreamRelay, isEncryptedOxygenStream, probeStreamViaBridge } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 const ONLINE_TTL_MS = 90 * 1000;
@@ -26,6 +26,7 @@ export function evaluateChannelPlayability(channel) {
     const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin);
     const hasRelay = hasCapableStreamRelay();
     if (hasLockedHeaders && !hasRelay) return 'offline';
+    if (!hasRelay && isEncryptedOxygenStream(channel.url)) return 'offline';
     if (!hasRelay && !isCleanStaticStreamUrl(channel.url)) return 'offline';
   }
   return null;

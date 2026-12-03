@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
-import { fetchPlaylistViaBridge, hasCapableStreamRelay } from './https-relay.js';
+import { fetchPlaylistViaBridge, hasCapableStreamRelay, isEncryptedOxygenStream } from './https-relay.js';
 import { clearChannelHealthCache } from './channel-health.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
@@ -108,7 +108,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v14';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v15';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
@@ -199,6 +199,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v11');
       localStorage.removeItem('tivora.preset-pack.v12');
       localStorage.removeItem('tivora.preset-pack.v13');
+      localStorage.removeItem('tivora.preset-pack.v14');
     } catch {}
     const packApplied = readStorage(PRESET_PACK_STORAGE_KEY, null) === 'applied';
     if (!packApplied) clearChannelHealthCache();
@@ -604,8 +605,8 @@ export function sortRecommended(channels, statusMap = {}) {
   // Pre-sort so browser-friendly streams (without Referer/Origin header locks) claim the primary recommended slot first
   const orderedInput = staticWithoutCustomRelay
     ? [...channels].sort((a, b) => {
-        const aLocked = (a.drm?.type === 'widevine' ? 4 : 0) + (Boolean(a.headers?.referer || a.headers?.origin) ? 2 : 0) + (/^http:\/\//i.test(a.url || '') ? 1 : 0);
-        const bLocked = (b.drm?.type === 'widevine' ? 4 : 0) + (Boolean(b.headers?.referer || b.headers?.origin) ? 2 : 0) + (/^http:\/\//i.test(b.url || '') ? 1 : 0);
+        const aLocked = (a.drm?.type === 'widevine' ? 4 : 0) + (isEncryptedOxygenStream(a.url) ? 3 : 0) + (Boolean(a.headers?.referer || a.headers?.origin) ? 2 : 0) + (/^http:\/\//i.test(a.url || '') ? 1 : 0);
+        const bLocked = (b.drm?.type === 'widevine' ? 4 : 0) + (isEncryptedOxygenStream(b.url) ? 3 : 0) + (Boolean(b.headers?.referer || b.headers?.origin) ? 2 : 0) + (/^http:\/\//i.test(b.url || '') ? 1 : 0);
         return aLocked - bLocked;
       })
     : channels;
@@ -615,7 +616,7 @@ export function sortRecommended(channels, statusMap = {}) {
     const name = canonicalChannelBaseKey(channel.name);
     const index = normalizedRecs.indexOf(name);
     const lockedPenalty = staticWithoutCustomRelay
-      ? ((channel.drm?.type === 'widevine' ? 25 : 0) + ((channel.headers?.referer || channel.headers?.origin) ? 12 : 0))
+      ? ((channel.drm?.type === 'widevine' ? 25 : 0) + (isEncryptedOxygenStream(channel.url) ? 18 : 0) + ((channel.headers?.referer || channel.headers?.origin) ? 12 : 0))
       : 0;
     let rank = (index < 0 || seen.has(name) ? 100 : index) + lockedPenalty;
     const health = statusMap[channel.id];

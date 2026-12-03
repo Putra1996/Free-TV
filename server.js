@@ -1,4 +1,5 @@
 import express from 'express';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import zlib from 'node:zlib';
@@ -11,6 +12,25 @@ import { createMediaSigner, rewriteManifest } from './lib/media-tokens.mjs';
 import { createCompatibilityRouter } from './lib/compatibility.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
+const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
+const OXYGEN_KEY = Buffer.from('oxygenmultimedia', 'utf8');
+
+function decryptOxygenManifestSync(rawText = '') {
+  const trimmed = String(rawText || '').replace(/^\uFEFF/, '').trim();
+  if (!trimmed || trimmed.startsWith('#EXTM3U')) return trimmed;
+  const match = OXYGEN_ENCRYPTED_RE.exec(trimmed);
+  if (!match) return rawText;
+  try {
+    const cipherBuf = Buffer.from(match[1].replace(/[\r\n\s]+/g, '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    const ivBuf = Buffer.from(match[2].replace(/[\r\n\s]+/g, '').replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+    if (ivBuf.length !== 16 || !cipherBuf.length) return rawText;
+    const decipher = crypto.createDecipheriv('aes-128-cbc', OXYGEN_KEY, ivBuf);
+    const decoded = Buffer.concat([decipher.update(cipherBuf), decipher.final()]).toString('utf8').replace(/^\uFEFF/, '').trim();
+    return decoded.startsWith('#EXTM3U') ? decoded : rawText;
+  } catch {
+    return rawText;
+  }
+}
 
 function compressJson(app) {
   app.use((req, res, next) => {
@@ -245,21 +265,22 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
       const prefix = peek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
       const contentType = String(response.headers['content-type'] || '').toLowerCase();
       const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(url);
-      if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType)) {
-        const fullText = prefix.includes('#EXTINF') || prefix.includes('#EXT-X-TARGETDURATION')
+      if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType) || looksHlsUrl) {
+        const rawFullText = prefix.includes('#EXTINF') || prefix.includes('#EXT-X-TARGETDURATION')
           ? prefix
           : (await readLimited(response, 256 * 1024)).toString('utf8');
         response.destroy();
-        if (/#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(fullText)) {
+        const fullText = decryptOxygenManifestSync(rawFullText);
+        if (fullText.startsWith('#EXTM3U') && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(fullText)) {
           status = 'online';
-        } else {
+        } else if (fullText.startsWith('#EXTM3U')) {
           const variantUrl = extractFirstVariantUrl(fullText, finalUrl || url);
           if (variantUrl) {
             const childRes = await fetchUpstream(variantUrl, { headers, signal, timeoutMs: 4500 });
-            const childPeek = await peekResponse(childRes.response);
+            const childRaw = (await readLimited(childRes.response, 256 * 1024)).toString('utf8');
             childRes.response.destroy();
-            const childPrefix = childPeek.toString('utf8', 0, 1024).replace(/^﻿/, '').trimStart();
-            if (childPrefix.startsWith('#EXTM3U') && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childPrefix)) {
+            const childText = decryptOxygenManifestSync(childRaw).replace(/^﻿/, '').trimStart();
+            if (childText.startsWith('#EXTM3U') && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childText)) {
               status = 'online';
             }
           }
@@ -317,8 +338,13 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
       const peek = await peekResponse(response);
       const prefix = peek.toString('utf8', 0, 240).replace(/^﻿/, '').trimStart();
       const contentType = String(response.headers['content-type'] || '').toLowerCase();
-      if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType)) {
-        const content = (await readLimited(response, 4 * 1024 * 1024)).toString('utf8');
+      const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(finalUrl || resource.url);
+      if (prefix.startsWith('#EXTM3U') || /mpegurl/.test(contentType) || (looksHlsUrl && !/^<\?xml|^<MPD[\s>]/i.test(prefix))) {
+        const rawContent = (await readLimited(response, 4 * 1024 * 1024)).toString('utf8');
+        const content = decryptOxygenManifestSync(rawContent);
+        if (!content.trimStart().startsWith('#EXTM3U')) {
+          throw new Error('Sumber tidak mengembalikan manifest HLS yang valid.');
+        }
         if (!res.destroyed) res.type('application/vnd.apple.mpegurl').send(rewriteManifest(content, finalUrl, resource.headers, signer.sign));
       } else if (/dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(prefix)) {
         const content = (await readLimited(response, 4 * 1024 * 1024)).toString('utf8');
