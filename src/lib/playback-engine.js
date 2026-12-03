@@ -538,7 +538,12 @@ export class PlaybackEngine {
       }
     });
     hls.on(this.Hls.Events.ERROR, (_event, data) => {
-      if (!this.active(pipeline) || pipeline.hls !== hls || !data.fatal) return;
+      if (!this.active(pipeline) || pipeline.hls !== hls) return;
+      const status = data.response?.code || data.networkDetails?.status || 0;
+      // A blocked playlist is permanent for this server, even if hls.js labels
+      // a level-load error nonfatal. Surface it immediately for auto-failover.
+      if (status === 422) { this.networkFailure(pipeline, data); return; }
+      if (!data.fatal) return;
       if (data.type === this.Hls.ErrorTypes.MEDIA_ERROR) this.mediaFailure(pipeline, [this.video.error?.message, data.error?.message, data.mimeType].filter(Boolean).join(' '));
       else this.networkFailure(pipeline, data);
     });
@@ -609,6 +614,12 @@ export class PlaybackEngine {
   networkFailure(pipeline, data = {}) {
     if (!this.active(pipeline)) return;
     const status = data.response?.code || data.networkDetails?.status || 0;
+    if (status === 422) {
+      let message = data.response?.text || 'Sumber siaran tidak dapat diputar. Coba server lain.';
+      try { const body = JSON.parse(data.networkDetails?.responseText || data.response?.data || '{}'); if (body.error) message = body.error; } catch {}
+      this.fail(pipeline, message);
+      return;
+    }
     if (
       !pipeline.source?.direct
       && !pipeline.conversion

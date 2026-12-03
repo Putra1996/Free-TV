@@ -1,12 +1,12 @@
 import { extractNestedPlaylistUrls, extractRedirectUrl, findMirroredPlaylistSlug, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
 import { assetUrl, hasEdgeRelay } from './runtime.js';
+import { unplayableHlsManifest, unplayableHlsUrl } from '../../lib/hls-validation.mjs';
 
 const RELAY_STORAGE_KEY = 'tivora.relay-url.v1';
 const AUTO_RELAY_HOST_RE = /(?:^|\.)(?:dens\.tv|rctiplus\.id|mncnow\.id|visionplus\.id|mm\.oxygen\.id|oxygen\.id|cnnindonesia\.com|cnbcindonesia\.com|detik\.com)$/i;
 const OXYGEN_HOST_RE = /(?:^|\.)(?:mm\.oxygen\.id|oxygen\.id)$/i;
 const OXYGEN_AES_KEY_BYTES = new TextEncoder().encode('oxygenmultimedia');
 const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
-const HLS_DRM_LOCKED_RE = /#EXT-X-(?:SESSION-)?KEY:[^\r\n]*METHOD=SAMPLE-AES(?:-CTR|-CENC)?\b/i;
 const BANNED_REDIRECT_URL_RE = /\/(?:lancartech-status\/banned|status\/banned|blocked|expired)\//i;
 let cachedOxygenSubtleKey = null;
 
@@ -270,6 +270,8 @@ export async function fetchResourceViaBridge(rawUrl, {
 } = {}) {
   const doFetch = bindFetch(fetchImpl);
   const parsed = new URL(rawUrl);
+  const urlIssue = unplayableHlsUrl(parsed.href);
+  if (urlIssue) throw Object.assign(new Error(urlIssue.message), { status: 422, code: urlIssue.code });
   const httpsPage = isHttpsPage();
   const candidates = [];
   const hasLockedHeaders = Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin || upstreamHeaders['user-agent']));
@@ -334,6 +336,11 @@ export async function fetchResourceViaBridge(rawUrl, {
       });
 
       if (!response.ok) {
+        if (response.status === 422) {
+          let message = 'Sumber siaran tidak dapat diputar. Coba server lain.';
+          try { message = (await response.json())?.error || message; } catch {}
+          throw Object.assign(new Error(message), { status: 422 });
+        }
         if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && [401, 402, 403, 429].includes(response.status)) {
           const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
@@ -349,6 +356,8 @@ export async function fetchResourceViaBridge(rawUrl, {
         : (candidate.id === 'direct' || candidate.id === 'https-upgrade') && response.url && /^https?:\/\//i.test(response.url)
           ? response.url
           : candidate.upstreamUrl;
+      const redirectedIssue = unplayableHlsUrl(resolvedUpstreamUrl);
+      if (redirectedIssue) throw Object.assign(new Error(redirectedIssue.message), { status: 422, code: redirectedIssue.code });
 
       if (expectManifest) {
         const rawText = await response.text();
@@ -364,6 +373,7 @@ export async function fetchResourceViaBridge(rawUrl, {
               headers,
               binary,
               expectManifest,
+              allowGateways,
               onDirectCorsBlocked,
               _redirectDepth: _redirectDepth + 1,
             });
@@ -398,6 +408,7 @@ export async function fetchResourceViaBridge(rawUrl, {
 
       return { response, upstreamUrl: resolvedUpstreamUrl, via: candidate.id };
     } catch (error) {
+      if (error?.status === 422) throw error;
       lastError = error;
       if (candidate.id === 'direct' && !signal?.aborted) {
         directFailedNetworkOrCors = true;
@@ -602,6 +613,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
 }
 
 export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis.fetch, allowGateways, upstreamHeaders = null } = {}) {
+  if (unplayableHlsUrl(url)) return 'offline';
   const passiveBrowserProbe = allowGateways === undefined
     ? (fetchImpl === globalThis.fetch && isHttpsPage() && !hasCapableStreamRelay())
     : !allowGateways;
@@ -642,7 +654,6 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
   }
 
   try {
-    const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(url);
     const { response, upstreamUrl } = await fetchResourceViaBridge(url, {
       signal,
       timeoutMs: 6500,
@@ -651,6 +662,7 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
       allowGateways: !passiveBrowserProbe,
     });
     if (BANNED_REDIRECT_URL_RE.test(upstreamUrl || url)) return 'offline';
+    const looksHlsUrl = /\.m3u8(?:\?|$)/i.test(upstreamUrl || url) || /\.m3u8(?:\?|$)/i.test(url);
     const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase();
     let sample = '';
     let firstByte = -1;
@@ -660,10 +672,10 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
       const rawText = await response.text();
       const maybeDecrypted = await maybeDecryptClientManifest(rawText);
       const trimmed = maybeDecrypted.replace(/^﻿/, '').trimStart();
-      if (!trimmed.startsWith('#EXTM3U') || HLS_DRM_LOCKED_RE.test(trimmed)) return 'offline';
+      if (!trimmed.startsWith('#EXTM3U') || unplayableHlsManifest(trimmed, upstreamUrl || url)) return 'offline';
       if (/#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(trimmed)) return 'online';
       const variantUrl = extractFirstVariantFromManifest(trimmed, upstreamUrl || url);
-      if (!variantUrl || BANNED_REDIRECT_URL_RE.test(variantUrl)) return 'offline';
+      if (!variantUrl || BANNED_REDIRECT_URL_RE.test(variantUrl) || unplayableHlsUrl(variantUrl)) return 'offline';
       const child = await fetchResourceViaBridge(variantUrl, {
         signal,
         timeoutMs: 5500,
@@ -673,8 +685,8 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
         allowGateways: !passiveBrowserProbe,
       });
       if (BANNED_REDIRECT_URL_RE.test(child.upstreamUrl || variantUrl)) return 'offline';
-      const childText = child.preloadedText ?? await child.response.text();
-      if (HLS_DRM_LOCKED_RE.test(childText)) return 'offline';
+      const childText = await maybeDecryptClientManifest(child.preloadedText ?? await child.response.text());
+      if (!childText.trimStart().startsWith('#EXTM3U') || unplayableHlsManifest(childText, child.upstreamUrl || variantUrl)) return 'offline';
       return /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-STREAM-INF/i.test(childText) ? 'online' : 'offline';
     }
 
@@ -699,7 +711,7 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
     }
 
     if (sample.startsWith('#EXTM3U')) {
-      return /#EXTINF|#EXT-X-STREAM-INF|#EXT-X-TARGETDURATION/i.test(sample) ? 'online' : 'offline';
+      return !unplayableHlsManifest(sample, upstreamUrl || url) && /#EXTINF|#EXT-X-STREAM-INF|#EXT-X-TARGETDURATION/i.test(sample) ? 'online' : 'offline';
     }
     if (/dash\+xml/.test(contentType) || /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(sample)) {
       return 'online';
@@ -789,51 +801,41 @@ export function createStaticBridgeHlsLoader(fetchImpl = globalThis.fetch, { onDi
         binary: !isTextPlaylist,
         expectManifest: isTextPlaylist,
         onDirectCorsBlocked: context.type === 'manifest' ? onDirectCorsBlocked : null,
-      }).then(
-        async ({ response, preloadedText, upstreamUrl }) => {
-          if (stats.aborted) return null;
-          stats.loading.first = Math.max(performance.now(), stats.loading.start + 1);
-          const data = isTextPlaylist ? (preloadedText ?? await response.text()) : await response.arrayBuffer();
-          if (stats.aborted) return null;
-          if (
-            isTextPlaylist
-            && typeof data === 'string'
-            && HLS_DRM_LOCKED_RE.test(data)
-          ) {
-            throw Object.assign(
-              new Error('Siaran ini dikunci DRM Widevine/FairPlay (SAMPLE-AES) oleh penyedia.'),
-              { status: 403, drmLocked: true },
-            );
-          }
-          if (
-            context.type === 'manifest'
-            && typeof data === 'string'
-            && /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(data.trimStart())
-            && typeof onDashDetected === 'function'
-          ) {
-            if (onDashDetected(upstreamUrl)) return null;
-          }
-          const size = typeof data === 'string' ? data.length : data.byteLength;
-          stats.loading.end = Math.max(performance.now(), stats.loading.first + 1);
-          stats.loaded = size;
-          stats.total = size;
-          stats.chunkCount = 1;
-          stats.bwEstimate = (size * 8000) / Math.max(1, stats.loading.end - stats.loading.start);
-          return { data, response, upstreamUrl };
-        },
-        error => {
-          if (stats.aborted || error?.switchedToNative) return null;
-          if (error?.name === 'AbortError') {
-            callbacks.onTimeout?.(stats, context, null);
-            return null;
-          }
-          callbacks.onError?.({ code: error?.status || 0, text: error?.message || 'Network error' }, context, null, stats);
-          return null;
-        },
-      ).then(result => {
+      }).then(async ({ response, preloadedText, upstreamUrl }) => {
+        if (stats.aborted) return null;
+        stats.loading.first = Math.max(performance.now(), stats.loading.start + 1);
+        const data = isTextPlaylist ? (preloadedText ?? await response.text()) : await response.arrayBuffer();
+        if (stats.aborted) return null;
+        const issue = isTextPlaylist && typeof data === 'string' ? unplayableHlsManifest(data, upstreamUrl) : null;
+        if (issue) throw Object.assign(new Error(issue.message), { status: 422, code: issue.code });
+        if (
+          context.type === 'manifest'
+          && typeof data === 'string'
+          && /^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(data.trimStart())
+          && typeof onDashDetected === 'function'
+        ) {
+          if (onDashDetected(upstreamUrl)) return null;
+        }
+        const size = typeof data === 'string' ? data.length : data.byteLength;
+        stats.loading.end = Math.max(performance.now(), stats.loading.first + 1);
+        stats.loaded = size;
+        stats.total = size;
+        stats.chunkCount = 1;
+        stats.bwEstimate = (size * 8000) / Math.max(1, stats.loading.end - stats.loading.start);
+        return { data, response, upstreamUrl };
+      }).then(result => {
         if (!result || stats.aborted) return;
         callbacks.onProgress?.(stats, context, result.data, result.response);
         callbacks.onSuccess({ url: result.upstreamUrl, data: result.data, code: result.response.status || 200 }, stats, context, result.response);
+      }, error => {
+        // This handler must also catch errors thrown while validating/decrypting
+        // the response above, not just failures of the initial fetch.
+        if (stats.aborted || error?.switchedToNative) return;
+        if (error?.name === 'AbortError') {
+          callbacks.onTimeout?.(stats, context, null);
+          return;
+        }
+        callbacks.onError?.({ code: error?.status || 0, text: error?.message || 'Network error' }, context, null, stats);
       });
     }
   };

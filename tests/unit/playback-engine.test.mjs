@@ -155,6 +155,20 @@ test('authorization and missing-source failures do not trigger conversion or ret
   } finally { engine.dispose(); }
 });
 
+test('a rejected HLS level is surfaced immediately for server failover, even when nonfatal', async () => {
+  const { engine, client } = harness();
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    const hls = FakeHls.instances[0];
+    hls.emit('error', { fatal: false, type: 'network', response: { code: 422, text: 'Siaran dibatasi hak siar.' } });
+    assert.equal(engine.state.status, 'error');
+    assert.match(engine.state.error, /hak siar/i);
+    assert.equal(hls.restarts, 0);
+    assert.equal(hls.destroyed, true);
+    assert.equal(client.acquisitions.length, 0);
+  } finally { engine.dispose(); }
+});
+
 test('actual media progress clears a stale recovery overlay without a new playing event', async () => {
   const { engine, video } = harness();
   try {
