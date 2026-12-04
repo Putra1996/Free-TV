@@ -11,7 +11,7 @@ import { PlaybackClient } from './lib/playback-client.js';
 import { installTvNavigation, isRemoteBack } from './lib/tv-navigation.js';
 import { guideCoverage, useProgrammeGuide } from './lib/use-programme-guide.js';
 import { normalizeProgrammeSearch, programmeMatchesQuery, programmesForChannel, programmeStatus } from '../lib/programme-guide.mjs';
-import { EXAMPLE_SOURCES, canFailoverBetweenChannels, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isLiveEventChannel, isUnverifiableEventListing, redactSource } from '../lib/playlist.mjs';
+import { EXAMPLE_SOURCES, canFailoverBetweenChannels, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isCommunityEventSource, isLiveEventChannel, isUnverifiableEventListing, redactSource } from '../lib/playlist.mjs';
 
 const PAGE_SIZE = 36;
 const HOME_CARD_LIMIT = 18;
@@ -117,6 +117,10 @@ export default function App() {
   const catalogChannels = useMemo(() => library.channels.filter(channel => !isUnverifiableEventListing(channel, now)), [library.channels, now]);
   const favoriteSet = useMemo(() => new Set(library.favorites), [library.favorites]);
   const channelById = useMemo(() => new Map(catalogChannels.map(channel => [channel.id, channel])), [catalogChannels]);
+  const staleActiveCommunity = Boolean(activeChannel && isCommunityEventSource(activeChannel.sourceUrl) && !channelById.has(activeChannel.id));
+  // Keep an ongoing stream playing if its listing disappears, but no longer
+  // present the old match name as the identity of a reused event URL.
+  const playerChannel = staleActiveCommunity ? { ...activeChannel, name: 'Acara komunitas · jadwal tidak tersedia' } : activeChannel;
   const favoriteChannels = useMemo(() => catalogChannels.filter(channel => favoriteSet.has(channel.id)), [catalogChannels, favoriteSet]);
   const historyChannels = useMemo(() => library.history.map(item => { const channel = channelById.get(item.id); return channel ? { ...channel, watchedAt: item.at } : null; }).filter(Boolean), [channelById, library.history]);
   const guideProgrammeMap = useMemo(() => {
@@ -132,6 +136,7 @@ export default function App() {
   const liveHubChannels = useMemo(() => catalogChannels.filter(channel => guideProgrammeMap.has(channel.id) || isLiveEventChannel(channel) || ['Sepak Bola', 'Badminton', 'Olahraga Voli', 'Olahraga'].includes(channel.category)), [catalogChannels, guideProgrammeMap]);
   const strictLiveEventCount = useMemo(() => catalogChannels.filter(channel => isLiveEventChannel(channel)).length, [catalogChannels]);
   const activeSources = useMemo(() => library.sources.filter(source => source.enabled), [library.sources]);
+  const communityEventSource = activeSources.find(source => source.type === 'url' && isCommunityEventSource(source.url));
   const hideOffline = Boolean(library.settings.hideOffline);
   const hasModal = Boolean(importState || activeChannel || helpOpen || confirmation);
 
@@ -144,12 +149,22 @@ export default function App() {
 
   useEffect(() => {
     const tickMs = page === 'live' ? 10000 : 30000;
-    setNow(Date.now());
-    const interval = setInterval(() => setNow(Date.now()), tickMs);
-    return () => clearInterval(interval);
+    const updateClock = () => setNow(Date.now());
+    const onVisible = () => { if (document.visibilityState === 'visible') updateClock(); };
+    updateClock();
+    const interval = setInterval(updateClock, tickMs);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
   }, [page]);
 
   useEffect(() => () => { toastTimers.current.forEach(clearTimeout); }, []);
+
+  useEffect(() => {
+    if (page !== 'live' || library.loading || !communityEventSource) return;
+    if (Date.now() - Number(communityEventSource.updatedAt || 0) > 45_000) {
+      library.syncLiveSources().catch(() => {});
+    }
+  }, [page, library.loading, library.syncLiveSources, communityEventSource?.id, communityEventSource?.updatedAt]);
 
   const navigate = useCallback(next => {
     setPage(next);
@@ -692,7 +707,7 @@ export default function App() {
         <div className="setting-row"><div><strong>Daftar favorit</strong><p>{library.favorites.length} channel ditandai sebagai favorit.</p></div><button className="button button-secondary button-small" disabled={!library.favorites.length} onClick={() => setConfirmation({ title: 'Kosongkan daftar favorit?', description: 'Semua penanda favorit akan dihapus. Playlist Anda tetap tersimpan.', actionLabel: 'Kosongkan favorit', action: () => { library.setFavorites([]); notify('Daftar favorit dikosongkan.'); } })}>Kosongkan</button></div>
       </section>
     </div>
-    <aside className="about-card"><BrandMark /><h2>TV minimalis, fitur penuh.</h2><p>Terintegrasi dengan repositori GeulisTV, Bone TV, Goblog TV &amp; Nusantara dengan pemindai Online/Offline realtime dan arsitektur hemat RAM.</p><div className="about-version"><span>Versi aplikasi</span><strong>2.4.0 · Minimalis</strong></div><div className="about-version"><span>Repositori bundel</span><strong>{EXAMPLE_SOURCES.length} Repo Aktif</strong></div><div className="about-version"><span>Mesin pemutar</span><strong>Multi-Server HLS / DASH / TS</strong></div><div className="about-note"><ShieldCheck size={18} /><p>Tidak menyediakan siaran berbayar, melewati DRM tertutup, atau memuat gambar latar berat.</p></div><button className="text-button" onClick={() => setHelpOpen(true)}>Panduan &amp; pintasan<ArrowUpRight size={15} /></button></aside>
+    <aside className="about-card"><BrandMark /><h2>TV minimalis, fitur penuh.</h2><p>Terintegrasi dengan repositori GeulisTV, Bone TV, Goblog TV &amp; Nusantara dengan pemindai Online/Offline realtime dan arsitektur hemat RAM.</p><div className="about-version"><span>Versi aplikasi</span><strong>2.4.0 · Minimalis</strong></div><div className="about-version"><span>Repositori bundel</span><strong>{EXAMPLE_SOURCES.length} Repo Aktif</strong></div><div className="about-version"><span>Mesin pemutar</span><strong>Multi-Server HLS / DASH / TS</strong></div><div className="about-note"><ShieldCheck size={18} /><p>Hak siar sumber komunitas tidak dijamin. Tivora tidak melewati DRM tertutup atau memuat gambar latar berat.</p></div><button className="text-button" onClick={() => setHelpOpen(true)}>Panduan &amp; pintasan<ArrowUpRight size={15} /></button></aside>
   </div>;
 
   const renderPlaylists = () => <>
@@ -1010,6 +1025,7 @@ export default function App() {
                 <div>
                   <strong>Daftar playlist &amp; panduan · {wibClockLive} WIB</strong>
                   <p>Pembaruan playlist dicoba berkala · Sinkronisasi berhasil terakhir: {library.lastLiveSyncAt ? timeAgo(library.lastLiveSyncAt) : 'belum ada dalam sesi ini'}</p>
+                  {communityEventSource && <p>Acara komunitas Xoilac: {communityEventSource.syncing ? 'memuat playlist' : communityEventSource.lastError ? 'pembaruan gagal; daftar lama akan disembunyikan' : communityEventSource.channels.length ? `playlist diambil ${timeAgo(communityEventSource.updatedAt)}` : 'belum ada daftar yang dapat ditampilkan'}. Jadwal tidak memastikan isi siaran atau hak siar.</p>}
                 </div>
               </div>
               <div className="live-realtime-stats">
@@ -1115,7 +1131,7 @@ export default function App() {
     </div>
 
     {importState && <ImportDialog onClose={() => setImportState(null)} onImported={handleImport} onLoadRecommendedPack={handleLoadRecommendedPack} initialSource={importState} />}
-    {activeChannel && <Suspense fallback={<div className="player-lazy-loading"><LoaderCircle className="spin" size={30} /><span>Menyiapkan pemutar…</span></div>}><Player channel={activeChannel} channels={recommended} favorites={library.favorites} healthStatuses={health.statuses} onHealthUpdate={health.markChannelStatus} onProbeAlternates={health.probeTargetsQuietly} onFavorite={toggleFavorite} onPlay={selectChannelDirect} onClose={() => setActiveChannel(null)} settings={library.settings} channelQualities={library.channelQualities} onChannelQuality={library.setChannelQuality} onGlobalQuality={library.applyGlobalQuality} onSettings={library.setSettings} onWatched={library.markWatched} notify={notify} /></Suspense>}
+    {playerChannel && <Suspense fallback={<div className="player-lazy-loading"><LoaderCircle className="spin" size={30} /><span>Menyiapkan pemutar…</span></div>}><Player channel={playerChannel} communityListingStale={staleActiveCommunity} channels={recommended} favorites={library.favorites} healthStatuses={health.statuses} onHealthUpdate={health.markChannelStatus} onProbeAlternates={health.probeTargetsQuietly} onFavorite={toggleFavorite} onPlay={selectChannelDirect} onClose={() => setActiveChannel(null)} settings={library.settings} channelQualities={library.channelQualities} onChannelQuality={library.setChannelQuality} onGlobalQuality={library.applyGlobalQuality} onSettings={library.setSettings} onWatched={library.markWatched} notify={notify} /></Suspense>}
     {helpOpen && <Modal title="Minimalis di luar, bertenaga di dalam." description="Panduan cepat fitur Tivora." onClose={() => setHelpOpen(false)} className="help-modal"><div className="help-steps"><div><span>01</span><section><h3>Multi-Repositori Terintegrasi (GeulisTV, Bone TV, Goblog TV)</h3><p>Gunakan bilah <b>Repositori</b> di Beranda atau menu <b>Kelola Repositori</b> untuk menyaring ratusan saluran dari GeulisTV, Bone TV, Goblog TV, dan Nusantara. Bila satu saluran memiliki banyak sumber, tombol <b>Multi-Server</b> otomatis muncul di pemutar.</p></section></div><div><span>02</span><section><h3>Pindai Saluran &amp; Jadwal Acara</h3><p>Klik <b>Pindai Saluran</b> untuk memeriksa respons sumber. Gunakan pencarian dan filter waktu untuk mencari jadwal yang tersedia dari panduan komunitas; jadwal tidak menjamin siaran.</p></section></div><div><span>03</span><section><h3>Fitur Pemutar Lengkap (Nomor CH, Timer Tidur, Rasio, Mode Audio)</h3><p>Ketik angka <b>0–9</b> saat menonton untuk pindah channel ala TV, atur <b>Timer Tidur</b> (15–90 menit), ubah <b>Rasio Layar</b> (<kbd>R</kbd>), atau nyalakan <b>Mode Audio</b> (<kbd>A</kbd>) untuk hemat daya.</p></section></div></div><div className="shortcut-section"><h3><Keyboard size={17} />Jalan pintas keyboard</h3><div><span>Cari channel / repo</span><kbd>/</kbd><span>atau</span><kbd>Ctrl K</kbd></div><div><span>Tambah repo / playlist</span><kbd>N</kbd></div><div><span>Pindah nomor channel di pemutar</span><kbd>0</kbd>–<kbd>9</kbd></div><div><span>Navigasi remot TV</span><kbd>↑↓←→</kbd><span>OK untuk memilih</span></div><div><span>Channel sebelumnya / berikutnya</span><kbd>CH ±</kbd><span>atau Page Up / Down</span></div><div><span>Rasio layar / Mode Audio</span><kbd>R</kbd><kbd>A</kbd></div><div><span>Layar penuh / Suara / Tutup</span><kbd>F</kbd><kbd>M</kbd><kbd>Esc</kbd></div></div><div className="modal-actions"><button className="button button-primary" onClick={() => setHelpOpen(false)}>Siap menonton<ArrowRight size={16} /></button></div></Modal>}
     {confirmation && <Modal title={confirmation.title} description={confirmation.description} onClose={() => setConfirmation(null)} className="confirm-modal"><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirmation(null)}>Batal</button><button className="button button-danger" onClick={() => { confirmation.action(); setConfirmation(null); }}><Trash2 size={16} />{confirmation.actionLabel}</button></div></Modal>}
     <div className="toast-stack" aria-live="polite">{toasts.map(toast => <div key={toast.id} className={`toast toast-${toast.type}`} role="status">{toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <CircleHelp size={18} />}<span>{toast.message}</span><button className="tiny-button" aria-label="Tutup notifikasi" onClick={() => setToasts(previous => previous.filter(item => item.id !== toast.id))}><X size={15} /></button></div>)}</div>

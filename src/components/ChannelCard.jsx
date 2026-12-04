@@ -2,7 +2,7 @@ import { memo, useState } from 'react';
 import { Clock3, Heart, Play, RefreshCw } from 'lucide-react';
 import ChannelLogo, { brandFor } from './ChannelLogo.jsx';
 import { formatProgrammeWindow, programmeStatus } from '../../lib/programme-guide.mjs';
-import { extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
+import { extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 export function ChannelHealthBadge({ status, compact = false }) {
   if (!status || status === 'unknown') return null;
@@ -27,10 +27,12 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
   const isChecking = healthStatus === 'checking';
   const liveMeta = extractLiveEventMeta(channel);
   const isLiveItem = isLiveEventChannel(channel);
+  const communityEvent = isCommunityEventSource(channel.sourceUrl);
   const metaSubtitle = watchedAt
-    || (isLiveItem && liveMeta.repoSources.length > 0
-      ? `${liveMeta.repoSources.join(', ')} · ${channel.category}`
-      : channel.category);
+    || (communityEvent ? `${channel.sourceName || 'Acara komunitas'} · ${channel.category}`
+      : isLiveItem && liveMeta.repoSources.length > 0
+        ? `${liveMeta.repoSources.join(', ')} · ${channel.category}`
+        : channel.category);
   const preview = programmes[0];
 
   return (
@@ -63,6 +65,7 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
               {showQuality && channel.quality && <em>{channel.quality}</em>}
             </span>
           </span>
+          {communityEvent && <span className="channel-event-note"><Clock3 size={11} /> Jadwal playlist komunitas · tayangan dan hak siar belum dipastikan</span>}
           {preview && <span className="channel-programme-preview">
             <span className="programme-preview-status"><Clock3 size={11} />{programmeStatus(preview, now) === 'current' ? 'Menurut jadwal · sedang tayang' : 'Mendatang'}</span>
             <strong title={preview.title}>{preview.title}</strong>

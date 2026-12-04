@@ -178,7 +178,8 @@ test('Deep Audit 3: Zero decorative images, compact eager bundle (<135 KB gzip),
 test('Deep Audit 4: Classification accuracy & Live Event source fidelity across Bone TV, Geulis TV, and Goblog TV ecosystems', () => {
   // Mirror slug resolution across all newly added sub-repos
   assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/bang-joe/update/main/Playlist.m3u'), 'bonetv');
-  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/bang-joe/autoupdate/main/xoilac.m3u'), 'bonetv');
+  // This changing event feed is not the static Bone TV mirror.
+  assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/bang-joe/autoupdate/main/xoilac.m3u'), null);
   assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/srhady/axsports/main/playlist.m3u'), 'bonetv');
   assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/Clasherstore/Trrertv/main/Search'), 'geulistv');
   assert.equal(findMirroredPlaylistSlug('https://raw.githubusercontent.com/AFDigitalTV/Channel/main/TV'), 'geulistv');

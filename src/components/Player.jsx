@@ -8,7 +8,7 @@ import { PlaybackEngine, INITIAL_PLAYBACK_STATE } from '../lib/playback-engine.j
 import { remoteKey } from '../lib/tv-navigation.js';
 import { hasCapableStreamRelay, isEncryptedOxygenStream } from '../lib/https-relay.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
-import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
+import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 const ASPECT_MODES = [
   { id: 'fit', label: 'Otomatis' },
@@ -128,7 +128,7 @@ function serverVariantBadge(srv, idx) {
   return `Server ${idx + 1}${repoShort ? ` · ${repoShort}` : ''}`;
 }
 
-export default function Player({ channel, channels, favorites, healthStatuses = {}, onHealthUpdate, onProbeAlternates, onFavorite, onPlay, onClose, settings, channelQualities = {}, onChannelQuality, onGlobalQuality, onSettings, onWatched, notify }) {
+export default function Player({ channel, communityListingStale = false, channels, favorites, healthStatuses = {}, onHealthUpdate, onProbeAlternates, onFavorite, onPlay, onClose, settings, channelQualities = {}, onChannelQuality, onGlobalQuality, onSettings, onWatched, notify }) {
   const videoRef = useRef(null);
   const stageRef = useRef(null);
   const engineRef = useRef(null);
@@ -519,9 +519,11 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
     ? (channels.find(item => item.number === Number(zapDigits)) || channels[Number(zapDigits) - 1] || null)
     : null;
   const playerLiveMeta = extractLiveEventMeta(channel);
-  const playerEyebrowDetail = isLiveEventChannel(channel) && playerLiveMeta.repoSources.length > 0
-    ? playerLiveMeta.repoSources.join(' / ').toUpperCase()
-    : 'PEMUTAR TIVORA';
+  const communityEvent = isCommunityEventSource(channel.sourceUrl);
+  const playerEyebrowDetail = communityEvent ? 'ACARA KOMUNITAS · XOILAC'
+    : isLiveEventChannel(channel) && playerLiveMeta.repoSources.length > 0
+      ? playerLiveMeta.repoSources.join(' / ').toUpperCase()
+      : 'PEMUTAR TIVORA';
 
   return (
     <Modal title={`Pemutar ${channel.name}`} onClose={onClose} onBack={handleBack} closeOnBackdrop={false} hideHeader className={`player-modal ${viewportFullscreen ? 'player-modal-viewport' : ''}`}>
@@ -589,7 +591,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
             {status === 'playing' && (
               <div className="video-live-label">
                 <span className="live-dot" />
-                {playback.isLive ? 'LANGSUNG' : 'VIDEO'}
+                {playback.isLive ? (communityEvent ? 'LIVE EDGE' : 'LANGSUNG') : 'VIDEO'}
                 {playback.height > 0 && <span>{playback.height}p</span>}
               </div>
             )}
@@ -651,7 +653,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
                   videoRef.current.muted = value === 0;
                 }}
               />
-              <button className={`live-control ${status === 'playing' ? 'is-playing' : ''}`} disabled={!playback.isLive || !playback.height} onClick={() => engineRef.current?.goLive()} title="Kembali ke siaran langsung">
+              <button className={`live-control ${status === 'playing' ? 'is-playing' : ''}`} disabled={!playback.isLive || !playback.height} onClick={() => engineRef.current?.goLive()} title={communityEvent ? 'Ke bagian terbaru sumber, bukan bukti tayangan langsung' : 'Kembali ke siaran langsung'}>
                 <span />{playback.isLive ? 'LIVE' : 'VIDEO'}
               </button>
               <div className="control-spacer" />
@@ -681,6 +683,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
                 <ChannelHealthBadge status={status === 'playing' || status === 'ready' ? 'online' : status === 'error' ? 'offline' : healthStatuses[channel.id]} compact />
               </div>
               <p>{channel.category}<span>•</span>{channel.sourceName}</p>
+              {communityEvent && <p className="community-playback-note" role={communityListingStale ? 'status' : undefined}>{communityListingStale ? 'Daftar acara kedaluwarsa atau berubah; nama pertandingan disembunyikan.' : 'Jadwal dari playlist komunitas; isi tayangan, siaran langsung, dan hak siar belum dipastikan.'}</p>}
               {serverGroup.length > 1 && (
                 <div className="alternate-sources-row" role="group" aria-label="Pilihan server siaran">
                   <span><Server size={12} /> Multi-Server:</span>

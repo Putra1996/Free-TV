@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, duplicateChannelsConflict, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, isQuarantinedStreamUrl, knownCatalogIdentity, parseM3U, resolveIndonesianStationIdentity, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, COMMUNITY_EVENT_SOURCE, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, carryForwardCommunityEventDates, communityEventChannelId, curateCommunityEventChannels, duplicateChannelsConflict, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isCommunityEventSource, isLiveEventChannel, isQuarantinedStreamUrl, isUnverifiableEventListing, knownCatalogIdentity, parseM3U, resolveIndonesianStationIdentity, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, hasCapableStreamRelay, isEncryptedOxygenStream } from './https-relay.js';
 import { clearChannelHealthCache } from './channel-health.js';
@@ -27,6 +27,13 @@ export function useStoredState(key, initial, normalize = identity) {
 
 function decorateStaticChannels(channels) {
   return channels.map(channel => ({ ...channel, logoUrl: channel.logo || '' }));
+}
+
+function curateCommunitySource(source) {
+  if (!isCommunityEventSource(source?.url)) return source;
+  const original = Array.isArray(source.channels) ? source.channels : [];
+  const channels = curateCommunityEventChannels(original);
+  return { ...source, channels, skipped: (Number(source.skipped) || 0) + original.length - channels.length };
 }
 
 export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = globalThis.fetch) {
@@ -71,7 +78,7 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
     }
     if (content.length > 12 * 1024 * 1024) throw new Error('Ukuran playlist melebihi batas 12 MB.');
     const parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });
-    return {
+    return curateCommunitySource({
       id: `pl-${stableId(parsedUrl.href)}`,
       name: title || parsedUrl.hostname,
       url: parsedUrl.href,
@@ -80,7 +87,7 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
       updatedAt: Date.now(),
       type: 'url',
       enabled: true,
-    };
+    });
   }
   throw new Error('Fitur ini memerlukan mode server Tivora.');
 }
@@ -100,7 +107,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
     }
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'Permintaan tidak berhasil. Coba lagi.');
-    return result;
+    return curateCommunitySource(result);
   } catch (error) {
     if (error.name === 'AbortError') throw new Error(signal?.aborted ? 'Permintaan dibatalkan.' : 'Sumber terlalu lama merespons. Coba lagi nanti.');
     if (error instanceof TypeError) throw new Error('Tidak dapat terhubung ke server aplikasi. Periksa koneksi Anda.');
@@ -109,6 +116,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
 }
 
 const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v20';
+const COMMUNITY_EVENT_MIGRATION_KEY = 'tivora.community-events.v1';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
@@ -191,6 +199,19 @@ function buildSeedSource(candidate) {
   };
 }
 
+function seedCommunityEventSource(sources) {
+  let community = sources.find(source => source.type === 'url' && isCommunityEventSource(source.url));
+  const hasEnabledBone = sources.some(source => source.enabled && source.type === 'url' && findMirroredPlaylistSlug(source.url) === 'bonetv');
+  const alreadyOffered = readStorage(COMMUNITY_EVENT_MIGRATION_KEY, null) === 'applied';
+  if (!community && !alreadyOffered && hasEnabledBone) {
+    community = buildSeedSource(COMMUNITY_EVENT_SOURCE);
+    sources.push(community);
+  }
+  const age = Date.now() - Number(community?.updatedAt || 0);
+  const needsSync = Boolean(community?.enabled && (!community.channels.length || age > 60_000 || age < -60_000));
+  return needsSync ? { id: community.id, name: community.name, url: community.url } : null;
+}
+
 export function useLibrary() {
   // Lazy initializer upgrades legacy external URLs to clean same-origin mirrors
   // and ensures all 6 default playlists populate with real channels.
@@ -219,7 +240,9 @@ export function useLibrary() {
           .map(source => ({
             ...source,
             enabled: source.enabled !== false,
-            updatedAt: Number.isFinite(Number(source.updatedAt)) && Number(source.updatedAt) > 0 ? Number(source.updatedAt) : Date.now(),
+            updatedAt: Number.isFinite(Number(source.updatedAt)) && Number(source.updatedAt) > 0
+              ? Number(source.updatedAt)
+              : (isCommunityEventSource(source.url) ? 0 : Date.now()),
             syncing: false,
             channels: source.channels.filter(channel => channel && typeof channel.id === 'string' && typeof channel.name === 'string' && typeof channel.url === 'string'),
           }))
@@ -271,7 +294,7 @@ export function useLibrary() {
             continue;
           }
         }
-        migrated.push({ ...source, channels: sanitizedChannels });
+        migrated.push(curateCommunitySource({ ...source, channels: sanitizedChannels }));
       }
     }
 
@@ -281,7 +304,8 @@ export function useLibrary() {
     });
 
     if (rawStored !== null && packApplied && !upgradedLegacySource && !hasEmptyPreset) {
-      return { sources: migrated, needsPresetSync: false, forceFreshPresets: false };
+      const needsCommunitySync = seedCommunityEventSource(migrated);
+      return { sources: migrated, needsPresetSync: false, forceFreshPresets: false, needsCommunitySync };
     }
 
     const existingIds = new Set(migrated.map(item => item.id));
@@ -293,7 +317,8 @@ export function useLibrary() {
         existingIds.add(seed.id);
       }
     }
-    return { sources: seeded, needsPresetSync: true, forceFreshPresets: !packApplied };
+    const needsCommunitySync = seedCommunityEventSource(seeded);
+    return { sources: seeded, needsPresetSync: true, forceFreshPresets: !packApplied, needsCommunitySync };
   });
 
   const [sources, setSources] = useState(() => bootState.sources);
@@ -311,6 +336,8 @@ export function useLibrary() {
   const [liveSyncing, setLiveSyncing] = useState(false);
   const [lastLiveSyncAt, setLastLiveSyncAt] = useState(0);
   const liveSyncBusyRef = useRef(false);
+  const liveSyncCursorRef = useRef(0);
+  const sourceSyncGenerationRef = useRef(new Map());
   const sourcesRef = useRef(sources);
   sourcesRef.current = sources;
   const booted = useRef(false);
@@ -346,14 +373,24 @@ export function useLibrary() {
     if (clearOverrides) setChannelQualities({});
   }, [setSettings, setChannelQualities]);
 
+  const beginSourceSync = useCallback(id => {
+    const next = (sourceSyncGenerationRef.current.get(id) || 0) + 1;
+    sourceSyncGenerationRef.current.set(id, next);
+    return next;
+  }, []);
+  const isCurrentSourceSync = useCallback((id, generation) => sourceSyncGenerationRef.current.get(id) === generation, []);
+
   const addSource = useCallback(source => {
+    // A manual import replaces any older in-flight refresh for this source.
+    beginSourceSync(source.id);
     const cleanSource = { ...source, syncing: false, lastError: source.lastError || '' };
     setSources(previous => previous.some(item => item.id === cleanSource.id) ? previous.map(item => item.id === cleanSource.id ? cleanSource : item) : [...previous, cleanSource]);
     setInitialized(true); setBootstrapError('');
-  }, []);
+  }, [beginSourceSync]);
 
   const syncPresetBatch = useCallback(async (candidates, { fresh = false } = {}) => {
-    const seeds = candidates.map(buildSeedSource);
+    const seeds = candidates.map(candidate => ({ ...buildSeedSource(candidate), ...(candidate.id ? { id: candidate.id } : {}) }));
+    const generations = seeds.map(seed => beginSourceSync(seed.id));
     setSources(previous => {
       const byId = new Map(previous.map(item => [item.id, item]));
       const next = [...previous];
@@ -379,16 +416,19 @@ export function useLibrary() {
       while (cursor < candidates.length) {
         const index = cursor++;
         const candidate = candidates[index];
-        const href = new URL(sanitizePlaylistUrlInput(candidate.url)).href;
-        const targetId = `pl-${stableId(href)}`;
+        const { url: href, id: targetId } = seeds[index];
+        const generation = generations[index];
+        if (!isCurrentSourceSync(targetId, generation)) continue;
         try {
           const result = await api('/api/playlist', { name: candidate.name, url: href, fresh });
+          if (!isCurrentSourceSync(targetId, generation)) continue;
           added++;
           totalChannels += result.channels.length;
-          setSources(previous => previous.map(item => (item.id === targetId ? { ...result, enabled: item.enabled ?? true, syncing: false, lastError: '' } : item)));
+          setSources(previous => previous.map(item => (item.id === targetId ? { ...carryForwardCommunityEventDates(result, item), id: item.id, enabled: item.enabled ?? true, syncing: false, lastError: '' } : item)));
           setLoading(false);
           setBootstrapError('');
         } catch (error) {
+          if (!isCurrentSourceSync(targetId, generation)) continue;
           lastError = error;
           setSources(previous => previous.map(item => (item.id === targetId ? { ...item, syncing: false, lastError: error.message } : item)));
         }
@@ -404,7 +444,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v18');
     } catch {}
     return { added, total: candidates.length, totalChannels, lastError };
-  }, []);
+  }, [beginSourceSync, isCurrentSourceSync]);
 
   const loadDefault = useCallback(async () => {
     setBootstrapError('');
@@ -431,9 +471,9 @@ export function useLibrary() {
   }, [syncPresetBatch]);
 
   useEffect(() => {
-    if (!booted.current && bootState.needsPresetSync) {
+    if (!booted.current && (bootState.needsPresetSync || bootState.needsCommunitySync)) {
       booted.current = true;
-      const toSync = bootState.forceFreshPresets
+      const toSync = !bootState.needsPresetSync ? [] : bootState.forceFreshPresets
         ? [
             ...REQUIRED_PRESET_SOURCES,
             ...EXAMPLE_SOURCES.slice(REQUIRED_PRESET_SOURCES.length).filter(candidate => {
@@ -446,8 +486,9 @@ export function useLibrary() {
             const found = bootState.sources.find(item => item.id === id);
             return !found || found.channels.length === 0;
           });
+      if (bootState.needsCommunitySync) toSync.unshift(bootState.needsCommunitySync);
       if (toSync.length) {
-        syncPresetBatch(toSync, { fresh: Boolean(bootState.forceFreshPresets) }).finally(() => {
+        syncPresetBatch(toSync, { fresh: Boolean(bootState.forceFreshPresets || bootState.needsCommunitySync) }).finally(() => {
           setLoading(false);
           setInitialized(true);
         });
@@ -463,6 +504,11 @@ export function useLibrary() {
     try {
       const persisted = sources.map(compactSourceForStorage);
       localStorage.setItem('tivora.playlists.v1', JSON.stringify(persisted));
+      // Record the one-time offer only after the source itself is durable.
+      // Removing or disabling it later must remain the viewer's choice.
+      if (sources.some(source => source.type === 'url' && isCommunityEventSource(source.url))) {
+        localStorage.setItem(COMMUNITY_EVENT_MIGRATION_KEY, JSON.stringify('applied'));
+      }
       setStorageError(false);
     } catch { setStorageError(true); }
   }, [sources, initialized]);
@@ -483,7 +529,14 @@ export function useLibrary() {
         if (channel.identityConflict) { conflictingIds.add(channel.id); continue; }
         const cleanName = String(channel.name || '').replace(/^[,;]+\s*/, '').trim() || channel.name;
         const category = inferCategory(cleanName, channel.group || channel.category || '', channel.url || '');
-        const incomingCandidate = { ...channel, name: cleanName, category };
+        const incomingCandidate = {
+          ...channel, name: cleanName, category,
+          sourceUrl: source.url || '', sourceUpdatedAt: source.updatedAt,
+        };
+        // Old, already-hidden fixture labels often reuse a live event URL. Drop
+        // those before conflict detection, but keep genuine ambiguous entries
+        // quarantined above and continue checking all remaining identities.
+        if (isUnverifiableEventListing(incomingCandidate)) continue;
         const channelRepoTag = channel.providerTag || sourceRepoTag;
 
         if (map.has(channel.id)) {
@@ -501,19 +554,28 @@ export function useLibrary() {
           if (!existing.sourceIds.includes(source.id)) existing.sourceIds.push(source.id);
           if (!existing.sourceNames.includes(source.name)) existing.sourceNames.push(source.name);
           if (channelRepoTag && !existing.repoTags.includes(channelRepoTag)) existing.repoTags.push(channelRepoTag);
-          if (!existing.providerTag && channelRepoTag) existing.providerTag = channelRepoTag;
-          if (!existing.drm && channel.drm) existing.drm = channel.drm;
-          if (!existing.streamKind && channel.streamKind) existing.streamKind = channel.streamKind;
+          if (isCommunityEventSource(incomingCandidate.sourceUrl) && !isCommunityEventSource(existing.sourceUrl)) {
+            // Preserve the community feed's curated fields and attribution even
+            // if a matching, dated listing in another source was encountered first.
+            const { eventStart, eventEnd, ...prior } = existing;
+            map.set(channel.id, {
+              ...prior, ...incomingCandidate, id: existing.id, sourceName: source.name,
+              sourceIds: existing.sourceIds, sourceNames: existing.sourceNames, repoTags: existing.repoTags,
+              providerTag: '', number: existing.number,
+            });
+          } else if (!isCommunityEventSource(existing.sourceUrl)) {
+            if (!existing.providerTag && channelRepoTag) existing.providerTag = channelRepoTag;
+            if (!existing.drm && channel.drm) existing.drm = channel.drm;
+            if (!existing.streamKind && channel.streamKind) existing.streamKind = channel.streamKind;
+          }
           continue;
         }
 
         const logoUrl = staticRuntime && channel.logoUrl?.startsWith('/api/image') ? (channel.logo || '') : channel.logoUrl;
         variantsById.set(channel.id, [incomingCandidate]);
         map.set(channel.id, {
-          ...channel,
-          name: cleanName,
+          ...incomingCandidate,
           logoUrl,
-          category,
           ...(channelRepoTag && !channel.providerTag ? { providerTag: channelRepoTag } : {}),
           sourceIds: [source.id],
           sourceNames: [source.name],
@@ -524,7 +586,11 @@ export function useLibrary() {
         });
       }
     }
-    const list = [...map.values()].filter(channel => !conflictingIds.has(channel.id));
+    const list = [...map.values()]
+      .filter(channel => !conflictingIds.has(channel.id))
+      .map(channel => isCommunityEventSource(channel.sourceUrl)
+        ? { ...channel, id: communityEventChannelId(channel) }
+        : channel);
     if (!staticWithoutCustomRelay) return list;
     return list
       .sort((a, b) => {
@@ -537,9 +603,20 @@ export function useLibrary() {
   const refreshSource = useCallback(async id => {
     const source = sources.find(item => item.id === id);
     if (!source || source.type !== 'url') throw new Error('Unggah ulang file untuk memperbarui playlist lokal.');
-    try { const next = await api('/api/playlist', { url: source.url, name: source.name, fresh: true }); addSource({ ...next, enabled: source.enabled }); setLastLiveSyncAt(Date.now()); return next; }
-    catch (error) { setSources(previous => previous.map(item => item.id === id ? { ...item, lastError: error.message } : item)); throw error; }
-  }, [sources, addSource]);
+    const generation = beginSourceSync(id);
+    try {
+      const next = await api('/api/playlist', { url: source.url, name: source.name, fresh: true });
+      if (!isCurrentSourceSync(id, generation)) throw new Error('Pembaruan sumber telah digantikan atau dibatalkan.');
+      setSources(previous => previous.map(item => item.id === id
+        ? { ...carryForwardCommunityEventDates(next, item), id: item.id, enabled: item.enabled, syncing: false, lastError: '' }
+        : item));
+      setLastLiveSyncAt(Date.now());
+      return next;
+    } catch (error) {
+      if (isCurrentSourceSync(id, generation)) setSources(previous => previous.map(item => item.id === id ? { ...item, syncing: false, lastError: error.message } : item));
+      throw error;
+    }
+  }, [sources, beginSourceSync, isCurrentSourceSync]);
 
   const syncLiveSources = useCallback(async ({ allEnabled = false } = {}) => {
     if (liveSyncBusyRef.current) return 0;
@@ -547,27 +624,52 @@ export function useLibrary() {
     const targets = allEnabled
       ? currentSources
       : currentSources.filter(item => {
+          // Retry the automatic feed even when its first fetch failed or all
+          // entries were filtered out; its name need not contain "event".
+          if (isCommunityEventSource(item.url)) return true;
           const slug = findMirroredPlaylistSlug(item.url);
           if (slug) return slug === 'bonetv' || slug === 'geulistv' || slug === 'goblogtv' || slug === 'olahraga' || slug === 'utama';
           return /live|event|sport|olahraga|bola|match|bone|geulis|goblog/i.test(`${item.name} ${item.url}`)
             || item.channels?.some(ch => ch.category === 'Live Event' || ch.category === 'Sepak Bola');
         });
     if (!targets.length) return 0;
+    const eventFeeds = targets.filter(item => isCommunityEventSource(item.url));
+    const others = targets.filter(item => !isCommunityEventSource(item.url));
+    let selected;
+    if (allEnabled) selected = targets;
+    else {
+      selected = eventFeeds.slice(0, 6);
+      const slots = Math.min(6 - selected.length, others.length);
+      const start = others.length ? liveSyncCursorRef.current % others.length : 0;
+      for (let i = 0; i < slots; i++) selected.push(others[(start + i) % others.length]);
+      if (others.length) liveSyncCursorRef.current = (start + slots) % others.length;
+    }
     liveSyncBusyRef.current = true;
     setLiveSyncing(true);
     let updatedCount = 0;
     try {
-      for (const target of targets.slice(0, 6)) {
+      for (const target of selected) {
+        // A viewer may disable or remove a later target while another fetch is
+        // in flight; do not start new requests for that source afterwards.
+        const current = sourcesRef.current.find(item => item.id === target.id);
+        if (!current?.enabled || current.type !== 'url' || current.url !== target.url) continue;
+        const generation = beginSourceSync(target.id);
         try {
           const next = await api('/api/playlist', { url: target.url, name: target.name, fresh: true });
+          if (!isCurrentSourceSync(target.id, generation)) continue;
           updatedCount++;
           setSources(previous => previous.map(item => (
             item.id === target.id
-              ? { ...next, enabled: item.enabled, syncing: false, lastError: '' }
+              ? { ...carryForwardCommunityEventDates(next, item), id: item.id, enabled: item.enabled, syncing: false, lastError: '' }
               : item
           )));
-        } catch {
-          // Keep existing cached channels intact during background auto-sync
+        } catch (error) {
+          if (!isCurrentSourceSync(target.id, generation)) continue;
+          // Keep the cached copy, but disclose the failure. Dated community
+          // listings disappear once their separately bounded fetch age expires.
+          setSources(previous => previous.map(item => item.id === target.id
+            ? { ...item, syncing: false, lastError: error.message || 'Sumber tidak merespons.' }
+            : item));
         }
       }
       if (updatedCount > 0) setLastLiveSyncAt(Date.now());
@@ -576,7 +678,7 @@ export function useLibrary() {
       liveSyncBusyRef.current = false;
       setLiveSyncing(false);
     }
-  }, []);
+  }, [beginSourceSync, isCurrentSourceSync]);
 
   // Automatic real-time background sync for Live Event & Sports sources
   useEffect(() => {
@@ -603,8 +705,14 @@ export function useLibrary() {
 
   const toggleFavorite = useCallback(id => setFavorites(previous => previous.includes(id) ? previous.filter(item => item !== id) : [...previous, id]), [setFavorites]);
   const markWatched = useCallback(id => setHistory(previous => [{ id, at: Date.now() }, ...previous.filter(item => item.id !== id)].slice(0, 100)), [setHistory]);
-  const removeSource = useCallback(id => setSources(previous => previous.filter(item => item.id !== id)), []);
-  const toggleSource = useCallback(id => setSources(previous => previous.map(item => item.id === id ? { ...item, enabled: !item.enabled } : item)), []);
+  const removeSource = useCallback(id => {
+    beginSourceSync(id);
+    setSources(previous => previous.filter(item => item.id !== id));
+  }, [beginSourceSync]);
+  const toggleSource = useCallback(id => {
+    beginSourceSync(id);
+    setSources(previous => previous.map(item => item.id === id ? { ...item, enabled: !item.enabled, syncing: false } : item));
+  }, [beginSourceSync]);
   return {
     sources, channels, loading, bootstrapError, loadDefault, loadRecommendedPack, addSource, refreshSource, removeSource, toggleSource,
     syncLiveSources, liveSyncing, lastLiveSyncAt,

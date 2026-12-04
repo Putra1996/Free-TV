@@ -3192,6 +3192,11 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .channel-card.has-programmes .channel-play { height: auto; }
 .list-view .channel-card.has-programmes { height: auto; }
 .list-view .channel-card.has-programmes .channel-art { min-height: 76px; align-self: stretch; }
+.channel-event-note { display: flex; align-items: flex-start; gap: 4px; margin-top: 9px; color: #d5cba8; font-size: 10px; line-height: 1.4; }
+.channel-event-note svg { flex: none; margin-top: 1px; }
+:root[data-theme="light"] .channel-event-note { color: #614f29; }
+.playing-info p.community-playback-note { color: #d5cba8; font-size: 11px; line-height: 1.4; }
+:root[data-theme="light"] .playing-info p.community-playback-note { color: #614f29; }
 .channel-programme-preview { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #354332; color: #b2c1a9; font-size: 10px; line-height: 1.4; }
 .channel-programme-preview strong { color: #e3ecd9; font-size: 11px; overflow-wrap: anywhere; }
 .programme-preview-status { display: flex; align-items: center; gap: 4px; color: #bada91; font-weight: 600; }
