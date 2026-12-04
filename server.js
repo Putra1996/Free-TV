@@ -6,7 +6,7 @@ import zlib from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { extractRedirectUrl, findMirroredPlaylistSlug, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, stableId, unwrapPlaylistPayload } from './lib/playlist.mjs';
+import { curateCommunityEventChannels, extractRedirectUrl, findMirroredPlaylistSlug, isCommunityEventSource, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, stableId, unwrapPlaylistPayload } from './lib/playlist.mjs';
 import { requestPublic, readLimited, resolvePublicUrl, closeUpstreamConnections } from './lib/upstream.mjs';
 import { createMediaSigner, rewriteManifest } from './lib/media-tokens.mjs';
 import { createCompatibilityRouter } from './lib/compatibility.mjs';
@@ -130,12 +130,13 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         let content = '';
         let finalUrl = targetUrl;
         let lastError = null;
+        const communityFeed = isCommunityEventSource(url);
         const mirrorSlug = !upstream.requestPublic ? findMirroredPlaylistSlug(url) : null;
         const mirrorFile = mirrorSlug ? path.join(directory, 'public', 'katalog', `${mirrorSlug}.m3u`) : '';
         if (mirrorFile && /\/(?:katalog|playlists)\/[a-z0-9-]+\.m3u$/i.test(url) && fs.existsSync(mirrorFile)) {
           content = fs.readFileSync(mirrorFile, 'utf8');
         }
-        const playlistUAs = [
+        const playlistUAs = communityFeed ? ['Tivora/2.1'] : [
           'OTT Navigator/1.7.4.1 (Linux; Android 13)',
           'GeulisTV/2.0 (Linux; Android 13; ExoPlayerLib/2.19.1)',
           'ExoPlayerLib/2.19.1 (Linux; Android 13) BoneTV/3.0',
@@ -152,7 +153,11 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
           let fallbackText = null;
           for (const ua of playlistUAs) {
             try {
-              const upstreamRes = await fetchUpstream(targetUrl, { headers: { 'user-agent': ua }, signal: controller.signal });
+              const upstreamRes = await fetchUpstream(targetUrl, { headers: { 'user-agent': ua }, signal: controller.signal, allowRedirects: !communityFeed });
+              if (communityFeed && !isCommunityEventSource(upstreamRes.finalUrl)) {
+                upstreamRes.response.destroy();
+                throw new Error('Sumber acara komunitas mengalihkan ke alamat yang tidak dikenal.');
+              }
               const rawText = (await readLimited(upstreamRes.response)).toString('utf8');
               const unwrapped = unwrapPlaylistPayload(rawText);
               finalUrl = upstreamRes.finalUrl;
@@ -177,6 +182,7 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
           }
           const redirected = extractRedirectUrl(hopText, finalUrl);
           if (redirected && redirected !== targetUrl) {
+            if (communityFeed) throw new Error('Sumber acara komunitas mengalihkan ke alamat yang tidak dikenal.');
             targetUrl = redirected;
             continue;
           }
@@ -186,7 +192,11 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
         if (!isRecognizedPlaylist(content) && mirrorFile && fs.existsSync(mirrorFile)) {
           content = fs.readFileSync(mirrorFile, 'utf8');
         }
-        const parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });
+        let parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });
+        if (communityFeed) {
+          const channels = curateCommunityEventChannels(parsed.channels);
+          parsed = { ...parsed, channels, skipped: parsed.skipped + parsed.channels.length - channels.length };
+        }
         result = { ...parsed, fetchedAt: Date.now() };
         if (cache.size >= 10) cache.delete(cache.keys().next().value);
         cache.set(url, result);

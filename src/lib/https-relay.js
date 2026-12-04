@@ -1,4 +1,4 @@
-import { extractNestedPlaylistUrls, extractRedirectUrl, findMirroredPlaylistSlug, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
+import { extractNestedPlaylistUrls, extractRedirectUrl, findMirroredPlaylistSlug, isCommunityEventSource, isRecognizedPlaylist, parseM3U, sanitizePlaylistUrlInput, unwrapPlaylistPayload } from '../../lib/playlist.mjs';
 import { assetUrl, hasEdgeRelay } from './runtime.js';
 import { unplayableHlsManifest, unplayableHlsUrl } from '../../lib/hls-validation.mjs';
 
@@ -511,6 +511,7 @@ async function tryFetchMirroredPlaylist(slug, { signal, doFetch }) {
 export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = globalThis.fetch, _nestedDepth = 0 } = {}) {
   const doFetch = bindFetch(fetchImpl);
   let targetUrl = sanitizePlaylistUrlInput(initialUrl);
+  const communityFeed = isCommunityEventSource(targetUrl);
   let lastError = null;
   let sawHtmlBlock = false;
 
@@ -540,24 +541,29 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
       }
     }
 
-    const baseGateways = orderedGateways({ binary: false, targetProtocol: parsed.protocol });
-    for (const gw of baseGateways) {
-      candidates.push({
-        id: gw.id,
-        requestUrl: gw.buildUrl(parsed.href, { binary: false }),
-        upstreamUrl: parsed.href,
-        jsonWrapper: Boolean(gw.jsonWrapper),
-        timeout: 4800,
-      });
-    }
-    for (const extra of PLAYLIST_EXTRA_GATEWAYS) {
-      candidates.push({
-        id: extra.id,
-        requestUrl: extra.buildUrl(parsed.href),
-        upstreamUrl: parsed.href,
-        jsonWrapper: true,
-        timeout: 4800,
-      });
+    // The automatically added changing feed is fetched only from its stated
+    // source: do not replace it with a proxy's potentially stale copy or try
+    // other gateways when the source denies access.
+    if (!communityFeed) {
+      const baseGateways = orderedGateways({ binary: false, targetProtocol: parsed.protocol });
+      for (const gw of baseGateways) {
+        candidates.push({
+          id: gw.id,
+          requestUrl: gw.buildUrl(parsed.href, { binary: false }),
+          upstreamUrl: parsed.href,
+          jsonWrapper: Boolean(gw.jsonWrapper),
+          timeout: 4800,
+        });
+      }
+      for (const extra of PLAYLIST_EXTRA_GATEWAYS) {
+        candidates.push({
+          id: extra.id,
+          requestUrl: extra.buildUrl(parsed.href),
+          upstreamUrl: parsed.href,
+          jsonWrapper: true,
+          timeout: 4800,
+        });
+      }
     }
 
     let hopRedirectedTo = null;
@@ -571,6 +577,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
           mode: 'cors',
           credentials: 'omit',
           referrerPolicy: 'no-referrer',
+          ...(communityFeed ? { cache: 'no-store', redirect: 'error' } : {}),
           signal: timed.signal,
         });
 
@@ -603,12 +610,15 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
           }
         }
 
+        if (communityFeed && !isCommunityEventSource(resolvedUrl)) {
+          throw new Error('Sumber acara komunitas mengalihkan ke alamat yang tidak dikenal.');
+        }
         const unwrapped = unwrapPlaylistPayload(rawText);
         if (isRecognizedPlaylist(unwrapped)) {
           if (candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && !candidate.jsonWrapper && candidate.id !== 'custom') {
             preferredManifestGatewayId = candidate.id;
           }
-          if (_nestedDepth === 0) {
+          if (!communityFeed && _nestedDepth === 0) {
             const nestedUrls = extractNestedPlaylistUrls(unwrapped, resolvedUrl);
             if (nestedUrls.length > 0) {
               let directChannels = 0;
@@ -631,7 +641,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
         }
 
         const redirected = extractRedirectUrl(unwrapped, resolvedUrl);
-        if (redirected && redirected !== targetUrl) {
+        if (redirected && redirected !== targetUrl && !communityFeed) {
           hopRedirectedTo = redirected;
           break;
         }
@@ -659,6 +669,9 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
 
   if (signal?.aborted) throw Object.assign(new Error('Permintaan dibatalkan.'), { name: 'AbortError' });
 
+  if (communityFeed) {
+    throw new Error('Playlist acara komunitas tidak dapat diambil langsung. Coba lagi nanti.');
+  }
   if (sawHtmlBlock || lastError?.status === 403 || lastError?.status === 401) {
     throw Object.assign(
       new Error('Server playlist membatasi akses browser/CORS publik (wajib User-Agent OTT Navigator / Geulis TV). Anda dapat mengunduh file playlist lewat aplikasi/browser lalu mengunggahnya di tab Unggah file, atau mengatur Relay HTTPS di Pengaturan.'),
