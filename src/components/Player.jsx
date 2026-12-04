@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AlertCircle, ArrowRight, ChevronDown, Clock3, Download, Headphones, Heart, ListVideo, LoaderCircle, Maximize, Minimize, PictureInPicture2, Play, Radio, Ratio, RefreshCw, Search, Server, SkipBack, SkipForward, SlidersHorizontal, Square, Volume2, VolumeX, X } from 'lucide-react';
+import { Activity, AlertCircle, ArrowRight, Cast, ChevronDown, Clock3, Download, Headphones, Heart, ListVideo, LoaderCircle, Maximize, Minimize, PictureInPicture2, Play, Radio, Ratio, RefreshCw, Search, Server, SkipBack, SkipForward, SlidersHorizontal, Square, Volume2, VolumeX, X } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { ChannelHealthBadge } from './ChannelCard.jsx';
 import ChannelLogo from './ChannelLogo.jsx';
@@ -153,6 +153,15 @@ export default function Player({ channel, communityListingStale = false, channel
   const [sleepRemainingMin, setSleepRemainingMin] = useState(0);
   const [zapDigits, setZapDigits] = useState('');
 
+  // Google Cast / Chromecast state
+  const [castAvailable, setCastAvailable] = useState(false);
+  const [castSession, setCastSession] = useState(null);
+  const [castDevice, setCastDevice] = useState(null);
+  const castContextRef = useRef(null);
+  const castRef = useRef(null);
+
+  const RECEIVER_APP_ID = 'CC1AD845'; // Default media receiver app ID
+
   const aspectMode = ASPECT_MODES[aspectIndex] || ASPECT_MODES[0];
   const quality = effectiveQuality(settings.quality, channelQualities, channel.id);
   const preferences = useMemo(() => ({ ...settings, quality }), [settings, quality]);
@@ -200,6 +209,127 @@ export default function Player({ channel, communityListingStale = false, channel
       return next;
     });
   }, [notify]);
+
+  // Google Cast / Chromecast initialization
+  useEffect(() => {
+    const loadCastSdk = () => {
+      if (typeof window === 'undefined') return;
+      if (window.cast && window.cast.framework) {
+        initCast();
+        return;
+      }
+      // Dynamically load Cast Sender SDK
+      const script = document.createElement('script');
+      script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+      script.onload = () => initCast();
+      script.onerror = () => {
+        console.warn('Cast SDK failed to load');
+        setCastAvailable(false);
+      };
+      document.head.appendChild(script);
+    };
+
+    loadCastSdk();
+  }, [channel]);
+
+  const initCast = useCallback(() => {
+    if (!window.cast || !window.cast.framework) {
+      setCastAvailable(false);
+      return;
+    }
+
+    try {
+      const context = cast.framework.CastContext.getInstance();
+      castContextRef.current = context;
+
+      const options = new cast.framework.CastOptions();
+      options.receiverApplicationId = RECEIVER_APP_ID;
+      options.autoJoinPolicy = chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED;
+
+      context.setOptions(options);
+
+      context.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, event => {
+        if (event.sessionState === cast.framework.SessionState.SESSION_STARTED) {
+          const session = context.getCurrentSession();
+          setCastSession(session);
+          setCastDevice(session?.device || null);
+          setCastAvailable(true);
+          notify('Disambungkan ke Chromecast — TV dapat memutar meskipun HP dimatikan.', 'info');
+          if (channel?.url) {
+            loadMediaToCast(session, channel);
+          }
+        } else if (event.sessionState === cast.framework.SessionState.SESSION_ENDED) {
+          setCastSession(null);
+          setCastDevice(null);
+          notify('Putaran Chromecast diakhiri.', 'info');
+        } else if (event.sessionState === cast.framework.SessionState.SESSION_FAILED) {
+          setCastSession(null);
+          setCastDevice(null);
+          notify('Gagal terhubung ke Chromecast.', 'error');
+        }
+      });
+
+      setCastAvailable(true);
+    } catch (error) {
+      console.warn('Cast initialization failed:', error);
+      setCastAvailable(false);
+    }
+  }, [channel]);
+
+  const loadMediaToCast = useCallback((session, ch) => {
+    if (!session || !ch?.url) return;
+    try {
+      const mediaInfo = new chrome.cast.media.MediaInfo(ch.url, 'application/vnd.apple.mpegurl');
+      mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
+      mediaInfo.metadata.title = ch.name;
+      mediaInfo.metadata.subtitle = ch.category || 'TV Indonesia';
+      if (ch.logoUrl) {
+        mediaInfo.metadata.images = [{ url: ch.logoUrl }];
+      }
+      mediaInfo.customData = { channelName: ch.name, channelId: ch.id };
+
+      const request = new chrome.cast.media.LoadRequest(mediaInfo);
+      session.load(request).then(() => {
+        notify('Siaran ditonton di TV via Chromecast.', 'info');
+      }).catch(error => {
+        console.warn('Cast load failed:', error);
+        notify('Gagal memuat siaran ke TV.', 'error');
+      });
+    } catch (error) {
+      console.warn('Cast load error:', error);
+    }
+  }, []);
+
+  const requestCastSession = useCallback(() => {
+    if (!castContextRef.current) return;
+    try {
+      castContextRef.current.requestSession().then(session => {
+        setCastSession(session);
+        setCastDevice(session?.device || null);
+        if (channel?.url) {
+          loadMediaToCast(session, channel);
+        }
+      }).catch(error => {
+        console.warn('Cast session request failed:', error);
+        notify('Gagal membuka sesi Chromecast.', 'error');
+      });
+    } catch (error) {
+      console.warn('Cast session error:', error);
+    }
+  }, [channel, loadMediaToCast]);
+
+  const stopCastSession = useCallback(() => {
+    if (!castContextRef.current) return;
+    try {
+      castContextRef.current.endCurrentSession(true);
+      setCastSession(null);
+      setCastDevice(null);
+    } catch (error) {
+      console.warn('Cast stop error:', error);
+    }
+  }, []);
+
+  const isCasting = Boolean(castSession);
 
   const cycleAspectRatio = useCallback(() => {
     setAspectIndex(prev => {
@@ -552,6 +682,18 @@ export default function Player({ channel, communityListingStale = false, channel
             <Headphones size={13} />
             <span>Audio</span>
           </button>
+          {castAvailable && (
+            <button
+              type="button"
+              className={`player-tool-pill ${isCasting ? 'active' : ''}`}
+              onClick={isCasting ? stopCastSession : requestCastSession}
+              aria-pressed={isCasting}
+              title={isCasting ? 'Putuskan Chromecast' : 'Siar ke TV via Chromecast'}
+            >
+              <Cast size={13} />
+              <span>{isCasting ? castDevice?.friendlyName || 'TV' : 'Cast'}</span>
+            </button>
+          )}
           <button
             type="button"
             className={`player-tool-pill ${aspectMode.id !== 'fit' ? 'active' : ''}`}
