@@ -155,10 +155,11 @@ export default function Player({ channel, communityListingStale = false, channel
 
   // Google Cast / Chromecast state
   const [castAvailable, setCastAvailable] = useState(false);
+  const [castInitializing, setCastInitializing] = useState(false);
   const [castSession, setCastSession] = useState(null);
   const [castDevice, setCastDevice] = useState(null);
   const castContextRef = useRef(null);
-  const castRef = useRef(null);
+  const castSdkLoadedRef = useRef(false);
 
   const RECEIVER_APP_ID = 'CC1AD845'; // Default media receiver app ID
 
@@ -212,24 +213,34 @@ export default function Player({ channel, communityListingStale = false, channel
 
   // Google Cast / Chromecast initialization
   useEffect(() => {
-    const loadCastSdk = () => {
-      if (typeof window === 'undefined') return;
-      if (window.cast && window.cast.framework) {
-        initCast();
-        return;
-      }
-      // Dynamically load Cast Sender SDK
-      const script = document.createElement('script');
-      script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
-      script.onload = () => initCast();
-      script.onerror = () => {
-        console.warn('Cast SDK failed to load');
-        setCastAvailable(false);
-      };
-      document.head.appendChild(script);
-    };
+    if (castSdkLoadedRef.current) {
+      // SDK already loaded, just (re)init Cast context for this channel
+      initCast();
+      return;
+    }
+    if (typeof window === 'undefined') return;
 
-    loadCastSdk();
+    // Cast SDK already globally available?
+    if (window.cast && window.cast.framework) {
+      castSdkLoadedRef.current = true;
+      initCast();
+      return;
+    }
+
+    // Dynamically load Cast Sender SDK
+    setCastInitializing(true);
+    const script = document.createElement('script');
+    script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+    script.onload = () => {
+      castSdkLoadedRef.current = true;
+      setCastInitializing(false);
+      initCast();
+    };
+    script.onerror = () => {
+      setCastInitializing(false);
+      console.warn('Cast SDK failed to load');
+    };
+    document.head.appendChild(script);
   }, [channel]);
 
   const initCast = useCallback(() => {
@@ -261,10 +272,12 @@ export default function Player({ channel, communityListingStale = false, channel
         } else if (event.sessionState === cast.framework.SessionState.SESSION_ENDED) {
           setCastSession(null);
           setCastDevice(null);
+          setCastAvailable(false);
           notify('Putaran Chromecast diakhiri.', 'info');
         } else if (event.sessionState === cast.framework.SessionState.SESSION_FAILED) {
           setCastSession(null);
           setCastDevice(null);
+          setCastAvailable(false);
           notify('Gagal terhubung ke Chromecast.', 'error');
         }
       });
@@ -274,7 +287,7 @@ export default function Player({ channel, communityListingStale = false, channel
       console.warn('Cast initialization failed:', error);
       setCastAvailable(false);
     }
-  }, [channel]);
+  }, [channel, notify]);
 
   const loadMediaToCast = useCallback((session, ch) => {
     if (!session || !ch?.url) return;
@@ -298,7 +311,7 @@ export default function Player({ channel, communityListingStale = false, channel
     } catch (error) {
       console.warn('Cast load error:', error);
     }
-  }, []);
+  }, [notify]);
 
   const requestCastSession = useCallback(() => {
     if (!castContextRef.current) return;
@@ -682,18 +695,30 @@ export default function Player({ channel, communityListingStale = false, channel
             <Headphones size={13} />
             <span>Audio</span>
           </button>
-          {castAvailable && (
-            <button
-              type="button"
-              className={`player-tool-pill ${isCasting ? 'active' : ''}`}
-              onClick={isCasting ? stopCastSession : requestCastSession}
-              aria-pressed={isCasting}
-              title={isCasting ? 'Putuskan Chromecast' : 'Siar ke TV via Chromecast'}
-            >
-              <Cast size={13} />
-              <span>{isCasting ? castDevice?.friendlyName || 'TV' : 'Cast'}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            className={`player-tool-pill ${isCasting ? 'active' : ''}${!castAvailable && !castInitializing ? ' disabled' : ''}`}
+            onClick={isCasting ? stopCastSession : requestCastSession}
+            aria-pressed={isCasting}
+            aria-disabled={!castAvailable && !castInitializing}
+            disabled={!castAvailable && !castInitializing}
+            title={isCasting
+              ? 'Putuskan Chromecast'
+              : castInitializing
+                ? 'Memuat Chromecast…'
+                : castAvailable
+                  ? 'Siar ke TV via Chromecast'
+                  : 'Chromecast tidak tersedia'}
+          >
+            <Cast size={13} />
+            <span>
+              {isCasting
+                ? castDevice?.friendlyName || 'TV'
+                : castInitializing
+                  ? 'Memuat…'
+                  : 'Cast'}
+            </span>
+          </button>
           <button
             type="button"
             className={`player-tool-pill ${aspectMode.id !== 'fit' ? 'active' : ''}`}
