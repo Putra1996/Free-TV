@@ -1,5 +1,5 @@
 #EXTM3U
-#EXTINF:-1 tvg-id="TVRINasional.id" group-title="TV Indonesia",TVRI Nasional HD
+#EXTINF:-1 group-title="TV Indonesia",TVRI Nasional HD
 https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
 #EXTINF:-1 tvg-id="TVRINasional.id" group-title="TV Indonesia",TVRI Nasional HD (AstaTV)
 https://astatv.karaa.web.id/api/s/17.m3u8
@@ -43,10 +43,7 @@ https://live.i-news.tv/hls/stream.m3u8
 https://cdn1-reg2.mm.oxygen.id/hls/inews/index.m3u8
 #EXTINF:-1 tvg-id="iNews.id" group-title="Berita",iNews HD (Oxygen Reg3)
 https://cdn1-reg3.mm.oxygen.id/hls/inews/index.m3u8
-#EXTINF:-1 tvg-id="ANTV.id" group-title="TV Indonesia",ANTV HD
-https://op-flashcon-digdayahd-1.dens.tv/s/s07/01.m3u8
-#EXTINF:-1 tvg-id="ANTV.id" group-title="TV Indonesia",ANTV HD (Server 2)
-https://op-group1-densxvisionhd-1.dens.tv/s/s07/01.m3u8
+
 #EXTINF:-1 tvg-id="TransTV.id" group-title="TV Indonesia",Trans TV HD
 https://live.cnnindonesia.com/transtv/smil:transtv/playlist.m3u8
 #EXTINF:-1 tvg-id="TransTV.id" group-title="TV Indonesia",Trans TV HD (Server 2)
@@ -215,7 +212,7 @@ https://astatv.karaa.web.id/api/s/i10051.m3u8
 https://astatv.karaa.web.id/api/s/i10001.m3u8
 #EXTINF:-1 group-title="TV Indonesia",Indonesiana TV
 https://astatv.karaa.web.id/api/s/i10024.m3u8
-#EXTINF:-1 group-title="Berita",TVRI World HD
+#EXTINF:-1 group-title="TV Indonesia",TVRI World HD
 https://ott-balancer.tvri.go.id/live/eds/TVRIWorld/hls/TVRIWorld.m3u8
 #EXTINF:-1 group-title="TV Indonesia",BRTV (720p)
 https://5bf7b725107e5.streamlock.net/brtv/brtv/playlist.m3u8
@@ -229,9 +226,9 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h10/index.m3u8?app_type=web&userid=lit
 https://op-flashcon-digdayahd-1.dens.tv/h/h40/01.m3u8
 #EXTINF:-1 group-title="INDONESIA TV",12. METRO TV 2
 https://edge.medcom.id/live-edge/smil:metro.smil/chunklist_w25391797_b1492000_sleng.m3u8
-#EXTINF:-1 group-title="INDONESIA TV",01. TVRI NASIONAL 2
+#EXTINF:-1 group-title="TV Indonesia",TVRI Jawa Tengah
 https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng-avc1_1500000=10006-mp4a_96000=20001.m3u8
-#EXTINF:-1 group-title="INDONESIA TV",33. TVRI JATENG
+#EXTINF:-1 group-title="TV Indonesia",TVRI Jawa Tengah
 https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng-avc1_500000=10007-mp4a_64000=20002.m3u8
 #EXTINF:-1 group-title="INDONESIA TV",18. MAGNA (FEED)
 https://edge.medcom.id/live-edge/smil:magna.smil/playlist.m3u8
@@ -239,12 +236,8 @@ https://edge.medcom.id/live-edge/smil:magna.smil/playlist.m3u8
 https://tvstreamcast.com/indonesiana.m3u8
 #EXTINF:-1 group-title="INDONESIA TV",44. THE INDONESIA CHANNEL (FEED)
 https://restreamer.indonusa.id:8443/d5f4ad43-1b5a-4b0f-8bef-5b37224ed221_output_0.m3u8?session=nbyNcn6zyXaUxFnXPYkdhw
-#EXTINF:-1 group-title="INDONESIA TV",38.JOWO TV (DNS)
-https://op-flashcon-digdayasd-1.dens.tv/h/h215/stream.m3u8?app_type=web&userid=lite&chname=Channel_Jowo
 #EXTINF:-1 group-title="RELIGI",TVMU
 https://e.siar.us/live/tvmu.m3u8
-#EXTINF:-1 group-title="RELIGI",TV9 (STREAM)
-https://5bf7b725107e5.streamlock.net/tv9/tv9/playlist.m3u8
 #EXTINF:-1 group-title="📂 HIBURAN",Boreal (720p) [Not 24/7]
 https://edge.essastream.com/borealtelevision/tracks-v1a1/mono.m3u8
 #EXTINF:-1 group-title="📂 HIBURAN",Epic Bhojpuri Digital (1080p)
@@ -259,35 +252,31 @@ https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-plus-drama/e37251ec2aac8f
 https://shd-amg-fast.edgenextcdn.net/tx011/playlist.m3u8
 #EXTINF:-1 group-title="📂 HIBURAN",MovieSphere (1080p)
 https://amg00353-lionsgatestudio-moviesphere-xumo-zh5u0.amagi.tv/playlist.m3u8
-#EXTINF:-1 group-title="📂 HIBURAN",MovieSphere UK (1080p)
-https://moviesphereuk-samsunguk.amagi.tv/playlist.m3u8
-#EXTINF:-1 group-title="Sports",BEIN Sports 1 HD
+#EXTINF:-1 group-title="Olahraga",beIN Sports 1 (Australia)
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=335dad778109954503dcbb21dc92015f:24bfd75d436cbf73168a2a2dccd40281
 https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/ghwcl6hv68/out/v1/83536910d8034e9b9895a20fbe1c1687/cenc.mpd
-#EXTINF:-1 group-title="Sports",BEIN Sports 3 HD
+#EXTINF:-1 group-title="Olahraga",beIN Sports 3 (Australia)
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=7995c724a13748ed970840a8ab5bb9b3:67bdaf1e2175b9ff682fcdf0e2354b1e
 https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/q4u5nwaogz/out/v1/18de6d3e65934f3a8de4358e69eab86c/cenc.mpd
-#EXTINF:-1 group-title="Sports",SpoTV HD
+#EXTINF:-1 group-title="Olahraga",SPOTV (Philippines)
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=ec7ee27d83764e4b845c48cca31c8eef:9c0e4191203fccb0fde34ee29999129e
 https://qp-pldt-live-grp-11-prod.akamaized.net/out/u/dr_spotvhd.mpd
-#EXTINF:-1 group-title="Sports",SpoTV 2 HD
+#EXTINF:-1 group-title="Olahraga",SPOTV 2 (Philippines)
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=7eea72d6075245a99ee3255603d58853:6848ef60575579bf4d415db1032153ed
 https://qp-pldt-live-grp-13-prod.akamaized.net/out/u/dr_spotv2hd.mpd
-#EXTINF:-1 group-title="Sports",BEIN SPORTS 2
+#EXTINF:-1 group-title="Olahraga",beIN Sports 2 (Australia)
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=0b42be2664d7e811d04f3e504e0924c5:ae24090123b8c72ac5404dc152847cb8
 https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/8m8cd46i1t/out/v1/83985c68e4174e90a58a1f2c024be4c9/cenc.mpd
-#EXTINF:-1 group-title="Sports",BEIN SPORTS EXTRA ID
-https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Indonesia",MDTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h06/index.m3u8
 #EXTINF:-1 group-title="Indonesia",tvOne
@@ -298,12 +287,10 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8
 https://op-flashcon-digdayahd-1.dens.tv/h/h108/index.m3u8
 #EXTINF:-1 group-title="Indonesia",Nusantara TV
 https://op-flashcon-digdayahd-1.dens.tv/h/h37/index.m3u8?app_type=web&userid=lite&chname=Nusantara_TV_NTV-
-#EXTINF:-1 group-title="Indonesia",Dhoho TV
+#EXTINF:-1 group-title="TV Indonesia",Dhoho TV
 https://dhohotv.siar.us/dhohotv/live/playlist.m3u8
 #EXTINF:-1 group-title="Indonesia",RodjaTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h233/index.m3u8?app_type=web&userid=lite&chname=RodjaTV
-#EXTINF:-1 group-title="Indonesia",Al Wafa Tarim (720p)
-https://ammedia.siar.us/ammedia/live/playlist.m3u8
 #EXTINF:-1 group-title="Indonesia",TV9
 https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tv9.m3u8
 #EXTINF:-1 group-title="Indonesia",TVRI Jakarta
@@ -312,13 +299,9 @@ https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tvridki.m3u8
 https://raw.githubusercontent.com/jrpahe-del/M3U8/refs/heads/main/tvriwo.m3u8
 #EXTINF:-1 group-title="🇮🇩 Lifestyle",Dens Food Channel
 https://op-flashcon-digdayahd-1.dens.tv/h/h221/02.m3u8
-#EXTINF:-1 group-title="🇮🇩 Lifestyle",Music Information Channel
-https://mic.siar.us/mic/live/mic.m3u8
-#EXTINF:-1 group-title="🇮🇩 Lifestyle",Rodja TV
-https://rodjatv.com/rodjatv/live.m3u8
 #EXTINF:-1 group-title="🌍 News",DW English
 https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8
-#EXTINF:-1 group-title="🌍 News",DW Español
+#EXTINF:-1 group-title="Berita",DW Arabic
 https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8
 #EXTINF:-1 group-title="🌍 News",France 24 English
 https://static.france24.com/live/F24_EN_LO_HLS/live_web.m3u8
@@ -338,45 +321,33 @@ https://static.france24.com/live/F24_AR_HI_HLS/live_tv.m3u8
 https://live.alarabiya.net/alarabiapublish/english/playlist_dvr.m3u8
 #EXTINF:-1 group-title="🌍 Sports & Lifestyle",Red Bull TV
 https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8
-#EXTINF:-1 group-title="🌍 Sports & Lifestyle",NASA TV
-https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8
-#EXTINF:-1 group-title="🌍 Sports & Lifestyle",beIN SPORTS XTRA
+#EXTINF:-1 group-title="Olahraga",beIN Sports XTRA
 https://bein-xtra-bein.amagi.tv/playlistR720P.m3u8
 #EXTINF:-1 group-title="🇲🇾 Malaysia",TV1
 https://d25tgymtnqzu8s.cloudfront.net/smil:tv1/playlist.m3u8?id=1
-#EXTINF:-1 group-title="🇲🇾 Malaysia",TV2
-https://d25tgymtnqzu8s.cloudfront.net/smil:tv2/playlist.m3u8?id=2
 #EXTINF:-1 group-title="🇲🇾 Malaysia",Okey
 https://d25tgymtnqzu8s.cloudfront.net/smil:okey/playlist.m3u8?id=3
-#EXTINF:-1 group-title="🇲🇾 Malaysia",Sukan RTM
-https://d25tgymtnqzu8s.cloudfront.net/smil:sukan/playlist.m3u8?id=4
 #EXTINF:-1 group-title="🇲🇾 Malaysia",Berita RTM
 https://d25tgymtnqzu8s.cloudfront.net/smil:berita/playlist.m3u8?id=5
-#EXTINF:-1 group-title="🇮🇩 Daerah",Duta TV
+#EXTINF:-1 group-title="TV Indonesia",Duta TV
 https://dutatv.siar.us/dutatv/live/playlist.m3u8
 #EXTINF:-1 group-title="🇮🇩 Daerah",Ficom Channel
 https://v3.siar.us/ficomchannel/live/playlist.m3u8
-#EXTINF:-1 group-title="🇮🇩 Daerah",TV Tabalong
-https://5bf7b725107e5.streamlock.net/tvtabalong/tvtabalong/playlist.m3u8
 #EXTINF:-1 group-title="🇮🇩 Daerah",MQTV
 https://5bf7b725107e5.streamlock.net/mqtv/mqtv/playlist.m3u8
 #EXTINF:-1 group-title="🇮🇩 Daerah",Kilisuci TV
 https://5bf7b725107e5.streamlock.net/kstv/kstv/playlist.m3u8
 #EXTINF:-1 group-title="🇮🇩 Daerah",Banten TV
 https://5bf7b725107e5.streamlock.net/bantentv/bantentv/playlist.m3u8
-#EXTINF:-1 group-title="🇮🇩 Daerah",BMSTV
-https://5bf7b725107e5.streamlock.net/bmstv/bmstv/playlist.m3u8
-#EXTINF:-1 group-title="🇮🇩 Daerah",SMTV
-https://e.siar.us/live/smtv.m3u8
-#EXTINF:-1 group-title="🇮🇩 Daerah",Radar Tasikmalaya TV
+#EXTINF:-1 group-title="TV Indonesia",Radar Tasikmalaya TV
 https://v2.siar.us/radartasikmalaya/live/playlist.m3u8
 #EXTINF:-1 group-title="🇮🇩 Daerah",Jambi TV
 https://jambitv.globaldigitalcore.com/hls/sah5tu7Eiveepohyieyie3OoteL2anga.m3u8
 #EXTINF:-1 group-title="🇮🇩 Daerah",Salira TV
 https://live.salira.tv:3870/stream/play.m3u8
-#EXTINF:-1 group-title="🇮🇩 Daerah",Caruban TV
+#EXTINF:-1 group-title="TV Indonesia",Caruban TV
 https://stream.carubantv.id/hls/0/stream.m3u8
-#EXTINF:-1 group-title="🇮🇩 Daerah",Stara TV Jakarta
+#EXTINF:-1 group-title="TV Indonesia",Stara TV Jakarta
 https://jakarta.staratv.id/hls/0/stream.m3u8
 #EXTINF:-1 group-title="🇮🇩 Daerah",U Channel
 https://srs.u-channel.tv/live/uchannel-tv.m3u8
@@ -392,99 +363,93 @@ https://akativi.siar.us/live/akativi.m3u8
 https://janya-digimix.akamaized.net/vglive-sk-234616/indonesia/ngrp:angelindonesia_all/playlist.m3u8
 #EXTINF:-1 group-title="Undefined",Banjar TV (720p) [Not 24/7]
 https://banjartv.siar.us/banjartv/live/playlist.m3u8
-#EXTINF:-1 group-title="Religious",DMI TV (576i)
-https://tvstreamcast.com/tawaftv.m3u8
-#EXTINF:-1 group-title="General",Efarina TV (720p)
+#EXTINF:-1 group-title="TV Indonesia",Efarina TV
 https://live.efarinatv.com/hls/bgtaufikganteng.m3u8
 #EXTINF:-1 group-title="Religious",I Am Channel (576p)
 https://61146e7ab7a66.streamlock.net:8089/tes/1/chunklist.m3u8
 #EXTINF:-1 group-title="Religious",Madani TV (720p)
 https://stream.asianastream.com/madani/madanitv.smil/playlist.m3u8
-#EXTINF:-1 group-title="General",Madu TV (1080p) [Not 24/7]
+#EXTINF:-1 group-title="TV Indonesia",Madu TV
 https://re1.siar.us/madutv/hd720/playlist.m3u8
-#EXTINF:-1 group-title="Undefined",RCTV (Indonesia) (720p) [Not 24/7]
-https://v10.siar.us/rctv/live/playlist.m3u8
 #EXTINF:-1 group-title="Undefined",Salam TV (720p)
 https://live.salamtelevisi.com/hls/0/stream.m3u8
 #EXTINF:-1 group-title="Culture;Lifestyle",Salira TV (720p)
 https://live.salira.tv/p/3870/hybrid/play.m3u8
 #EXTINF:-1 group-title="Undefined",Stara TV (720p)
 https://stream.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 group-title="Undefined",Stara TV Bandung (1080p)
+#EXTINF:-1 group-title="TV Indonesia",Stara TV Bandung
 https://bandung.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 group-title="Undefined",Stara TV Bojonegoro (720p)
+#EXTINF:-1 group-title="TV Indonesia",Stara TV Bojonegoro
 https://bojonegoro.staratv.id/hls/stream.m3u8
-#EXTINF:-1 group-title="Undefined",Stara TV Cianjur (720p)
+#EXTINF:-1 group-title="TV Indonesia",Stara TV Cianjur
 https://cianjur.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 group-title="Undefined",Stara TV Malang (1080p)
+#EXTINF:-1 group-title="TV Indonesia",Stara TV Malang
 https://malang.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 group-title="Undefined",Stara TV Parahyangan (720p)
+#EXTINF:-1 group-title="TV Indonesia",Stara TV Parahyangan
 https://parahyangan.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 group-title="Interactive;News",Suara Surabaya Visual Radio (720p)
-https://ssfm.siar.us/ssfm/live/playlist.m3u8
 #EXTINF:-1 group-title="Undefined",TATV (720p) [Not 24/7]
 https://v2.siar.us/tatv/live.sdp/playlist.m3u8
-#EXTINF:-1 group-title="General",TVRI Aceh (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Aceh (720p)
 https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh.m3u8
-#EXTINF:-1 group-title="General",TVRI Bali (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Bali (480p)
 https://ott-balancer.tvri.go.id/live/eds/Bali/hls/Bali.m3u8
-#EXTINF:-1 group-title="General",TVRI Bangka Belitung (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Bangka Belitung (480p)
 https://ott-balancer.tvri.go.id/live/eds/Babel/hls/Babel.m3u8
-#EXTINF:-1 group-title="General",TVRI Bengkulu (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Bengkulu (480p)
 https://ott-balancer.tvri.go.id/live/eds/Bengkulu/hls/Bengkulu.m3u8
-#EXTINF:-1 group-title="General",TVRI Central Java (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Jawa Tengah (720p)
 https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng.m3u8
-#EXTINF:-1 group-title="General",TVRI Central Kalimantan (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Kalimantan Tengah (480p)
 https://ott-balancer.tvri.go.id/live/eds/Kalteng/hls/Kalteng.m3u8
-#EXTINF:-1 group-title="General",TVRI Central Sulawesi (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sulawesi Tengah (720p)
 https://ott-balancer.tvri.go.id/live/eds/Sulteng/hls/Sulteng.m3u8
-#EXTINF:-1 group-title="General",TVRI East Java (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Jawa Timur (720p)
 https://ott-balancer.tvri.go.id/live/eds/Jatim/hls/Jatim.m3u8
-#EXTINF:-1 group-title="General",TVRI East Kalimantan (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Kalimantan Timur (720p)
 https://ott-balancer.tvri.go.id/live/eds/Kaltim/hls/Kaltim.m3u8
-#EXTINF:-1 group-title="General",TVRI East Nusa Tenggara (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Nusa Tenggara Timur (480p)
 https://ott-balancer.tvri.go.id/live/eds/NTT/hls/NTT.m3u8
-#EXTINF:-1 group-title="General",TVRI Gorontalo (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Gorontalo (480p)
 https://ott-balancer.tvri.go.id/live/eds/Gorontalo/hls/Gorontalo.m3u8
-#EXTINF:-1 group-title="General",TVRI Jakarta (576i) [Not 24/7]
+#EXTINF:-1 group-title="TV Indonesia",TVRI Jakarta (576i) [Not 24/7]
 https://ott-balancer.tvri.go.id/live/eds/DKI/hls/DKI.m3u8
-#EXTINF:-1 group-title="General",TVRI Jambi (720p) [Not 24/7]
+#EXTINF:-1 group-title="TV Indonesia",TVRI Jambi (720p) [Not 24/7]
 https://ott-balancer.tvri.go.id/live/eds/Jambi/hls/Jambi.m3u8
-#EXTINF:-1 group-title="General",TVRI Lampung (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Lampung (720p)
 https://ott-balancer.tvri.go.id/live/eds/Lampung/hls/Lampung.m3u8
-#EXTINF:-1 group-title="General",TVRI Maluku (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Maluku (480p)
 https://ott-balancer.tvri.go.id/live/eds/Ambon/hls/Ambon.m3u8
-#EXTINF:-1 group-title="General",TVRI North Sulawesi (1080p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sulawesi Utara (1080p)
 https://ott-balancer.tvri.go.id/live/eds/Sulut/hls/Sulut.m3u8
-#EXTINF:-1 group-title="General",TVRI North Sumatra (1080p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sumatera Utara (1080p)
 https://ott-balancer.tvri.go.id/live/eds/Sumut/hls/Sumut.m3u8
-#EXTINF:-1 group-title="General",TVRI Papua (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Papua (480p)
 https://ott-balancer.tvri.go.id/live/eds/Papua/hls/Papua.m3u8
-#EXTINF:-1 group-title="General",TVRI Riau (720p) [Not 24/7]
+#EXTINF:-1 group-title="TV Indonesia",TVRI Riau (720p) [Not 24/7]
 https://ott-balancer.tvri.go.id/live/eds/Riau/hls/Riau.m3u8
-#EXTINF:-1 group-title="General",TVRI South Kalimantan (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Kalimantan Selatan (720p)
 https://ott-balancer.tvri.go.id/live/eds/Kalsel/hls/Kalsel.m3u8
-#EXTINF:-1 group-title="General",TVRI South Sulawesi (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sulawesi Selatan (480p)
 https://ott-balancer.tvri.go.id/live/eds/Sulsel/hls/Sulsel.m3u8
-#EXTINF:-1 group-title="General",TVRI South Sumatra (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sumatera Selatan (480p)
 https://ott-balancer.tvri.go.id/live/eds/Sumsel/hls/Sumsel.m3u8
-#EXTINF:-1 group-title="General",TVRI Southeast Sulawesi (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sulawesi Tenggara (480p)
 https://ott-balancer.tvri.go.id/live/eds/Sultra/hls/Sultra.m3u8
-#EXTINF:-1 group-title="General",TVRI West Java (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Jawa Barat (480p)
 https://ott-balancer.tvri.go.id/live/eds/Jabar/hls/Jabar.m3u8
-#EXTINF:-1 group-title="General",TVRI West Kalimantan (480p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Kalimantan Barat (480p)
 https://ott-balancer.tvri.go.id/live/eds/Kalbar/hls/Kalbar.m3u8
-#EXTINF:-1 group-title="General",TVRI West Nusa Tenggara (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Nusa Tenggara Barat (720p)
 https://ott-balancer.tvri.go.id/live/eds/NTB/hls/NTB.m3u8
-#EXTINF:-1 group-title="General",TVRI West Papua (1080p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Papua Barat (1080p)
 https://ott-balancer.tvri.go.id/live/eds/Pabar/hls/Pabar.m3u8
-#EXTINF:-1 group-title="General",TVRI West Sulawesi (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sulawesi Barat (720p)
 https://ott-balancer.tvri.go.id/live/eds/Sulbar/hls/Sulbar.m3u8
-#EXTINF:-1 group-title="General",TVRI West Sumatra (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sumatera Barat (720p)
 https://ott-balancer.tvri.go.id/live/eds/Sumbar/hls/Sumbar.m3u8
-#EXTINF:-1 group-title="General",TVRI Yogyakarta (720p)
+#EXTINF:-1 group-title="TV Indonesia",TVRI Yogyakarta (720p)
 https://ott-balancer.tvri.go.id/live/eds/Jogjakarta/hls/Jogjakarta.m3u8
-#EXTINF:-1 group-title="Suplemen",TVRI Sport HD
+#EXTINF:-1 group-title="TV Indonesia",TVRI Sport HD
 https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8
 #EXTINF:-1 group-title="Hiburan",WeatherSpy (720p)
 https://jukin-weatherspy-2-au.samsung.wurl.tv/playlist.m3u8
@@ -494,7 +459,7 @@ https://amg00627-banijaygroup-wipeoutxtraau-samsungau-ashbl.amagi.tv/playlist/am
 https://lds-wonder-samsungau.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",Zee One (1080p)
 https://amg17931-zee-amg17931c6-samsung-au-8872.playouts.now.amagi.tv/playlist/amg17931-asiatvusaltdfast-zeeworld-samsungau/playlist.m3u8
-#EXTINF:-1 group-title="Hiburan",Zoo Moo (Australia) (1080p)
+#EXTINF:-1 group-title="Anak-anak",ZooMoo (Australia)
 https://zoomoo-samsungau.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",Buzzr (1080p)
 https://buzzrota-ono.amagi.tv/playlist.m3u8
@@ -510,7 +475,7 @@ https://amg00217-newsmax-amg00217c2-zeasn-us-2412.playouts.now.amagi.tv/playlist
 https://oan-plus-tcl.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",AccuWeather Now (1080p)
 https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg00684-accuweather-accuweather-plex/playlist.m3u8
-#EXTINF:-1 group-title="Film",AMC Absolute Reality (1080p)
+#EXTINF:-1 group-title="Hiburan",AMC Absolute Reality (US)
 https://amc-absolutereality-1-us.plex.wurl.tv/playlist.m3u8
 #EXTINF:-1 group-title="Berita",Estrella News (1080p)
 https://estrellanews-plex.amagi.tv/playlist.m3u8
@@ -542,16 +507,12 @@ https://yahoo-plex.amagi.tv/playlist.m3u8
 https://amg02159-kcglobal-amg02159c1-samsung-in-521.playouts.now.amagi.tv/playlist/amg02159-kcglobal-animax-samsungin/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",Aniplus Asia (720p) [Geo-blocked]
 https://amg18481-amg18481c1-amgplt0352.playout.now3.amagi.tv/playlist/amg18481-amg18481c1-amgplt0352/playlist.m3u8
-#EXTINF:-1 group-title="Berita",CNA (1080p) [Geo-blocked]
-https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8
 #EXTINF:-1 group-title="Berita",CNA Originals (1080p)
 https://amg01082-cna-amg01082c1-rlaxx-us-11304.playouts.now.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Berita",CNA Originals (1080p)
 https://amg01082-cna-amg01082c1-vidaa-gb-7580.playouts.now.amagi.tv/playlist.m3u8
 #EXTINF:-1 group-title="Hiburan",KCM (1080p) [Geo-blocked]
 https://amg02159-amg02159c7-samsung-in-4001.playouts.now.amagi.tv/playlist/amg02159-kcglobal-kcm-samsungin/playlist.m3u8
-#EXTINF:-1 group-title="Hiburan",meWATCH LIVE 1 (1080p)
-https://tglmp04.akamaized.net/out/v1/898b1cbac7c747e3b1f3deb460e9b67e/manifest.mpd
 #EXTINF:-1 group-title="Hiburan",Suria [Geo-blocked]
 https://d11h6a6nhl9kj9.cloudfront.net/hls/clr4ctv_suria/master.m3u8
 #EXTINF:-1 group-title="Hiburan",Tech Storm (720p) [Geo-blocked]

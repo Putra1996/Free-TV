@@ -3120,3 +3120,102 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 
 
 
+
+/* TV remote focus, explicit stop, and fullscreen with a viewport fallback. */
+html[data-tv-navigation='true'] :is(button, a, input, select, textarea, [tabindex]):focus {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px #e67850;
+}
+html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid #fff; outline-offset: 2px; }
+.video-controls { z-index: 3; }
+.big-play-button, .sound-notice { z-index: 4; }
+.fit-screen-control.active { color: var(--accent); background: #71835644; }
+.video-stage:fullscreen { width: 100vw; height: 100vh; height: 100dvh; min-height: 0; max-width: none; max-height: none; }
+.video-stage:fullscreen .video-controls,
+.player-modal-viewport .video-controls {
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.video-stage:fullscreen .player-control,
+.player-modal-viewport .player-control { width: 42px; height: 42px; }
+.player-modal.player-modal-viewport { padding: 0; background: #000; }
+.player-modal-viewport .modal-panel {
+  width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none;
+  border: 0; border-radius: 0; overflow: hidden; animation: none;
+}
+.player-modal-viewport .player-header,
+.player-modal-viewport .player-channel-sidebar,
+.player-modal-viewport .player-main > :not(.video-stage) { display: none; }
+.player-modal-viewport .player-layout { display: block; height: 100%; }
+.player-modal-viewport .player-main { height: 100%; }
+.player-modal-viewport .video-stage { width: 100%; height: 100%; min-height: 0; aspect-ratio: auto; }
+@media (max-width: 600px) {
+  .video-stage:fullscreen .player-control,
+  .player-modal-viewport .player-control { width: 36px; height: 36px; }
+}
+@media (max-width: 420px) {
+  .video-controls { gap: 3px; padding-left: 6px; padding-right: 6px; }
+  .player-control { width: 34px; height: 34px; }
+  .player-quality-button span { display: none; }
+  .video-stage:fullscreen .video-controls,
+  .player-modal-viewport .video-controls { gap: 3px; padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
+}
+
+/* Sourced, time-bounded programme guide. */
+.programme-guide {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  border: 1px solid #394732;
+  border-radius: 11px;
+  background: #1b241b;
+}
+.programme-guide-header, .programme-guide-filters {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+.programme-guide-header > div { flex: 1 1 320px; min-width: 0; }
+.programme-guide-header h2 { display: flex; align-items: center; gap: 8px; color: #edf4e8; font-size: 14px; }
+.programme-guide-header p { margin-top: 5px; color: #b6c4ac; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.programme-guide-header a, .antv-notice a { color: #c6e99a; text-decoration: underline; text-underline-offset: 2px; }
+.programme-guide-filters { margin-top: 13px; align-items: center; }
+.programme-time-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.programme-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: #b6c4ac; font-size: 11px; }
+.programme-scope select { min-width: 0; max-width: 230px; padding: 7px 24px 7px 9px; border: 1px solid #455440; border-radius: 7px; background: #182019; color: #e5eddf; font: inherit; }
+.antv-notice { display: flex; gap: 10px; margin: 0 0 18px; padding: 13px 15px; border: 1px solid #866333; border-radius: 9px; background: #312819; color: #f4deb2; font-size: 12px; line-height: 1.5; }
+.antv-notice > svg { flex: 0 0 auto; margin-top: 1px; }
+.antv-notice p { margin-top: 3px; color: #e5cea6; }
+.channel-card.has-programmes .channel-play { height: auto; }
+.list-view .channel-card.has-programmes { height: auto; }
+.list-view .channel-card.has-programmes .channel-art { min-height: 76px; align-self: stretch; }
+.channel-programme-preview { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #354332; color: #b2c1a9; font-size: 10px; line-height: 1.4; }
+.channel-programme-preview strong { color: #e3ecd9; font-size: 11px; overflow-wrap: anywhere; }
+.programme-preview-status { display: flex; align-items: center; gap: 4px; color: #bada91; font-weight: 600; }
+.channel-programme-preview small, .channel-programme-list small { color: #98a891; font-size: 9px; }
+.channel-programme-list { padding: 0 12px 10px; color: #b9c9ae; }
+.channel-programme-toggle { padding: 4px 0; border: 0; background: none; color: #c3e69c; font-size: 10px; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.channel-programme-list ol { max-height: 280px; margin: 5px 0; padding: 0; overflow-y: auto; list-style: none; }
+.channel-programme-list li { display: flex; flex-direction: column; gap: 3px; padding: 7px 0; border-top: 1px solid #354332; font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.channel-programme-list li strong { color: #e3ecd9; }
+:root[data-theme="light"] .programme-guide { border-color: #ccdccc; background: #f5faf2; }
+:root[data-theme="light"] .programme-guide-header h2 { color: #263a24; }
+:root[data-theme="light"] .programme-guide-header p, :root[data-theme="light"] .programme-scope { color: #496047; }
+:root[data-theme="light"] .programme-guide-header a, :root[data-theme="light"] .antv-notice a { color: #315c18; }
+:root[data-theme="light"] .programme-scope select { border-color: #c2d2bc; background: #fff; color: #263a24; }
+:root[data-theme="light"] .antv-notice { border-color: #e1be82; background: #fff8e7; color: #67400d; }
+:root[data-theme="light"] .antv-notice p { color: #74552d; }
+:root[data-theme="light"] .channel-programme-preview { border-color: #d8e6d4; color: #50654a; }
+:root[data-theme="light"] .channel-programme-preview strong, :root[data-theme="light"] .channel-programme-list li strong { color: #263a24; }
+:root[data-theme="light"] .programme-preview-status, :root[data-theme="light"] .channel-programme-toggle { color: #3e6b20; }
+:root[data-theme="light"] .channel-programme-list { color: #52684c; }
+:root[data-theme="light"] .channel-programme-list li { border-color: #d8e6d4; }
+:root[data-theme="light"] .channel-programme-preview small, :root[data-theme="light"] .channel-programme-list small { color: #5e705b; }
+@media (max-width: 600px) {
+  .programme-guide { padding: 14px; }
+  .programme-guide-header > div { flex-basis: 100%; }
+  .programme-scope select { max-width: 100%; }
+}

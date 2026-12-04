@@ -4,7 +4,8 @@ import https from 'node:https';
 import zlib from 'node:zlib';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXAMPLE_SOURCES, extractRedirectUrl, isRecognizedPlaylist, parseM3U, unwrapPlaylistPayload } from '../lib/playlist.mjs';
+import { EXAMPLE_SOURCES, extractRedirectUrl, isRecognizedPlaylist, unwrapPlaylistPayload } from '../lib/playlist.mjs';
+import { curateKnownMirrorIdentities, inspectBundledMirror } from '../lib/catalog-curation.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = path.join(root, 'public', 'katalog');
@@ -128,15 +129,18 @@ async function syncSingleSource(source) {
           const normalized = unwrapped.trimStart().startsWith('#') || unwrapped.trimStart().startsWith('<')
             ? absolutizeM3uUrls(unwrapped, finalUrl)
             : unwrapped;
-          const parsed = parseM3U(normalized, { baseUrl: finalUrl, title: source.name });
-          if (parsed.channels.length > 0) {
-            return {
-              ok: true,
-              content: normalized,
-              channels: parsed.channels.length,
-              finalUrl,
-              ua,
-            };
+          // Reject formats the curation pass cannot prune and fail closed on
+          // quarantined URLs, keeping the existing curated copy for review.
+          const inspected = inspectBundledMirror(normalized, { baseUrl: finalUrl, title: source.name });
+          if (!inspected.ok) return inspected;
+          if (inspected.channels > 0) {
+            // Runtime identity repair must also be reflected in the raw mirror.
+            const curated = curateKnownMirrorIdentities(normalized);
+            const checked = inspectBundledMirror(curated.content, { baseUrl: finalUrl, title: source.name });
+            if (!checked.ok || checked.channels !== inspected.channels) {
+              return { ok: false, reason: 'Curated mirror could not be validated; manual review required' };
+            }
+            return { ...checked, content: curated.content, finalUrl, ua };
           }
         }
         const redir = extractRedirectUrl(unwrapped, finalUrl);

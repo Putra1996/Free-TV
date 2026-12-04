@@ -3,11 +3,15 @@ import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, Chevr
 import ChannelCard, { ChannelSkeleton, navigateChannelGrid } from './components/ChannelCard.jsx';
 import ImportDialog from './components/ImportDialog.jsx';
 import Modal from './components/Modal.jsx';
+import ProgrammeGuide from './components/ProgrammeGuide.jsx';
 import StreamingSettings from './components/StreamingSettings.jsx';
 import { useChannelHealth } from './lib/channel-health.js';
 import { categoryOrder, sortRecommended, timeAgo, useLibrary } from './lib/library.js';
 import { PlaybackClient } from './lib/playback-client.js';
-import { EXAMPLE_SOURCES, canonicalChannelBaseKey, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isLiveEventChannel, redactSource } from '../lib/playlist.mjs';
+import { installTvNavigation, isRemoteBack } from './lib/tv-navigation.js';
+import { guideCoverage, useProgrammeGuide } from './lib/use-programme-guide.js';
+import { normalizeProgrammeSearch, programmeMatchesQuery, programmesForChannel, programmeStatus } from '../lib/programme-guide.mjs';
+import { EXAMPLE_SOURCES, canFailoverBetweenChannels, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isLiveEventChannel, isUnverifiableEventListing, redactSource } from '../lib/playlist.mjs';
 
 const PAGE_SIZE = 36;
 const HOME_CARD_LIMIT = 18;
@@ -61,10 +65,6 @@ function isFeaturedCommunityRepo(source) {
   return slug === 'geulistv' || slug === 'bonetv' || slug === 'goblogtv';
 }
 
-function normalizeChannelGroupKey(name = '') {
-  return canonicalChannelBaseKey(name);
-}
-
 function BrandMark({ small = false }) {
   return <span className={`brand-mark ${small ? 'small' : ''}`} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="m11 6 5 4 5-4M8 11h16a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3Z" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /><path d="m13 16 7 4-7 4v-8Z" fill="currentColor" /></svg></span>;
 }
@@ -75,6 +75,7 @@ function Toggle({ checked, onChange, label }) {
 
 export default function App() {
   const library = useLibrary();
+  useEffect(() => installTvNavigation(), []);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 800px)').matches);
   useEffect(() => {
     const media = window.matchMedia('(max-width: 800px)');
@@ -87,6 +88,8 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Semua');
   const [liveDiscipline, setLiveDiscipline] = useState('Semua');
+  const [scheduleFilter, setScheduleFilter] = useState('all');
+  const [searchScope, setSearchScope] = useState('all');
   const [liveRepoFilter, setLiveRepoFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -107,13 +110,27 @@ export default function App() {
   const addMenuRef = useRef(null);
   const loadMoreRef = useRef(null);
   const toastTimers = useRef([]);
+  const programmeGuide = useProgrammeGuide();
+  const guideStatus = guideCoverage(programmeGuide, now);
+  const validGuide = guideStatus === 'ready' ? programmeGuide.guide : null;
 
+  const catalogChannels = useMemo(() => library.channels.filter(channel => !isUnverifiableEventListing(channel, now)), [library.channels, now]);
   const favoriteSet = useMemo(() => new Set(library.favorites), [library.favorites]);
-  const channelById = useMemo(() => new Map(library.channels.map(channel => [channel.id, channel])), [library.channels]);
-  const favoriteChannels = useMemo(() => library.channels.filter(channel => favoriteSet.has(channel.id)), [library.channels, favoriteSet]);
+  const channelById = useMemo(() => new Map(catalogChannels.map(channel => [channel.id, channel])), [catalogChannels]);
+  const favoriteChannels = useMemo(() => catalogChannels.filter(channel => favoriteSet.has(channel.id)), [catalogChannels, favoriteSet]);
   const historyChannels = useMemo(() => library.history.map(item => { const channel = channelById.get(item.id); return channel ? { ...channel, watchedAt: item.at } : null; }).filter(Boolean), [channelById, library.history]);
-  const liveHubChannels = useMemo(() => library.channels.filter(channel => isLiveEventChannel(channel) || ['Sepak Bola', 'Badminton', 'Olahraga Voli', 'Olahraga'].includes(channel.category)), [library.channels]);
-  const strictLiveEventCount = useMemo(() => library.channels.filter(channel => isLiveEventChannel(channel)).length, [library.channels]);
+  const guideProgrammeMap = useMemo(() => {
+    const result = new Map();
+    for (const channel of catalogChannels) {
+      const programmes = programmesForChannel(channel, validGuide, now);
+      if (programmes.length) result.set(channel.id, programmes);
+    }
+    return result;
+  }, [catalogChannels, validGuide, now]);
+  // Include every genre with a matching guide, plus sports/event channels even
+  // when their schedule is unavailable. A playlist label is not itself a fixture.
+  const liveHubChannels = useMemo(() => catalogChannels.filter(channel => guideProgrammeMap.has(channel.id) || isLiveEventChannel(channel) || ['Sepak Bola', 'Badminton', 'Olahraga Voli', 'Olahraga'].includes(channel.category)), [catalogChannels, guideProgrammeMap]);
+  const strictLiveEventCount = useMemo(() => catalogChannels.filter(channel => isLiveEventChannel(channel)).length, [catalogChannels]);
   const activeSources = useMemo(() => library.sources.filter(source => source.enabled), [library.sources]);
   const hideOffline = Boolean(library.settings.hideOffline);
   const hasModal = Boolean(importState || activeChannel || helpOpen || confirmation);
@@ -126,7 +143,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const tickMs = page === 'live' ? 1000 : 30000;
+    const tickMs = page === 'live' ? 10000 : 30000;
     setNow(Date.now());
     const interval = setInterval(() => setNow(Date.now()), tickMs);
     return () => clearInterval(interval);
@@ -139,6 +156,8 @@ export default function App() {
     setQuery('');
     setCategory('Semua');
     setLiveDiscipline('Semua');
+    setScheduleFilter('all');
+    setSearchScope('all');
     setLiveRepoFilter('all');
     setSourceFilter('all');
     setStatusFilter('all');
@@ -149,15 +168,20 @@ export default function App() {
 
   useEffect(() => {
     const listener = event => {
-      if (hasModal) return;
-      const typing = event.target.matches('input, textarea, select');
-      if ((event.key === '/' && !typing) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k')) {
+      if (hasModal || event.defaultPrevented) return;
+      const typing = event.target instanceof Element && event.target.matches('input, textarea, select');
+      const key = event.key || '';
+      if ((key === '/' && !typing) || ((event.ctrlKey || event.metaKey) && key.toLowerCase() === 'k')) {
         event.preventDefault(); searchRef.current?.focus();
       }
-      if (event.key.toLowerCase() === 'n' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (key.toLowerCase() === 'n' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault(); setAddMenuOpen(false); setImportState({});
       }
-      if (event.key === 'Escape') { setQuery(''); setSidebarOpen(false); setAddMenuOpen(false); searchRef.current?.blur(); }
+      if (isRemoteBack(event)) {
+        event.preventDefault();
+        if (page !== 'home' && !query && !sidebarOpen && !addMenuOpen) navigate('home');
+        else { setQuery(''); setSidebarOpen(false); setAddMenuOpen(false); searchRef.current?.blur(); }
+      }
     };
     const closeDropdown = event => {
       if (addMenuRef.current && !addMenuRef.current.contains(event.target)) setAddMenuOpen(false);
@@ -165,9 +189,9 @@ export default function App() {
     document.addEventListener('keydown', listener);
     document.addEventListener('mousedown', closeDropdown);
     return () => { document.removeEventListener('keydown', listener); document.removeEventListener('mousedown', closeDropdown); };
-  }, [hasModal]);
+  }, [hasModal, page, query, sidebarOpen, addMenuOpen, navigate]);
 
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [category, liveDiscipline, liveRepoFilter, query, sourceFilter, statusFilter, hideOffline, page]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [category, liveDiscipline, liveRepoFilter, scheduleFilter, searchScope, query, sourceFilter, statusFilter, hideOffline, page]);
 
   const liveRepoTabs = useMemo(() => {
     const buckets = {
@@ -210,7 +234,7 @@ export default function App() {
         ? historyChannels
         : page === 'live'
           ? liveHubChannels
-          : library.channels;
+          : catalogChannels;
     const bySource = sourceFilter === 'all' ? base : base.filter(channel => channel.sourceIds.includes(sourceFilter));
     if (page !== 'live' || liveRepoFilter === 'all') return bySource;
     return bySource.filter(channel => {
@@ -218,18 +242,18 @@ export default function App() {
       if (liveRepoFilter === 'other') return meta.repoSources.length === 0;
       return meta.repoSources.includes(liveRepoFilter);
     });
-  }, [page, favoriteChannels, historyChannels, liveHubChannels, library.channels, sourceFilter, liveRepoFilter]);
+  }, [page, favoriteChannels, historyChannels, liveHubChannels, catalogChannels, sourceFilter, liveRepoFilter]);
 
   const allCatalogCategories = useMemo(() => {
     const counts = new Map();
-    for (const channel of library.channels) counts.set(channel.category, (counts.get(channel.category) || 0) + 1);
+    for (const channel of catalogChannels) counts.set(channel.category, (counts.get(channel.category) || 0) + 1);
     return [...counts.keys()]
       .sort((a, b) => {
         const first = categoryOrder.indexOf(a); const second = categoryOrder.indexOf(b);
         return (first < 0 ? 99 : first) - (second < 0 ? 99 : second);
       })
       .map(name => ({ name, count: counts.get(name) }));
-  }, [library.channels]);
+  }, [catalogChannels]);
 
   const categories = useMemo(() => {
     const counts = new Map();
@@ -249,6 +273,7 @@ export default function App() {
     let otherSportCount = 0;
     for (const ch of baseChannels) {
       if (isLiveEventChannel(ch)) matchCount++;
+      if (!isLiveEventChannel(ch) && !['Sepak Bola', 'Badminton', 'Olahraga Voli', 'Olahraga'].includes(ch.category)) continue;
       const disc = inferSportDiscipline(ch);
       if (disc === 'Sepak Bola') bolaCount++;
       else if (disc === 'Badminton') badmintonCount++;
@@ -256,8 +281,8 @@ export default function App() {
       else otherSportCount++;
     }
     return [
-      { id: 'Semua', label: 'Semua Live & Sport', count: baseChannels.length, icon: Radio },
-      { id: 'Match', label: 'Pertandingan Live', count: matchCount, icon: Flame },
+      { id: 'Semua', label: 'Semua Acara & Sport', count: baseChannels.length, icon: Radio },
+      { id: 'Match', label: 'Kanal Event', count: matchCount, icon: Flame },
       { id: 'Sepak Bola', label: 'Sepak Bola', count: bolaCount, icon: Trophy },
       { id: 'Badminton', label: 'Badminton', count: badmintonCount, icon: Flame },
       { id: 'Olahraga Voli', label: 'Bola Voli', count: voliCount, icon: Volleyball },
@@ -267,19 +292,30 @@ export default function App() {
 
   const categoryMatched = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
+    const normalizedQuery = normalizeProgrammeSearch(query);
     return baseChannels.filter(channel => {
       if (page === 'live') {
         if (liveDiscipline === 'Match' && !isLiveEventChannel(channel)) return false;
-        if (liveDiscipline !== 'Semua' && liveDiscipline !== 'Match' && inferSportDiscipline(channel) !== liveDiscipline) return false;
+        if (liveDiscipline !== 'Semua' && liveDiscipline !== 'Match') {
+          const sportsChannel = isLiveEventChannel(channel) || ['Sepak Bola', 'Badminton', 'Olahraga Voli', 'Olahraga'].includes(channel.category);
+          if (!sportsChannel || inferSportDiscipline(channel) !== liveDiscipline) return false;
+        }
       } else if (category !== 'Semua' && channel.category !== category) {
         return false;
       }
-      if (!q) return true;
-      const meta = extractLiveEventMeta(channel);
-      const haystack = `${channel.name} ${channel.category} ${channel.group || ''} ${channel.sourceName || ''} ${(channel.repoTags || []).join(' ')} ${meta.arenaLabel || ''}`.toLocaleLowerCase();
-      return haystack.includes(q);
+      const programmes = guideProgrammeMap.get(channel.id) || [];
+      const relevant = scheduleFilter === 'all' ? programmes : programmes.filter(item => programmeStatus(item, now) === scheduleFilter);
+      if (scheduleFilter !== 'all' && relevant.length === 0) return false;
+      if (!q) return searchScope !== 'programme' || relevant.length > 0;
+      // Unverified event-group labels can be months old. Search actual station
+      // metadata and dated programmes, not a group name suggesting a fixture.
+      const safeGroup = isLiveEventChannel(channel) ? '' : (channel.group || '');
+      const haystack = `${channel.name} ${channel.category} ${safeGroup} ${channel.sourceName || ''} ${(channel.repoTags || []).join(' ')}`.toLocaleLowerCase();
+      const channelMatch = haystack.includes(q) || Boolean(normalizedQuery && normalizeProgrammeSearch(haystack).includes(normalizedQuery));
+      const programmeMatch = relevant.some(item => programmeMatchesQuery(item, query));
+      return searchScope === 'programme' ? programmeMatch : searchScope === 'channel' ? channelMatch : channelMatch || programmeMatch;
     });
-  }, [baseChannels, page, liveDiscipline, category, query]);
+  }, [baseChannels, page, liveDiscipline, category, query, guideProgrammeMap, scheduleFilter, searchScope, now]);
 
   const probeTargets = useMemo(() => {
     if (!['home', 'live', 'channels', 'favorites', 'history'].includes(page)) return [];
@@ -296,7 +332,7 @@ export default function App() {
 
   const health = useChannelHealth(probeTargets, { realtimeFast: page === 'live' });
 
-  const recommended = useMemo(() => sortRecommended(library.channels, health.statuses), [library.channels, health.statuses]);
+  const recommended = useMemo(() => sortRecommended(catalogChannels, health.statuses), [catalogChannels, health.statuses]);
   const featured = recommended.find(channel => health.statuses[channel.id] === 'online')
     || recommended.find(channel => (channel.category === 'TV Indonesia' || channel.category === 'Dokumenter') && health.statuses[channel.id] !== 'offline')
     || recommended[0];
@@ -370,7 +406,7 @@ export default function App() {
     if (!channel) return;
     const next = await health.recheckSingleChannel(channel);
     if (next === 'online') {
-      notify(`${channel.name} terverifikasi Online dan siap dibuka!`);
+      notify(`${channel.name}: sumber merespons; pemutaran dan identitas gambar belum dipastikan.`);
     } else {
       notify(`${channel.name} masih Offline saat ini.`, 'info');
     }
@@ -386,19 +422,14 @@ export default function App() {
     if (!channel) return;
     const currentStatus = health.statuses[channel.id];
     if (currentStatus === 'offline') {
-      const key = normalizeChannelGroupKey(channel.name);
-      const onlineAlternate = key.length >= 2
-        ? library.channels.find(item => item.id !== channel.id && health.statuses[item.id] === 'online' && normalizeChannelGroupKey(item.name) === key)
-        : null;
+      const onlineAlternate = catalogChannels.find(item => health.statuses[item.id] === 'online' && canFailoverBetweenChannels(channel, item));
       if (onlineAlternate) {
         preloadPlayer();
         setActiveChannel(onlineAlternate);
         notify(`Membuka server aktif ${onlineAlternate.name}.`, 'info');
         return;
       }
-      const unblockedAlternate = key.length >= 2
-        ? library.channels.find(item => item.id !== channel.id && health.statuses[item.id] !== 'offline' && normalizeChannelGroupKey(item.name) === key)
-        : null;
+      const unblockedAlternate = catalogChannels.find(item => health.statuses[item.id] !== 'offline' && canFailoverBetweenChannels(channel, item));
       const targetChannel = unblockedAlternate || channel;
       preloadPlayer();
       setActiveChannel(targetChannel);
@@ -407,7 +438,7 @@ export default function App() {
     }
     preloadPlayer();
     setActiveChannel(channel);
-  }, [health, library.channels, notify]);
+  }, [health, catalogChannels, notify]);
 
   const playRandomOnline = useCallback(() => {
     const onlinePool = categoryMatched.filter(ch => health.statuses[ch.id] === 'online');
@@ -447,9 +478,10 @@ export default function App() {
   const handleRealtimeRefreshNow = useCallback(async () => {
     const targets = categoryMatched.slice(0, Math.min(visibleCount, 28));
     health.recheckChannels(targets);
-    await library.syncLiveSources();
-    notify('Daftar Live Event & status Online/Offline berhasil diperbarui secara realtime.');
-  }, [categoryMatched, visibleCount, health, library, notify]);
+    const updated = await library.syncLiveSources();
+    programmeGuide.refresh();
+    notify(updated ? `${updated} playlist diperbarui; pemeriksaan sumber dan jadwal dimulai.` : 'Tidak ada playlist yang berhasil diperbarui. Pemeriksaan sumber dan jadwal dimulai.', 'info');
+  }, [categoryMatched, visibleCount, health, library, notify, programmeGuide.refresh]);
 
   const openCategory = name => {
     if (name === 'Live Event') {
@@ -492,7 +524,7 @@ export default function App() {
   const quickMenus = useMemo(() => {
     const countMap = new Map(allCatalogCategories.map(item => [item.name, item.count]));
     const items = [
-      { id: 'live', name: 'Live Event', sub: 'Realtime & jadwal', count: liveHubChannels.length, icon: Radio, accent: 'live', action: () => navigate('live') },
+      { id: 'live', name: 'Live Event', sub: 'Acara & olahraga', count: liveHubChannels.length, icon: Radio, accent: 'live', action: () => navigate('live') },
       { id: 'TV Indonesia', name: 'TV Indonesia', sub: 'Nasional & daerah', count: countMap.get('TV Indonesia') || 0, icon: Tv, accent: 'green', action: () => openCategory('TV Indonesia') },
       { id: 'Sepak Bola', name: 'Sepak Bola', sub: 'Liga & timnas', count: countMap.get('Sepak Bola') || 0, icon: Trophy, accent: 'green', action: () => openCategory('Sepak Bola') },
       { id: 'Olahraga', name: 'Olahraga', sub: 'Arena & motorsport', count: (countMap.get('Olahraga') || 0) + (countMap.get('Badminton') || 0) + (countMap.get('Olahraga Voli') || 0), icon: Flame, accent: 'amber', action: () => openCategory('Olahraga') },
@@ -538,7 +570,7 @@ export default function App() {
 
   const statusToolbar = !library.loading && baseChannels.length > 0 && (
     <>
-      <div className="status-filter-bar" role="group" aria-label="Filter status siaran realtime">
+      <div className="status-filter-bar" role="group" aria-label="Filter respons sumber">
         <div className="status-filter-pills">
           <button type="button" className={`status-pill ${statusFilter === 'all' ? 'active' : ''}`} aria-pressed={statusFilter === 'all'} onClick={() => setStatusFilter('all')}>Semua <em>{categoryMatched.length}</em></button>
           <button type="button" className={`status-pill is-online ${statusFilter === 'online' ? 'active' : ''}`} aria-pressed={statusFilter === 'online'} onClick={() => setStatusFilter('online')}><i />Online <em>{statusCounts.online}</em></button>
@@ -583,14 +615,25 @@ export default function App() {
 
   const renderEmpty = () => {
     const Icon = query ? Search : page === 'favorites' ? Heart : page === 'history' ? History : page === 'live' ? Radio : ListVideo;
-    const isFiltered = Boolean(query || category !== 'Semua' || liveDiscipline !== 'Semua' || liveRepoFilter !== 'all' || sourceFilter !== 'all' || statusFilter !== 'all' || hideOffline);
-    return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{query ? `Belum ketemu “${query}”` : isFiltered ? 'Belum ada siaran yang cocok dengan filter ini' : page === 'favorites' ? 'Yang favorit, lebih dekat.' : page === 'history' ? 'Cerita Anda dimulai di sini.' : page === 'live' ? 'Belum ada jadwal Live Event aktif.' : 'Playlist Anda, tontonan Anda.'}</h3><p>{query || isFiltered ? 'Coba kata kunci lain, pilih Semua Sumber, atau matikan filter Sembunyikan Offline.' : page === 'favorites' ? 'Ketuk ikon hati pada channel untuk menyimpannya di sini.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Halaman ini memperbarui daftar acara olahraga & pertandingan secara otomatis tiap menit.' : 'Tambahkan playlist M3U atau M3U8 untuk mulai menjelajahi channel Anda.'}</p><button className="button button-primary" onClick={() => {
+    const isFiltered = Boolean(query || category !== 'Semua' || liveDiscipline !== 'Semua' || liveRepoFilter !== 'all' || sourceFilter !== 'all' || statusFilter !== 'all' || scheduleFilter !== 'all' || searchScope !== 'all' || hideOffline);
+    const guideNeeded = (scheduleFilter !== 'all' || searchScope === 'programme') && guideStatus !== 'ready';
+    const heading = query ? `Belum ketemu “${query}”` : isFiltered ? 'Belum ada siaran yang cocok dengan filter ini' : page === 'favorites' ? 'Yang favorit, lebih dekat.' : page === 'history' ? 'Cerita Anda dimulai di sini.' : page === 'live' ? 'Belum ada acara atau saluran olahraga yang cocok.' : 'Playlist Anda, tontonan Anda.';
+    const description = guideNeeded ? 'Panduan acara belum tersedia atau sudah kedaluwarsa. Perbarui jadwal atau pilih Semua waktu.' : query || isFiltered ? 'Coba kata kunci lain, pilih Semua Sumber, atau ubah filter waktu dan status.' : page === 'favorites' ? 'Ketuk ikon hati pada channel untuk menyimpannya di sini.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Jadwal hanya ditampilkan jika ada data berwaktu yang cocok dengan saluran.' : 'Tambahkan playlist M3U atau M3U8 untuk mulai menjelajahi channel Anda.';
+    return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{heading}</h3><p>{description}</p><button className="button button-primary" onClick={() => {
       if (isFiltered) {
-        setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setLiveRepoFilter('all'); setSourceFilter('all'); setStatusFilter('all');
+        setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setScheduleFilter('all'); setSearchScope('all'); setLiveRepoFilter('all'); setSourceFilter('all'); setStatusFilter('all');
         if (hideOffline) library.setSettings(prev => ({ ...prev, hideOffline: false }));
       } else if (page === 'favorites' || page === 'history' || page === 'live') navigate('channels');
       else setImportState({});
     }}>{isFiltered ? 'Reset semua filter' : page === 'favorites' || page === 'history' || page === 'live' ? 'Jelajahi semua channel' : 'Tambah playlist'}<ArrowRight size={16} /></button></div>;
+  };
+
+  const visibleProgrammesFor = channel => {
+    const all = guideProgrammeMap.get(channel.id) || [];
+    const inWindow = scheduleFilter === 'all' ? all : all.filter(item => programmeStatus(item, now) === scheduleFilter);
+    if (!query.trim() || searchScope === 'channel') return inWindow;
+    const matches = inWindow.filter(item => programmeMatchesQuery(item, query));
+    return matches.length ? matches : inWindow;
   };
 
   const renderCards = (limit, home = false) => <div className={`channel-grid ${!home && library.view === 'list' ? 'list-view' : ''} ${home ? 'home-channel-grid' : ''}`} onKeyDown={navigateChannelGrid}>
@@ -608,6 +651,8 @@ export default function App() {
             onRecheck={handleRecheckChannel}
             showQuality={library.settings.showQuality}
             watchedAt={page === 'history' && channel.watchedAt ? timeAgo(channel.watchedAt) : null}
+            programmes={visibleProgrammesFor(channel)}
+            now={now}
           />
         ))}
   </div>;
@@ -651,11 +696,11 @@ export default function App() {
   </div>;
 
   const renderPlaylists = () => <>
-    <div className="playlist-stats"><div><span className="stat-icon"><FolderGit2 size={21} /></span><span><small>Repositori aktif</small><strong>{activeSources.length}<em> / {library.sources.length} repo</em></strong></span></div><div><span className="stat-icon"><Tv size={21} /></span><span><small>Channel tersedia</small><strong>{library.channels.length.toLocaleString('id-ID')}<em> channel unik</em></strong></span></div><div><span className="stat-icon"><RefreshCw size={20} /></span><span><small>Sinkronisasi terakhir</small><strong className="stat-text">{library.sources.length ? timeAgo(Math.max(...library.sources.map(source => source.updatedAt))) : 'Belum ada'}</strong></span></div></div>
+    <div className="playlist-stats"><div><span className="stat-icon"><FolderGit2 size={21} /></span><span><small>Repositori aktif</small><strong>{activeSources.length}<em> / {library.sources.length} repo</em></strong></span></div><div><span className="stat-icon"><Tv size={21} /></span><span><small>Channel tersedia</small><strong>{catalogChannels.length.toLocaleString('id-ID')}<em> channel unik</em></strong></span></div><div><span className="stat-icon"><RefreshCw size={20} /></span><span><small>Sinkronisasi terakhir</small><strong className="stat-text">{library.sources.length ? timeAgo(Math.max(...library.sources.map(source => source.updatedAt))) : 'Belum ada'}</strong></span></div></div>
     <div className="section-heading playlist-section-heading"><h2>Repositori &amp; Sumber Tontonan <span className="count-label">{library.sources.length}</span></h2><button type="button" className="text-button accent" disabled={Boolean(refreshing)} onClick={async () => { setRefreshing('pack'); try { await handleLoadRecommendedPack(); } finally { setRefreshing(null); } }}><Sparkles size={14} />{refreshing === 'pack' ? 'Menyinkronkan semua repo…' : `Muat lengkap ${EXAMPLE_SOURCES.length} repo (GeulisTV, Bone TV, Goblog TV+)`}</button></div>
     <div className="playlist-list">{library.sources.map(source => <article className={`source-card ${!source.enabled ? 'disabled-source' : ''} ${isFeaturedCommunityRepo(source) ? 'featured-repo-card' : ''}`} key={source.id}><div className="source-card-main"><span className="source-icon"><FolderGit2 size={24} /></span><div className="source-card-info"><div><h3>{source.name}</h3>{isFeaturedCommunityRepo(source) && <span className="repo-mini-badge">{sourceShortLabel(source)}</span>}<span className={`source-status ${source.syncing ? '' : source.lastError ? 'warning' : !source.enabled ? 'off' : ''}`}><i />{source.syncing ? 'Menyinkronkan…' : source.lastError ? 'Perlu disinkronkan' : source.enabled ? 'Aktif' : 'Nonaktif'}</span></div><p title={source.type === 'url' ? redactSource(source.url) : source.filename}>{source.type === 'url' ? <Link2 size={12} /> : <Upload size={12} />}{source.type === 'url' ? redactSource(source.url) : source.filename}</p><div className="source-details"><span><Tv size={13} />{source.syncing && !source.channels.length ? 'Memuat daftar channel…' : `${source.channels.length} channel`}</span><span><Clock3 size={13} />{timeAgo(source.updatedAt)}</span><span className="format-tag">{source.type === 'url' ? 'REPO M3U' : 'FILE LOKAL'}</span></div></div><div className="source-card-actions"><Toggle label={`${source.enabled ? 'Nonaktifkan' : 'Aktifkan'} ${source.name}`} checked={source.enabled} onChange={() => library.toggleSource(source.id)} /><button className="icon-button" aria-label={`Hapus playlist ${source.name}`} title="Hapus playlist" onClick={() => removeSource(source)}><Trash2 size={17} /></button></div></div>{source.lastError && !source.syncing && <div className="source-error"><AlertCircle size={15} />{source.lastError}{source.channels.length > 0 ? ' Daftar channel terakhir tetap disimpan.' : ''}</div>}<div className="source-card-footer"><span><ShieldCheck size={14} />{source.type === 'url' ? 'Tersanitasi HTTPS & siap multi-server' : 'Diimpor dari perangkat Anda'}</span><div>{source.type === 'url' && <button className="text-button" disabled={Boolean(refreshing) || Boolean(source.syncing)} onClick={() => refresh(source)}><RefreshCw size={14} className={refreshing === source.id || source.syncing ? 'spin' : ''} />{refreshing === source.id || source.syncing ? 'Menyinkronkan…' : 'Sinkronkan'}</button>}<button className="text-button accent" onClick={() => openSource(source.id)} disabled={!source.enabled || !source.channels.length}>Buka channel<ArrowRight size={15} /></button></div></div></article>)}</div>
     <button className="add-source-card" onClick={() => setImportState({})}><span><Plus size={24} /></span><div><strong>Tambahkan repositori GitHub atau playlist baru.</strong><p>Mendukung URL M3U/M3U8, GeulisTV, Bone TV, Goblog TV, unggah file, atau stream langsung.</p></div><ArrowRight size={20} /></button>
-    <div className="playlist-disclaimer"><ShieldCheck size={19} /><p>Seluruh repositori terintegrasi disaring otomatis agar hanya memuat protokol aman (HTTPS) tanpa pelacak logo pihak ketiga, serta diverifikasi Online/Offline secara realtime.</p></div>
+    <div className="playlist-disclaimer"><ShieldCheck size={19} /><p>Playlist berasal dari komunitas. Status Online berarti sumber merespons, bukan jaminan identitas, codec, hak siar, atau pemutaran.</p></div>
   </>;
 
   const sidebarCategoryList = showAllSidebarCategories ? allCatalogCategories : allCatalogCategories.slice(0, 8);
@@ -674,7 +719,7 @@ export default function App() {
         {[
           { id: 'home', icon: House },
           { id: 'live', icon: Radio, count: liveHubChannels.length, liveDot: true },
-          { id: 'channels', icon: LayoutGrid, count: library.channels.length },
+          { id: 'channels', icon: LayoutGrid, count: catalogChannels.length },
           { id: 'favorites', icon: Heart, count: favoriteChannels.length },
           { id: 'history', icon: History, count: historyChannels.length },
         ].map(item => (
@@ -774,7 +819,7 @@ export default function App() {
           <input
             ref={searchRef}
             aria-label="Cari channel"
-            placeholder="Cari channel, repo (GeulisTV, Bone TV, Goblog TV), atau olahraga…"
+            placeholder="Cari channel, judul acara, liga, film, atau tim…"
             value={query}
             onChange={event => {
               setQuery(event.target.value);
@@ -844,7 +889,7 @@ export default function App() {
                     <span>Lanjut: {lastWatchedChannel.name}</span>
                   </button>
                 )}
-                <button type="button" className="button button-secondary button-compact" disabled={library.loading || !library.channels.length} onClick={playRandomOnline} title="Putar saluran Online secara acak">
+                <button type="button" className="button button-secondary button-compact" disabled={library.loading || !catalogChannels.length} onClick={playRandomOnline} title="Putar saluran Online secara acak">
                   <Shuffle size={14} />
                   <span>Acak Online</span>
                 </button>
@@ -887,7 +932,7 @@ export default function App() {
                   onClick={() => setSourceFilter('all')}
                 >
                   <span>Semua Repo</span>
-                  <em>{library.channels.length}</em>
+                  <em>{catalogChannels.length}</em>
                 </button>
                 {activeSources.map(src => (
                   <button
@@ -913,10 +958,10 @@ export default function App() {
           <div className="page-heading">
             <div>
               <p className="eyebrow">
-                {page === 'live' ? 'PEMBARUAN OTOMATIS REALTIME' : page === 'favorites' ? 'KOLEKSI PERSONAL ANDA' : page === 'history' ? 'LANJUTKAN MOMEN ANDA' : page === 'playlists' ? 'MULTI-REPOSITORI TERINTEGRASI' : page === 'settings' ? 'SESUAI CARA ANDA' : 'KATALOG SIARAN RAPI'}
+                {page === 'live' ? 'PANDUAN ACARA KOMUNITAS' : page === 'favorites' ? 'KOLEKSI PERSONAL ANDA' : page === 'history' ? 'LANJUTKAN MOMEN ANDA' : page === 'playlists' ? 'MULTI-REPOSITORI TERINTEGRASI' : page === 'settings' ? 'SESUAI CARA ANDA' : 'KATALOG SIARAN RAPI'}
               </p>
               <h1>
-                {page === 'live' ? <>Live Event &amp; Olahraga<span className="accent-text">.</span></>
+                {page === 'live' ? <>Acara &amp; Olahraga<span className="accent-text">.</span></>
                   : page === 'favorites' ? 'Selalu ada tempat untuk favorit.'
                   : page === 'history' ? 'Kembali ke tontonan terakhir.'
                   : page === 'playlists' ? 'Repositori & playlist dalam satu kendali.'
@@ -925,19 +970,19 @@ export default function App() {
                   : <>Semua channel, satu layar<span className="accent-text">.</span></>}
               </h1>
               <p className="page-subtitle">
-                {page === 'live' ? `${strictLiveEventCount} jadwal pertandingan & ${liveHubChannels.length.toLocaleString('id-ID')} saluran olahraga dari Bone TV, Geulis TV & Goblog TV dipantau realtime.`
+                {page === 'live' ? `${guideProgrammeMap.size} saluran memiliki jadwal yang cocok; ${liveHubChannels.length.toLocaleString('id-ID')} saluran acara dan olahraga tersedia untuk dijelajahi.`
                   : page === 'favorites' ? 'Channel pilihan Anda, tinggal satu ketukan.'
                   : page === 'history' ? 'Temukan kembali channel yang sudah Anda nikmati.'
                   : page === 'playlists' ? 'Aktifkan atau sinkronkan Bone TV, Geulis TV, Goblog TV, Nusantara, atau tambahkan M3U pribadi.'
                   : page === 'settings' ? 'Atur tema Gelap/Terang, sembunyikan Offline otomatis, kualitas video, dan privasi.'
                   : query ? `${filtered.length} channel ditemukan untuk “${query}”.`
-                  : `Jelajahi ${library.channels.length.toLocaleString('id-ID')} channel terklasifikasi rapi dari ${activeSources.length} repositori aktif.`}
+                  : `Jelajahi ${catalogChannels.length.toLocaleString('id-ID')} channel terklasifikasi rapi dari ${activeSources.length} repositori aktif.`}
               </p>
             </div>
             {page === 'live' ? (
               <button type="button" className="button button-primary add-playlist-button" disabled={library.liveSyncing || health.probing} onClick={handleRealtimeRefreshNow}>
                 <RefreshCw size={16} className={library.liveSyncing || health.probing ? 'spin' : ''} />
-                <span>{library.liveSyncing || health.probing ? 'Memperbarui…' : 'Perbarui Live'}</span>
+                <span>{library.liveSyncing || health.probing ? 'Memperbarui…' : 'Perbarui sumber'}</span>
               </button>
             ) : page !== 'settings' && (
               <button className="button button-primary add-playlist-button" onClick={() => setImportState({})}>
@@ -950,20 +995,26 @@ export default function App() {
 
         {library.storageError && <div className="inline-alert warning storage-alert" role="alert"><AlertCircle size={18} /><span>Penyimpanan browser penuh atau diblokir. Perubahan sesi ini mungkin tidak tersimpan saat halaman ditutup.</span></div>}
         {library.bootstrapError && <div className="inline-alert error bootstrap-alert" role="alert"><AlertCircle size={18} /><div><strong>Repositori bawaan belum dapat dimuat.</strong><p>{library.bootstrapError}</p></div><button className="text-button" onClick={library.loadDefault} disabled={library.loading}><RefreshCw size={15} />Coba lagi</button></div>}
+        {/\bantv\b/i.test(query) && (
+          <aside className="antv-notice" role="status">
+            <AlertCircle size={18} />
+            <div><strong>ANTV belum tersedia sebagai stream bawaan yang terverifikasi.</strong><p>Tautan lama ternyata menampilkan CGTN dan telah dinonaktifkan. <a href="https://www.vidio.com/live/782-antv" target="_blank" rel="noopener noreferrer">Buka halaman resmi ANTV di Vidio</a>; login atau ketentuan layanan dapat berlaku.</p></div>
+          </aside>
+        )}
 
         {page === 'live' && (
           <>
-            <section className="live-realtime-banner" aria-label="Status pembaruan Live Event realtime">
+            <section className="live-realtime-banner" aria-label="Status pembaruan sumber acara">
               <div className="live-realtime-left">
-                <span className="live-realtime-pill"><i />LIVE REALTIME</span>
+                <span className="live-realtime-pill"><i />SUMBER ACARA</span>
                 <div>
-                  <strong>Pemantauan Otomatis Aktif · {wibClockLive} WIB</strong>
-                  <p>Sumber Bone TV, Geulis TV &amp; Goblog TV disinkronkan otomatis setiap menit · Sinkron terakhir: {timeAgo(library.lastLiveSyncAt)}</p>
+                  <strong>Daftar playlist &amp; panduan · {wibClockLive} WIB</strong>
+                  <p>Pembaruan playlist dicoba berkala · Sinkronisasi berhasil terakhir: {library.lastLiveSyncAt ? timeAgo(library.lastLiveSyncAt) : 'belum ada dalam sesi ini'}</p>
                 </div>
               </div>
               <div className="live-realtime-stats">
-                <span className="live-stat-chip is-online"><b>{statusCounts.online}</b> Siap Tonton</span>
-                <span className="live-stat-chip"><b>{categoryMatched.length}</b> Saluran Event</span>
+                <span className="live-stat-chip is-online"><b>{statusCounts.online}</b> Sumber merespons</span>
+                <span className="live-stat-chip"><b>{categoryMatched.length}</b> Saluran</span>
               </div>
             </section>
 
@@ -979,7 +1030,7 @@ export default function App() {
                     onClick={() => setLiveRepoFilter(tab.id)}
                   >
                     <span>{tab.label}</span>
-                    <em>{tab.match > 0 ? `${tab.match} Live · ${tab.total}` : tab.total}</em>
+                    <em>{tab.match > 0 ? `${tab.match} event · ${tab.total}` : tab.total}</em>
                   </button>
                 ))}
               </div>
@@ -989,13 +1040,14 @@ export default function App() {
 
         {['home', 'live', 'channels', 'favorites', 'history'].includes(page) && (
           <section className="channels-section">
+            <ProgrammeGuide guide={programmeGuide} status={guideStatus} scheduleFilter={scheduleFilter} searchScope={searchScope} onScheduleFilter={setScheduleFilter} onSearchScope={setSearchScope} />
             {categoryTabs}
             {statusToolbar}
             <div className="section-heading">
               <div className="section-heading-title">
                 <h2>
-                  {page === 'home' ? (category === 'Semua' ? (sourceFilter === 'all' ? 'Saluran siap tonton' : `Koleksi ${sourceShortLabel(activeSources.find(s => s.id === sourceFilter))}`) : `Pilihan ${category}`)
-                    : page === 'live' ? (liveDiscipline === 'Semua' ? 'Semua Siaran Live & Olahraga' : liveDiscipline === 'Match' ? 'Pertandingan Live Saat Ini' : liveDiscipline)
+                  {page === 'home' ? (category === 'Semua' ? (sourceFilter === 'all' ? 'Jelajahi saluran' : `Koleksi ${sourceShortLabel(activeSources.find(s => s.id === sourceFilter))}`) : `Pilihan ${category}`)
+                    : page === 'live' ? (liveDiscipline === 'Semua' ? 'Semua Acara & Olahraga' : liveDiscipline === 'Match' ? 'Kanal Event' : liveDiscipline)
                     : page === 'favorites' ? 'Favorit Anda'
                     : page === 'history' ? 'Baru saja ditonton'
                     : category === 'Semua' ? 'Jelajahi channel' : category}
@@ -1050,7 +1102,7 @@ export default function App() {
 
         {page === 'playlists' && renderPlaylists()}
         {page === 'settings' && renderSettings()}
-        <footer className="main-footer"><span><strong>tivora.</strong>Minimalis · Multi-Repo · Hemat RAM.</span><span><ShieldCheck size={13} />GeulisTV · Bone TV · Goblog TV · Nusantara terverifikasi realtime.</span></footer>
+        <footer className="main-footer"><span><strong>tivora.</strong>Minimalis · Multi-Repo · Hemat RAM.</span><span><ShieldCheck size={13} />Daftar komunitas · ketersediaan dan identitas dapat berubah.</span></footer>
       </main>
 
       <nav className="mobile-bottom-nav" aria-label="Navigasi cepat seluler">
@@ -1064,7 +1116,7 @@ export default function App() {
 
     {importState && <ImportDialog onClose={() => setImportState(null)} onImported={handleImport} onLoadRecommendedPack={handleLoadRecommendedPack} initialSource={importState} />}
     {activeChannel && <Suspense fallback={<div className="player-lazy-loading"><LoaderCircle className="spin" size={30} /><span>Menyiapkan pemutar…</span></div>}><Player channel={activeChannel} channels={recommended} favorites={library.favorites} healthStatuses={health.statuses} onHealthUpdate={health.markChannelStatus} onProbeAlternates={health.probeTargetsQuietly} onFavorite={toggleFavorite} onPlay={selectChannelDirect} onClose={() => setActiveChannel(null)} settings={library.settings} channelQualities={library.channelQualities} onChannelQuality={library.setChannelQuality} onGlobalQuality={library.applyGlobalQuality} onSettings={library.setSettings} onWatched={library.markWatched} notify={notify} /></Suspense>}
-    {helpOpen && <Modal title="Minimalis di luar, bertenaga di dalam." description="Panduan cepat fitur Tivora." onClose={() => setHelpOpen(false)} className="help-modal"><div className="help-steps"><div><span>01</span><section><h3>Multi-Repositori Terintegrasi (GeulisTV, Bone TV, Goblog TV)</h3><p>Gunakan bilah <b>Repositori</b> di Beranda atau menu <b>Kelola Repositori</b> untuk menyaring ratusan saluran dari GeulisTV, Bone TV, Goblog TV, dan Nusantara. Bila satu saluran memiliki banyak sumber, tombol <b>Multi-Server</b> otomatis muncul di pemutar.</p></section></div><div><span>02</span><section><h3>Pindai Saluran, Kunci Offline &amp; Live Event Realtime</h3><p>Klik <b>Pindai Saluran</b> untuk mengetes puluhan saluran sekaligus, aktifkan <b>Sembunyikan Offline</b> agar daftar makin bersih, dan pantau jadwal tanding otomatis di menu <b>Live Event</b>.</p></section></div><div><span>03</span><section><h3>Fitur Pemutar Lengkap (Nomor CH, Timer Tidur, Rasio, Mode Audio)</h3><p>Ketik angka <b>0–9</b> saat menonton untuk pindah channel ala TV, atur <b>Timer Tidur</b> (15–90 menit), ubah <b>Rasio Layar</b> (<kbd>R</kbd>), atau nyalakan <b>Mode Audio</b> (<kbd>A</kbd>) untuk hemat daya.</p></section></div></div><div className="shortcut-section"><h3><Keyboard size={17} />Jalan pintas keyboard</h3><div><span>Cari channel / repo</span><kbd>/</kbd><span>atau</span><kbd>Ctrl K</kbd></div><div><span>Tambah repo / playlist</span><kbd>N</kbd></div><div><span>Pindah nomor channel di pemutar</span><kbd>0</kbd>–<kbd>9</kbd></div><div><span>Channel sebelumnya / berikutnya</span><kbd>←</kbd><kbd>→</kbd></div><div><span>Rasio layar / Mode Audio</span><kbd>R</kbd><kbd>A</kbd></div><div><span>Layar penuh / Suara / Tutup</span><kbd>F</kbd><kbd>M</kbd><kbd>Esc</kbd></div></div><div className="modal-actions"><button className="button button-primary" onClick={() => setHelpOpen(false)}>Siap menonton<ArrowRight size={16} /></button></div></Modal>}
+    {helpOpen && <Modal title="Minimalis di luar, bertenaga di dalam." description="Panduan cepat fitur Tivora." onClose={() => setHelpOpen(false)} className="help-modal"><div className="help-steps"><div><span>01</span><section><h3>Multi-Repositori Terintegrasi (GeulisTV, Bone TV, Goblog TV)</h3><p>Gunakan bilah <b>Repositori</b> di Beranda atau menu <b>Kelola Repositori</b> untuk menyaring ratusan saluran dari GeulisTV, Bone TV, Goblog TV, dan Nusantara. Bila satu saluran memiliki banyak sumber, tombol <b>Multi-Server</b> otomatis muncul di pemutar.</p></section></div><div><span>02</span><section><h3>Pindai Saluran &amp; Jadwal Acara</h3><p>Klik <b>Pindai Saluran</b> untuk memeriksa respons sumber. Gunakan pencarian dan filter waktu untuk mencari jadwal yang tersedia dari panduan komunitas; jadwal tidak menjamin siaran.</p></section></div><div><span>03</span><section><h3>Fitur Pemutar Lengkap (Nomor CH, Timer Tidur, Rasio, Mode Audio)</h3><p>Ketik angka <b>0–9</b> saat menonton untuk pindah channel ala TV, atur <b>Timer Tidur</b> (15–90 menit), ubah <b>Rasio Layar</b> (<kbd>R</kbd>), atau nyalakan <b>Mode Audio</b> (<kbd>A</kbd>) untuk hemat daya.</p></section></div></div><div className="shortcut-section"><h3><Keyboard size={17} />Jalan pintas keyboard</h3><div><span>Cari channel / repo</span><kbd>/</kbd><span>atau</span><kbd>Ctrl K</kbd></div><div><span>Tambah repo / playlist</span><kbd>N</kbd></div><div><span>Pindah nomor channel di pemutar</span><kbd>0</kbd>–<kbd>9</kbd></div><div><span>Navigasi remot TV</span><kbd>↑↓←→</kbd><span>OK untuk memilih</span></div><div><span>Channel sebelumnya / berikutnya</span><kbd>CH ±</kbd><span>atau Page Up / Down</span></div><div><span>Rasio layar / Mode Audio</span><kbd>R</kbd><kbd>A</kbd></div><div><span>Layar penuh / Suara / Tutup</span><kbd>F</kbd><kbd>M</kbd><kbd>Esc</kbd></div></div><div className="modal-actions"><button className="button button-primary" onClick={() => setHelpOpen(false)}>Siap menonton<ArrowRight size={16} /></button></div></Modal>}
     {confirmation && <Modal title={confirmation.title} description={confirmation.description} onClose={() => setConfirmation(null)} className="confirm-modal"><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirmation(null)}>Batal</button><button className="button button-danger" onClick={() => { confirmation.action(); setConfirmation(null); }}><Trash2 size={16} />{confirmation.actionLabel}</button></div></Modal>}
     <div className="toast-stack" aria-live="polite">{toasts.map(toast => <div key={toast.id} className={`toast toast-${toast.type}`} role="status">{toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <CircleHelp size={18} />}<span>{toast.message}</span><button className="tiny-button" aria-label="Tutup notifikasi" onClick={() => setToasts(previous => previous.filter(item => item.id !== toast.id))}><X size={15} /></button></div>)}</div>
   </div>;

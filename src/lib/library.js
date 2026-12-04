@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, parseM3U, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, duplicateChannelsConflict, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isLiveEventChannel, isQuarantinedStreamUrl, knownCatalogIdentity, parseM3U, resolveIndonesianStationIdentity, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, hasCapableStreamRelay, isEncryptedOxygenStream } from './https-relay.js';
 import { clearChannelHealthCache } from './channel-health.js';
@@ -108,26 +108,33 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
 
-const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v18';
+const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v20';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
 function hydrateStoredChannel(channel, idx = 0) {
-  const category = channel.category || 'Hiburan';
+  const known = knownCatalogIdentity(channel.url);
+  const group = known?.group || channel.group || channel.category || 'Hiburan';
+  const name = resolveIndonesianStationIdentity(channel.name, {
+    tvgId: channel.tvgId || '', logoUrl: channel.logo || channel.logoUrl || '',
+    groupTitle: group, headers: channel.headers || {}, url: channel.url,
+  });
+  const category = known ? inferCategory(name, group, channel.url) : (channel.category || 'Hiburan');
   return {
     id: channel.id,
-    name: channel.name,
+    name,
     url: channel.url,
-    logo: channel.logo || '',
-    logoUrl: channel.logoUrl || channel.logo || '',
-    tvgId: channel.tvgId || '',
-    group: channel.group !== undefined ? channel.group : category,
+    logo: known ? '' : (channel.logo || ''),
+    logoUrl: known ? '' : (channel.logoUrl || channel.logo || ''),
+    tvgId: known ? '' : (channel.tvgId || ''),
+    group,
     category,
     quality: channel.quality || '',
     headers: channel.headers && typeof channel.headers === 'object' ? channel.headers : {},
     number: Number.isFinite(channel.number) ? channel.number : idx + 1,
-    ...(channel.eventStart ? { eventStart: channel.eventStart } : {}),
-    ...(channel.eventEnd ? { eventEnd: channel.eventEnd } : {}),
+    ...(!known && channel.eventStart ? { eventStart: channel.eventStart } : {}),
+    ...(!known && channel.eventEnd ? { eventEnd: channel.eventEnd } : {}),
+    ...(channel.identityConflict ? { identityConflict: true } : {}),
     ...(channel.providerTag ? { providerTag: channel.providerTag } : {}),
     ...(channel.streamKind ? { streamKind: channel.streamKind } : {}),
     ...(channel.drm ? { drm: channel.drm } : {}),
@@ -148,6 +155,7 @@ function compactSourceForStorage(source) {
       if (ch.headers && Object.keys(ch.headers).length > 0) compact.headers = ch.headers;
       if (ch.eventStart) compact.eventStart = ch.eventStart;
       if (ch.eventEnd) compact.eventEnd = ch.eventEnd;
+      if (ch.identityConflict) compact.identityConflict = true;
       if (ch.providerTag) compact.providerTag = ch.providerTag;
       if (ch.streamKind) compact.streamKind = ch.streamKind;
       if (ch.drm) compact.drm = ch.drm;
@@ -159,7 +167,8 @@ function compactSourceForStorage(source) {
 function sanitizeStoredChannelsForStatic(channels = []) {
   const hydrated = channels
     .filter(ch => ch && typeof ch.id === 'string' && typeof ch.name === 'string' && typeof ch.url === 'string')
-    .map((ch, idx) => hydrateStoredChannel(ch, idx));
+    .map((ch, idx) => hydrateStoredChannel(ch, idx))
+    .filter(ch => !isQuarantinedStreamUrl(ch.url));
   if (!isStaticHost()) return hydrated;
   return hydrated
     .filter(ch => isCleanStaticStreamUrl(ch.url))
@@ -300,7 +309,7 @@ export function useLibrary() {
   const [theme, setTheme] = useStoredState('tivora.theme.v1', 'dark', value => (value === 'light' || value === 'system' ? value : 'dark'));
   const [systemPrefersLight, setSystemPrefersLight] = useState(() => Boolean(globalThis.matchMedia?.('(prefers-color-scheme: light)')?.matches));
   const [liveSyncing, setLiveSyncing] = useState(false);
-  const [lastLiveSyncAt, setLastLiveSyncAt] = useState(() => Date.now());
+  const [lastLiveSyncAt, setLastLiveSyncAt] = useState(0);
   const liveSyncBusyRef = useRef(false);
   const sourcesRef = useRef(sources);
   sourcesRef.current = sources;
@@ -392,6 +401,7 @@ export function useLibrary() {
       localStorage.removeItem('tivora.preset-pack.v15');
       localStorage.removeItem('tivora.preset-pack.v16');
       localStorage.removeItem('tivora.preset-pack.v17');
+      localStorage.removeItem('tivora.preset-pack.v18');
     } catch {}
     return { added, total: candidates.length, totalChannels, lastError };
   }, []);
@@ -459,13 +469,18 @@ export function useLibrary() {
 
   const channels = useMemo(() => {
     const map = new Map();
+    const variantsById = new Map();
+    const conflictingIds = new Set();
     const staticRuntime = isStaticHost();
     const staticWithoutCustomRelay = staticRuntime && !hasCapableStreamRelay();
     for (const source of sources.filter(item => item.enabled)) {
       const mirroredSlug = source.type === 'url' && source.url ? findMirroredPlaylistSlug(source.url) : null;
       const presetMeta = mirroredSlug ? ALL_MIRRORED_BY_SLUG.get(mirroredSlug) : null;
       const sourceRepoTag = presetMeta?.repoTag || '';
-      for (const channel of source.channels) {
+      for (const rawChannel of source.channels) {
+        const channel = hydrateStoredChannel(rawChannel);
+        if (isQuarantinedStreamUrl(channel.url)) continue;
+        if (channel.identityConflict) { conflictingIds.add(channel.id); continue; }
         const cleanName = String(channel.name || '').replace(/^[,;]+\s*/, '').trim() || channel.name;
         const category = inferCategory(cleanName, channel.group || channel.category || '', channel.url || '');
         const incomingCandidate = { ...channel, name: cleanName, category };
@@ -473,25 +488,19 @@ export function useLibrary() {
 
         if (map.has(channel.id)) {
           const existing = map.get(channel.id);
+          // The same URL (or a rare id collision) with conflicting labels is
+          // not evidence for either label. Do not turn it into an event or a
+          // backup just because another playlist calls it one.
+          const variants = variantsById.get(channel.id) || [];
+          const conflict = existing.url !== channel.url || variants.some(item => duplicateChannelsConflict(item, incomingCandidate));
+          variants.push(incomingCandidate);
+          if (conflict) {
+            conflictingIds.add(channel.id);
+            continue;
+          }
           if (!existing.sourceIds.includes(source.id)) existing.sourceIds.push(source.id);
           if (!existing.sourceNames.includes(source.name)) existing.sourceNames.push(source.name);
           if (channelRepoTag && !existing.repoTags.includes(channelRepoTag)) existing.repoTags.push(channelRepoTag);
-
-          // Promote Live Event classification & rich schedule/group metadata when Bone TV, Geulis TV, or Goblog TV tags a stream as Live Event
-          const incomingIsLive = category === 'Live Event' || isLiveEventChannel(incomingCandidate);
-          const existingIsLive = existing.category === 'Live Event' || isLiveEventChannel(existing);
-          if (category === 'Live Event' && existing.category !== 'Live Event') {
-            existing.category = 'Live Event';
-            if (channel.group) existing.group = channel.group;
-            if (/bone|geulis|goblog/i.test(channelRepoTag)) {
-              existing.sourceName = source.name;
-              existing.providerTag = channelRepoTag;
-            }
-          } else if (incomingIsLive && !existingIsLive && channel.group) {
-            existing.group = channel.group;
-          }
-          if (!existing.eventStart && channel.eventStart) existing.eventStart = channel.eventStart;
-          if (!existing.eventEnd && channel.eventEnd) existing.eventEnd = channel.eventEnd;
           if (!existing.providerTag && channelRepoTag) existing.providerTag = channelRepoTag;
           if (!existing.drm && channel.drm) existing.drm = channel.drm;
           if (!existing.streamKind && channel.streamKind) existing.streamKind = channel.streamKind;
@@ -499,6 +508,7 @@ export function useLibrary() {
         }
 
         const logoUrl = staticRuntime && channel.logoUrl?.startsWith('/api/image') ? (channel.logo || '') : channel.logoUrl;
+        variantsById.set(channel.id, [incomingCandidate]);
         map.set(channel.id, {
           ...channel,
           name: cleanName,
@@ -509,11 +519,12 @@ export function useLibrary() {
           sourceNames: [source.name],
           repoTags: channelRepoTag ? [channelRepoTag] : [],
           sourceName: source.name,
+          sourceUpdatedAt: source.updatedAt,
           number: map.size + 1,
         });
       }
     }
-    const list = [...map.values()];
+    const list = [...map.values()].filter(channel => !conflictingIds.has(channel.id));
     if (!staticWithoutCustomRelay) return list;
     return list
       .sort((a, b) => {
@@ -541,10 +552,7 @@ export function useLibrary() {
           return /live|event|sport|olahraga|bola|match|bone|geulis|goblog/i.test(`${item.name} ${item.url}`)
             || item.channels?.some(ch => ch.category === 'Live Event' || ch.category === 'Sepak Bola');
         });
-    if (!targets.length) {
-      setLastLiveSyncAt(Date.now());
-      return 0;
-    }
+    if (!targets.length) return 0;
     liveSyncBusyRef.current = true;
     setLiveSyncing(true);
     let updatedCount = 0;
@@ -562,7 +570,7 @@ export function useLibrary() {
           // Keep existing cached channels intact during background auto-sync
         }
       }
-      setLastLiveSyncAt(Date.now());
+      if (updatedCount > 0) setLastLiveSyncAt(Date.now());
       return updatedCount;
     } finally {
       liveSyncBusyRef.current = false;
