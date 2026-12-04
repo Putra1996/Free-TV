@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { Readable } from 'node:stream';
 import {
-  COMMUNITY_EVENT_SOURCE, carryForwardCommunityEventDates, communityEventChannelId,
+  COMMUNITY_EVENT_SOURCE, RBTV_EVENT_SOURCE, carryForwardCommunityEventDates, communityEventChannelId,
   curateCommunityEventChannels, extractLiveEventMeta, findMirroredPlaylistSlug,
   isCommunityEventSource, isRecentCommunityEventListing, isUnverifiableEventListing, parseM3U,
 } from '../../lib/playlist.mjs';
@@ -187,4 +187,25 @@ test('Node playlist endpoint curates the feed before caching and does not retry 
     await new Promise(resolve => server.close(resolve));
     await service.close();
   }
+});
+
+test('RBTV Jogja is recognized as a community event source alongside Xoilac', () => {
+  assert.equal(isCommunityEventSource(RBTV_EVENT_SOURCE.url), true);
+  assert.equal(isCommunityEventSource(COMMUNITY_EVENT_SOURCE.url), true);
+  assert.equal(isCommunityEventSource('https://raw.githubusercontent.com.attacker.example/bang-joe/autoupdate/main/xoilac.m3u'), false);
+  assert.equal(findMirroredPlaylistSlug(RBTV_EVENT_SOURCE.url), null);
+  assert.equal(findMirroredPlaylistSlug(COMMUNITY_EVENT_SOURCE.url), null);
+});
+
+test('RBTV Jogja is not an integrated mirror slug (single-stream URL, not M3U playlist)', () => {
+  assert.equal(findMirroredPlaylistSlug(RBTV_EVENT_SOURCE.url), null);
+  assert.equal(findMirroredPlaylistSlug('https://official.rbtvjogja.tv/live/mychannel.m3u8'), null);
+});
+
+test('isCommunityEventSource rejects RBTV look-alike and attacker domains', () => {
+  assert.equal(isCommunityEventSource('https://rbtvjogja.attacker.example/live/mychannel.m3u8'), false);
+  assert.equal(isCommunityEventSource('https://official.rbtvjogja.tv.evil.example/live/mychannel.m3u8'), false);
+  assert.equal(isCommunityEventSource('https://official.rbtvjogja.tv:8443/live/mychannel.m3u8'), false);
+  // Cache-busting query variants still match the source (consistent with Xoilac behavior)
+  assert.equal(isCommunityEventSource('https://official.rbtvjogja.tv/live/mychannel.m3u8?token=1'), true);
 });
