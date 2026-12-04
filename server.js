@@ -11,6 +11,7 @@ import { requestPublic, readLimited, resolvePublicUrl, closeUpstreamConnections 
 import { createMediaSigner, rewriteManifest } from './lib/media-tokens.mjs';
 import { createCompatibilityRouter } from './lib/compatibility.mjs';
 import { unplayableHlsManifest, unplayableHlsUrl } from './lib/hls-validation.mjs';
+import { GUIDE_MAX_BYTES, GUIDE_URL } from './lib/programme-guide.mjs';
 
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
@@ -102,6 +103,19 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     res.once('close', () => { if (!res.writableEnded) controller.abort(); });
     return controller;
   };
+
+  // Fixed public source only: this endpoint is not an arbitrary URL proxy.
+  // The client validates the XML and checks its programme dates separately.
+  app.get('/api/guide', async (_req, res) => {
+    const controller = requestController(res);
+    try {
+      const { response } = await fetchUpstream(GUIDE_URL, { signal: controller.signal, timeoutMs: 12000 });
+      const body = await readLimited(response, GUIDE_MAX_BYTES);
+      if (!res.destroyed) res.type('application/xml').send(body);
+    } catch {
+      if (!res.destroyed) res.status(502).json({ error: 'Panduan jadwal tidak dapat dimuat.' });
+    }
+  });
 
   app.post('/api/playlist', async (req, res) => {
     const { url: rawUrl, name, fresh = false } = req.body || {};

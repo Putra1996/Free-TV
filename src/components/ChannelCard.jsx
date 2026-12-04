@@ -1,16 +1,17 @@
-import { memo } from 'react';
-import { Clock3, Heart, Play, RefreshCw, WifiOff } from 'lucide-react';
+import { memo, useState } from 'react';
+import { Clock3, Heart, Play, RefreshCw } from 'lucide-react';
 import ChannelLogo, { brandFor } from './ChannelLogo.jsx';
+import { formatProgrammeWindow, programmeStatus } from '../../lib/programme-guide.mjs';
 import { extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 export function ChannelHealthBadge({ status, compact = false }) {
   if (!status || status === 'unknown') return null;
   const label = status === 'online' ? 'Online' : status === 'offline' ? 'Offline' : 'Cek…';
   const title = status === 'online'
-    ? 'Channel aktif dan siap diputar sekarang'
+    ? 'Sumber merespons pemeriksaan. Identitas gambar, codec dan hak siar belum dipastikan.'
     : status === 'offline'
-      ? 'Sumber belum merespons pemeriksaan — klik untuk mencoba atau beralih otomatis ke server cadangan'
-      : 'Memeriksa ketersediaan siaran secara realtime…';
+      ? 'Sumber belum merespons pemeriksaan — klik untuk mencoba atau beralih ke cadangan yang cocok'
+      : 'Memeriksa respons sumber…';
   return (
     <span className={`channel-health-badge is-${status} ${compact ? 'is-compact' : ''}`} title={title} aria-label={`Status ${label}`}>
       <i aria-hidden="true" />
@@ -19,20 +20,22 @@ export function ChannelHealthBadge({ status, compact = false }) {
   );
 }
 
-const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus, onFavorite, onPlay, onWarm, onRecheck, showQuality = true, watchedAt }) {
+const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus, onFavorite, onPlay, onWarm, onRecheck, showQuality = true, watchedAt, programmes = [], now = Date.now() }) {
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleLimit, setScheduleLimit] = useState(30);
   const isOffline = healthStatus === 'offline';
   const isChecking = healthStatus === 'checking';
   const liveMeta = extractLiveEventMeta(channel);
-  const scheduleLabel = liveMeta.schedule;
   const isLiveItem = isLiveEventChannel(channel);
   const metaSubtitle = watchedAt
-    || (isLiveItem && (liveMeta.repoSources.length > 0 || liveMeta.arenaLabel)
-      ? [liveMeta.repoSources.join(', '), liveMeta.arenaLabel || channel.category].filter(Boolean).join(' · ')
+    || (isLiveItem && liveMeta.repoSources.length > 0
+      ? `${liveMeta.repoSources.join(', ')} · ${channel.category}`
       : channel.category);
+  const preview = programmes[0];
 
   return (
     <article
-      className={`channel-card ${favorite ? 'is-favorite' : ''} ${isOffline ? 'is-channel-offline' : ''} ${healthStatus === 'online' ? 'is-channel-online' : ''}`}
+      className={`channel-card ${programmes.length ? 'has-programmes' : ''} ${favorite ? 'is-favorite' : ''} ${isOffline ? 'is-channel-offline' : ''} ${healthStatus === 'online' ? 'is-channel-online' : ''}`}
       data-brand={brandFor(channel.name)}
     >
       <button
@@ -47,12 +50,6 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
           <span className="channel-number">{String(channel.number || 1).padStart(3, '0')}</span>
           <ChannelHealthBadge status={healthStatus} />
           <ChannelLogo channel={channel} />
-          {scheduleLabel && (
-            <span className="channel-schedule-pill" title={`Jadwal siaran: ${scheduleLabel}`}>
-              <Clock3 size={10} />
-              <span>{scheduleLabel}</span>
-            </span>
-          )}
           <span className={`channel-hover-play ${isOffline ? 'is-offline-hover' : ''}`}>
             <Play size={20} fill="currentColor" />
           </span>
@@ -66,8 +63,29 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
               {showQuality && channel.quality && <em>{channel.quality}</em>}
             </span>
           </span>
+          {preview && <span className="channel-programme-preview">
+            <span className="programme-preview-status"><Clock3 size={11} />{programmeStatus(preview, now) === 'current' ? 'Menurut jadwal · sedang tayang' : 'Mendatang'}</span>
+            <strong title={preview.title}>{preview.title}</strong>
+            <span>{formatProgrammeWindow(preview)}</span>
+            <small>{preview.sourceName}</small>
+          </span>}
         </div>
       </button>
+      {programmes.length > 1 && <div className="channel-programme-list">
+        <button type="button" className="channel-programme-toggle" aria-expanded={scheduleOpen} onClick={() => setScheduleOpen(open => !open)}>
+          {scheduleOpen ? 'Tutup jadwal' : `Lihat ${programmes.length} jadwal`}
+        </button>
+        {scheduleOpen && <>
+          <ol>
+            {programmes.slice(0, scheduleLimit).map((item, index) => <li key={`${item.start}-${item.title}-${index}`}>
+              <strong>{item.title}</strong>
+              <span>{programmeStatus(item, now) === 'current' ? 'Sedang tayang' : 'Mendatang'} · {formatProgrammeWindow(item)}</span>
+              <small>{item.sourceName}</small>
+            </li>)}
+          </ol>
+          {programmes.length > scheduleLimit && <button type="button" className="channel-programme-toggle" onClick={() => setScheduleLimit(limit => limit + 30)}>Tampilkan jadwal lainnya</button>}
+        </>}
+      </div>}
       {isOffline && onRecheck && (
         <button
           type="button"

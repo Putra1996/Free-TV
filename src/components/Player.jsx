@@ -1,13 +1,14 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AlertCircle, ArrowRight, ChevronDown, Clock3, Download, Headphones, Heart, ListVideo, LoaderCircle, Maximize, Minimize, Pause, PictureInPicture2, Play, Radio, Ratio, RefreshCw, Search, Server, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react';
+import { Activity, AlertCircle, ArrowRight, ChevronDown, Clock3, Download, Headphones, Heart, ListVideo, LoaderCircle, Maximize, Minimize, PictureInPicture2, Play, Radio, Ratio, RefreshCw, Search, Server, SkipBack, SkipForward, SlidersHorizontal, Square, Volume2, VolumeX, X } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { ChannelHealthBadge } from './ChannelCard.jsx';
 import ChannelLogo from './ChannelLogo.jsx';
 import QualityPanel from './QualityPanel.jsx';
 import { PlaybackEngine, INITIAL_PLAYBACK_STATE } from '../lib/playback-engine.js';
+import { remoteKey } from '../lib/tv-navigation.js';
 import { hasCapableStreamRelay, isEncryptedOxygenStream } from '../lib/https-relay.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
-import { canonicalChannelBaseKey, extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
+import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 const ASPECT_MODES = [
   { id: 'fit', label: 'Otomatis' },
@@ -140,7 +141,9 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   const [playback, setPlayback] = useState(INITIAL_PLAYBACK_STATE);
   const [muted, setMuted] = useState(settings.muted);
   const [volume, setVolume] = useState(0.8);
-  const [fullscreen, setFullscreen] = useState(false);
+  const [nativeFullscreen, setNativeFullscreen] = useState(false);
+  const [viewportFullscreen, setViewportFullscreen] = useState(false);
+  const fullscreen = nativeFullscreen || viewportFullscreen;
   const [qualityOpen, setQualityOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [aspectIndex, setAspectIndex] = useState(0);
@@ -158,7 +161,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   const favorite = favorites.includes(channel.id);
   const currentIndex = channels.findIndex(item => item.id === channel.id);
   const isBusy = ['loading', 'buffering', 'recovering'].includes(status);
-  const currentGroupKey = useMemo(() => baseChannelKey(channel.name), [channel.name]);
+  const currentGroupKey = useMemo(() => `${baseChannelKey(channel.name)}:${channelRegion(channel)}`, [channel.name, channel.url]);
   const failedAutoSwitchIds = useRef(new Set());
   const lockedGroupOrderRef = useRef({ key: '', ids: [] });
   const unprobedCheckedIdsRef = useRef(new Set());
@@ -227,7 +230,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
       if (/^https:\/\//i.test(candidate.url || '')) rank -= 3;
       return rank;
     };
-    const pool = channels.filter(item => baseChannelKey(item.name) === currentGroupKey);
+    const pool = channels.filter(item => item.id === channel.id || canFailoverBetweenChannels(channel, item));
     if (!pool.some(item => item.id === channel.id)) pool.unshift(channel);
 
     // Lock pill ordering once per channel group so Server 1..N never jump positions mid-session when healthStatuses mutates
@@ -330,10 +333,22 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   useEffect(() => { engineRef.current?.setPreferences(preferences); }, [preferences]);
 
   useEffect(() => {
-    const change = () => setFullscreen(Boolean(document.fullscreenElement));
+    const change = () => setNativeFullscreen((document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement) === stageRef.current);
     document.addEventListener('fullscreenchange', change);
-    return () => document.removeEventListener('fullscreenchange', change);
+    document.addEventListener('webkitfullscreenchange', change);
+    return () => {
+      document.removeEventListener('fullscreenchange', change);
+      document.removeEventListener('webkitfullscreenchange', change);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!fullscreen) return undefined;
+    // A keyboard shortcut can enter fullscreen while focus is outside the
+    // stage; bring remote focus into the controls that remain visible.
+    const frame = requestAnimationFrame(() => stageRef.current?.querySelector('[aria-label="Keluar layar penuh"]')?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [fullscreen]);
 
   const stepChannel = useCallback(direction => {
     if (!channels.length) return;
@@ -361,12 +376,12 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
     }
   }, [channels, onPlay, notify]);
 
-  const togglePlay = useCallback(() => {
-    if (['loading', 'error'].includes(status)) return;
-    const video = videoRef.current;
-    if (video.paused) video.play().catch(() => notify('Ketuk putar untuk memulai video.', 'info'));
-    else video.pause();
-  }, [status, notify]);
+  const canResume = status === 'stopped' || (playback.paused && !isBusy && status !== 'error');
+  const toggleStop = useCallback(() => {
+    if (status === 'error') return;
+    if (canResume) engineRef.current?.resume();
+    else engineRef.current?.stop();
+  }, [canResume, status]);
 
   const toggleMute = useCallback(() => {
     const video = videoRef.current;
@@ -376,44 +391,84 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   }, []);
 
   const toggleFullscreen = useCallback(async () => {
+    if (viewportFullscreen) { setViewportFullscreen(false); return; }
+    const active = document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement;
+    if (active) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+      try {
+        if (exit) await exit.call(document);
+        else notify('Gunakan tombol kembali pada perangkat untuk keluar dari layar penuh.', 'info');
+      } catch { notify('Tidak dapat keluar dari layar penuh melalui aplikasi. Gunakan tombol kembali pada perangkat.', 'info'); }
+      return;
+    }
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else if (stageRef.current?.requestFullscreen) await stageRef.current.requestFullscreen();
-      else if (videoRef.current?.webkitEnterFullscreen) videoRef.current.webkitEnterFullscreen();
-      else notify('Layar penuh tidak tersedia di browser ini.', 'info');
-    } catch { notify('Layar penuh tidak diizinkan di jendela ini.', 'info'); }
-  }, [notify]);
+      const stage = stageRef.current;
+      const request = stage?.requestFullscreen || stage?.webkitRequestFullscreen || stage?.webkitRequestFullScreen;
+      if (request) { await request.call(stage); return; }
+    } catch {
+      // Some mobile/TV browsers or embedded previews deny the Fullscreen API.
+      // Keep the custom controls and fill the available browser viewport instead.
+    }
+    setViewportFullscreen(true);
+    notify('Layar diperbesar ke area aplikasi; browser ini tidak menyediakan layar penuh perangkat.', 'info');
+  }, [notify, viewportFullscreen]);
+
+  const handleBack = useCallback(() => {
+    if (qualityOpen) { closeQuality(); return true; }
+    if (fullscreen || document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement) { toggleFullscreen(); return true; }
+    return false;
+  }, [closeQuality, fullscreen, qualityOpen, toggleFullscreen]);
 
   useEffect(() => {
     const handler = event => {
-      if (event.target.matches('input, select, textarea') || event.target.isContentEditable || event.target.closest('[data-player-panel]')) return;
-      if (/^[0-9]$/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (event.defaultPrevented) return;
+      const key = remoteKey(event);
+      const code = event.keyCode || event.which;
+      // Dedicated transport keys on TV remotes are deliberate controls. A
+      // generic OK, Space or tap on the picture never stops playback.
+      if (key === 'MediaStop' || code === 413) { event.preventDefault(); engineRef.current?.stop(); return; }
+      if (key === 'MediaPlay' || code === 415 || key === 'MediaPlayPause') {
+        event.preventDefault();
+        if (status === 'stopped' || (playback.paused && !isBusy && status !== 'error')) engineRef.current?.resume();
+        return;
+      }
+      if (['AudioVolumeUp', 'VolumeUp', 'AudioVolumeDown', 'VolumeDown'].includes(key) || code === 447 || code === 448) {
+        event.preventDefault();
+        const video = videoRef.current;
+        const up = key === 'AudioVolumeUp' || key === 'VolumeUp' || code === 447;
+        video.volume = Math.max(0, Math.min(1, video.volume + (up ? 0.1 : -0.1)));
+        video.muted = video.volume === 0;
+        return;
+      }
+      if (key === 'AudioVolumeMute' || key === 'VolumeMute' || code === 449) { event.preventDefault(); toggleMute(); return; }
+      const target = event.target;
+      if (target instanceof Element && (target.matches('input, select, textarea') || target.isContentEditable || target.closest('[data-player-panel]'))) return;
+      if (/^[0-9]$/.test(key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         setZapDigits(prev => {
-          const next = (prev + event.key).slice(0, 4);
+          const next = (prev + key).slice(0, 4);
           clearTimeout(zapTimerRef.current);
           zapTimerRef.current = setTimeout(() => commitZapDigits(next), 900);
           return next;
         });
         return;
       }
-      if (event.key === 'Enter' && zapDigits) {
+      if ((key === 'Enter' || key === 'Select' || key === 'OK') && zapDigits) {
         event.preventDefault();
         clearTimeout(zapTimerRef.current);
         commitZapDigits(zapDigits);
         return;
       }
-      if (event.code === 'Space' && !event.target.closest('button')) { event.preventDefault(); togglePlay(); }
-      if (event.key.toLowerCase() === 'm') { event.preventDefault(); toggleMute(); }
-      if (event.key.toLowerCase() === 'f') { event.preventDefault(); toggleFullscreen(); }
-      if (event.key.toLowerCase() === 'r') { event.preventDefault(); cycleAspectRatio(); }
-      if (event.key.toLowerCase() === 'a') { event.preventDefault(); toggleAudioOnly(); }
-      if (event.key === 'ArrowRight' || event.key === 'PageUp') { event.preventDefault(); stepChannel(1); }
-      if (event.key === 'ArrowLeft' || event.key === 'PageDown') { event.preventDefault(); stepChannel(-1); }
+      if (key.toLowerCase() === 'm') { event.preventDefault(); toggleMute(); }
+      if (key.toLowerCase() === 'f') { event.preventDefault(); toggleFullscreen(); }
+      if (key.toLowerCase() === 'r') { event.preventDefault(); cycleAspectRatio(); }
+      if (key.toLowerCase() === 'a') { event.preventDefault(); toggleAudioOnly(); }
+      if (key === 'ChannelUp' || key === 'PageUp' || code === 427) { event.preventDefault(); stepChannel(1); }
+      if (key === 'ChannelDown' || key === 'PageDown' || code === 428) { event.preventDefault(); stepChannel(-1); }
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [stepChannel, togglePlay, toggleMute, toggleFullscreen, cycleAspectRatio, toggleAudioOnly, commitZapDigits, zapDigits]);
+  }, [stepChannel, toggleMute, toggleFullscreen, cycleAspectRatio, toggleAudioOnly, commitZapDigits, zapDigits, status, playback.paused, isBusy]);
 
   const pictureInPicture = async () => {
     try {
@@ -464,12 +519,12 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
     ? (channels.find(item => item.number === Number(zapDigits)) || channels[Number(zapDigits) - 1] || null)
     : null;
   const playerLiveMeta = extractLiveEventMeta(channel);
-  const playerEyebrowDetail = isLiveEventChannel(channel) && (playerLiveMeta.repoSources.length > 0 || playerLiveMeta.arenaLabel || playerLiveMeta.schedule)
-    ? [playerLiveMeta.repoSources.join(' / '), playerLiveMeta.arenaLabel, playerLiveMeta.schedule].filter(Boolean).join(' · ').toUpperCase()
+  const playerEyebrowDetail = isLiveEventChannel(channel) && playerLiveMeta.repoSources.length > 0
+    ? playerLiveMeta.repoSources.join(' / ').toUpperCase()
     : 'PEMUTAR TIVORA';
 
   return (
-    <Modal title={`Pemutar ${channel.name}`} onClose={onClose} hideHeader className="player-modal">
+    <Modal title={`Pemutar ${channel.name}`} onClose={onClose} onBack={handleBack} closeOnBackdrop={false} hideHeader className={`player-modal ${viewportFullscreen ? 'player-modal-viewport' : ''}`}>
       <div className="player-header">
         <div>
           <span className="player-eyebrow"><Radio size={14} />CH {String(channel.number || 1).padStart(3, '0')} · {playerEyebrowDetail}</span>
@@ -510,8 +565,8 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
 
       <div className="player-layout">
         <div className="player-main">
-          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''}`} ref={stageRef} tabIndex={0} aria-label="Area video. Spasi untuk putar atau jeda.">
-            <video ref={videoRef} playsInline referrerPolicy="no-referrer" onClick={togglePlay} />
+          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''}`} ref={stageRef} role="region" aria-label="Area video">
+            <video ref={videoRef} playsInline referrerPolicy="no-referrer" />
 
             {zapDigits && (
               <div className="video-zap-osd" role="status" aria-live="polite">
@@ -520,8 +575,8 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
               </div>
             )}
 
-            {audioOnly && status !== 'error' && (
-              <div className="audio-only-overlay" onClick={togglePlay}>
+            {audioOnly && status !== 'error' && status !== 'stopped' && (
+              <div className="audio-only-overlay">
                 <span className="audio-only-icon"><Headphones size={30} /></span>
                 <strong>Mode Audio Hemat Daya</strong>
                 <p>{channel.name} · {channel.category}</p>
@@ -548,8 +603,8 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
               </div>
             )}
 
-            {status === 'ready' && playback.paused && (
-              <button className="big-play-button" onClick={togglePlay} aria-label="Mulai putar">
+            {(status === 'stopped' || (status === 'ready' && playback.paused)) && (
+              <button className="big-play-button" onClick={() => engineRef.current?.resume()} aria-label="Mulai putar">
                 <Play size={34} fill="currentColor" />
               </button>
             )}
@@ -573,8 +628,8 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
             )}
 
             <div className="video-controls">
-              <button className="player-control" onClick={togglePlay} aria-label={playback.paused ? 'Putar video' : 'Jeda video'} disabled={status === 'loading' || status === 'error'}>
-                {playback.paused ? <Play size={20} fill="currentColor" /> : <Pause size={20} fill="currentColor" />}
+              <button className="player-control" onClick={toggleStop} aria-label={canResume ? 'Putar siaran' : 'Hentikan siaran'} title={canResume ? 'Putar siaran' : 'Hentikan siaran'} disabled={status === 'error'}>
+                {canResume ? <Play size={20} fill="currentColor" /> : <Square size={18} fill="currentColor" />}
               </button>
               <button className="player-control secondary-control" onClick={() => stepChannel(-1)} aria-label="Channel sebelumnya"><SkipBack size={18} /></button>
               <button className="player-control" onClick={() => stepChannel(1)} aria-label="Channel berikutnya"><SkipForward size={18} /></button>
@@ -609,6 +664,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
                 <Activity size={18} />
               </button>
               <button className="player-control secondary-control" onClick={pictureInPicture} aria-label="Picture-in-picture"><PictureInPicture2 size={19} /></button>
+              <button className={`player-control fit-screen-control ${aspectMode.id === 'fill' ? 'active' : ''}`} onClick={() => setAspectIndex(aspectMode.id === 'fill' ? 0 : 1)} aria-label={aspectMode.id === 'fill' ? 'Sesuaikan layar' : 'Isi layar'} aria-pressed={aspectMode.id === 'fill'} title={aspectMode.id === 'fill' ? 'Sesuaikan seluruh gambar ke layar' : 'Isi layar (tepi gambar dapat terpotong)'}><Ratio size={19} /></button>
               <button className="player-control" onClick={toggleFullscreen} aria-label={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}>
                 {fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
               </button>
@@ -677,7 +733,8 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
 
           <div className="player-bottom">
             <span><kbd>0–9</kbd> Nomor CH</span>
-            <span><kbd>←</kbd><kbd>→</kbd> Ganti CH</span>
+            <span><kbd>↑↓←→</kbd> Navigasi</span>
+            <span><kbd>CH ±</kbd> Ganti CH</span>
             <span><kbd>R</kbd> Rasio</span>
             <span><kbd>A</kbd> Audio</span>
             <span><kbd>F</kbd> Penuh</span>

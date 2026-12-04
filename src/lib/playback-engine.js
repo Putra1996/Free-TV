@@ -117,7 +117,7 @@ export class PlaybackEngine {
   switch(channel, settings, options = {}) {
     if (this.disposed) return;
     const preferences = normalizeSettings(settings);
-    if (!options.force && this.intent?.channel.id === channel.id && !['error', 'idle'].includes(this.state.status)) { this.setPreferences(preferences); return; }
+    if (!options.force && this.intent?.channel.id === channel.id && !['error', 'idle', 'stopped'].includes(this.state.status)) { this.setPreferences(preferences); return; }
     const first = !this.intent;
     const newChannel = this.intent?.channel.id !== channel.id;
     if (newChannel) this.emit({ isLive: true });
@@ -129,7 +129,11 @@ export class PlaybackEngine {
     const remembered = preferences.rememberCodec ? this.client.codec(channel) : null;
     const mode = Object.hasOwn(options, 'mode') && options.mode !== undefined ? options.mode : (preferences.compatibility && remembered && remembered !== 'native' ? remembered : null);
     context.metrics.cachedCodec = Boolean(mode && remembered === mode);
-    const intent = { channel, preferences, context, mode, reason: options.reason || 'channel', codecReason: options.codecReason ?? (mode ? remembered === mode : false), generation, sourceOverride: options.sourceOverride, forceToken: options.forceToken || false };
+    const reason = options.reason || 'channel';
+    // A user-initiated Play stays in effect through preference changes and
+    // internal recovery, without changing the saved autoplay preference.
+    const manualPlay = Boolean(options.manualPlay || (!newChannel && ['codec', 'recovery', 'quality'].includes(reason) && this.intent?.manualPlay));
+    const intent = { channel, preferences, context, mode, reason, manualPlay, codecReason: options.codecReason ?? (mode ? remembered === mode : false), generation, sourceOverride: options.sourceOverride, forceToken: options.forceToken || false };
     this.intent = intent;
     const pending = { ...intent, controller: new AbortController(), requestId: null, timer: null, deadline: null };
     this.pending = pending;
@@ -629,7 +633,7 @@ export class PlaybackEngine {
   async beginPlayback(pipeline) {
     if (!this.active(pipeline)) return;
     this.emit({ status: 'ready' });
-    if (!pipeline.preferences.autoplay) { clearTimeout(pipeline.startupTimer); return; }
+    if (!pipeline.preferences.autoplay && !pipeline.manualPlay) { clearTimeout(pipeline.startupTimer); return; }
     try { await this.video.play(); }
     catch (error) {
       if (!this.active(pipeline)) return;
@@ -967,10 +971,32 @@ export class PlaybackEngine {
     else if (this.current?.retired) this.destroyPipeline(this.current);
     this.emit({ status: 'error', error: message, paused: true, notice: '' });
   }
+  stop() {
+    if (this.disposed || !this.intent || this.state.status === 'stopped') return;
+    // Invalidate asynchronous connection/recovery work before releasing the
+    // pipeline; a late response must never restart a deliberately stopped feed.
+    this.generation++;
+    this.cancelPending();
+    this.destroyPipeline(this.current);
+    try { this.video.pause(); this.video.removeAttribute('src'); this.video.load(); } catch {}
+    this.emit({ status: 'stopped', paused: true, error: '', notice: 'Siaran dihentikan.', width: 0, height: 0, conversion: null, silentAutoplay: false });
+  }
+  resume() {
+    if (this.disposed || !this.intent) return;
+    if (this.state.status === 'stopped') {
+      // A deliberate play action must work even if the saved autoplay setting is off.
+      this.switch(this.intent.channel, this.intent.preferences, { force: true, reason: 'play', manualPlay: true, mode: this.state.mode });
+      return;
+    }
+    this.intent.manualPlay = true;
+    if (this.current) this.current.manualPlay = true;
+    if (this.pending) this.pending.manualPlay = true;
+    this.video.play().catch(() => this.emit({ notice: 'Tekan putar untuk memulai video.' }));
+  }
   retry() {
     if (!this.intent) return;
     this.client.forgetSource(this.intent.channel);
-    this.switch(this.intent.channel, this.intent.preferences, { force: true, forceToken: true, reason: 'retry', mode: this.state.mode });
+    this.switch(this.intent.channel, this.intent.preferences, { force: true, forceToken: true, reason: 'retry', manualPlay: true, mode: this.state.mode });
   }
   goLive() {
     const ranges = this.video.seekable;

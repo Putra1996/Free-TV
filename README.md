@@ -41,6 +41,21 @@ Resolusi aktual pada video berasal dari `videoWidth`/`videoHeight`, bukan nama c
 
 Impor URL HTTP/HTTPS atau file `.m3u` / `.m3u8` (maks. 8 MB), URL PHP yang menghasilkan M3U, beberapa playlist, aktif/nonaktif sumber, sinkronisasi, kategori, pencarian, favorit, riwayat, grid/daftar, fullscreen dan picture-in-picture sesuai dukungan browser.
 
+### Jadwal dan identitas saluran
+
+- Cari nama channel, judul acara, kategori, liga atau tim; gunakan **Cari berdasarkan** dan filter **Sedang tayang / Mendatang**. Jadwal bukan hanya olahraga. Waktu ditampilkan dalam WIB, dengan cakupan maksimal tujuh hari.
+- Panduan XMLTV komunitas berasal dari [AqFad Indonesia](https://github.com/AqFad2811/epg). Aplikasi mengambil ulang setiap 30 menit saat halaman terlihat dan menyembunyikan data yang telah habis, terlalu lama di-cache, atau gagal dimuat. Sebagian channel tidak punya padanan yang aman, sehingga jadwalnya sengaja tidak ditampilkan. Program dengan waktu mulai/akhir eksplisit di playlist juga dapat ditampilkan dan diberi atribusi ke playlist.
+- Jadwal komunitas bisa salah atau berubah. Kecocokan nama/provider bukan bukti isi gambar, hak siar, codec, atau ketersediaan. Status **Online** berarti sumber merespons pemeriksaan, bukan bahwa videonya telah diverifikasi.
+- Tautan Dens yang sebelumnya diberi label ANTV diuji dan memperlihatkan CGTN; tautan itu diblokir, bukan dijadikan cadangan ANTV. Pengganti ANTV yang bisa diputar belum terverifikasi. Halaman [ANTV resmi di Vidio](https://www.vidio.com/live/782-antv) tersedia sebagai tautan eksternal dan dapat memerlukan login atau ketentuan layanan lain.
+- Konflik nama untuk URL identik ditahan di aplikasi dan dibuang dari unduhan playlist bawaan; fingerprint-nya tetap disimpan untuk melindungi playlist cache. `npm run audit:catalog` memeriksa registri setelah perubahan katalog. `npm run sync:playlists` mempertahankan salinan kurasi jika sumber mengembalikan tautan yang sudah dikarantina atau format yang tidak dapat dikurasi; label TVRI/provider yang dikenali dikoreksi di unduhan, sedangkan konflik baru dipindai dan ditahan. Pemeriksaan konservatif ini mungkin menunda pembaruan hingga ditinjau manual. Audit ini bukan pemeriksaan gambar satu per satu, dan sumber dapat berubah setelah diperiksa.
+
+### Menonton dan remot TV
+
+- Sentuhan pada gambar atau area di luar pemutar tidak menghentikan siaran. Gunakan tombol **Hentikan siaran** (ikon kotak), lalu **Putar siaran** untuk menyambung kembali. Menutup pemutar atau memakai timer tidur tetap mengakhiri pemutaran.
+- Tombol **Layar penuh** memperbesar pemutar ke seluruh layar; jika browser menolaknya, pemutar mengisi viewport aplikasi. **Isi layar** memperbesar gambar tanpa mengubah proporsinya tetapi dapat memotong tepi; **Sesuaikan layar** menampilkan seluruh gambar.
+- Di browser TV, gunakan **↑ ↓ ← →** untuk berpindah fokus dan **OK/Enter** untuk memilih. **CH+/CH−** atau **Page Up/Down** mengganti saluran, **0–9** memilih nomor, dan **Back/Escape** menutup panel, keluar dari layar penuh, atau menutup pemutar. Tombol Stop/Play dan volume yang dilaporkan browser juga didukung. Perilaku tombol tergantung browser dan sistem TV; belum diuji pada perangkat TV fisik.
+- Identitas feed TVRI nasional, daerah, Sport, dan World dipisahkan berdasarkan alamat resmi. Pengalihan otomatis lebih konservatif saat identitas cadangan tidak jelas, sehingga beberapa judul mungkin tidak memiliki cadangan otomatis daripada salah pindah saluran.
+
 Pemutaran HLS memakai hls.js; TS/FLV memakai mpegts.js; MP4/WebM memakai kemampuan browser. FFmpeg menyediakan audio AAC dan, bila diperlukan, video H.264 progresif. Rasio piksel dinormalkan tanpa mengiklankan resolusi sumber yang lebih rendah sebagai HD/4K.
 
 ## Menjalankan
@@ -105,6 +120,7 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Owner/lease acak dipisahkan; kontrol sesi memeriksa owner, request ID, dan generasi.
 - Slot baru tidak dilepas sebelum proses lama benar-benar berhenti. Proses/temp file dibersihkan saat ditutup; idle lease berakhir sekitar 65 detik, warm job sesuai TTL, batas umur sesi 6 jam.
 - Sumber, favorit, dan pengaturan browser disimpan lokal tanpa enkripsi. Jangan membagikan profil browser atau URL playlist berisi token pribadi.
+- Pengambilan XMLTV menghubungi GitHub secara langsung atau melalui endpoint/relay server; pihak tersebut dapat melihat alamat IP koneksi. Kata kunci pencarian diproses lokal, tidak dikirim bersama permintaan panduan.
 - **Owner token bukan autentikasi akun.** Sebelum membuka layanan ke internet, tambahkan autentikasi, TLS, kuota bandwidth/user, isolasi FFmpeg/cgroup, monitoring, dan pengujian kapasitas. Ini tetap pemutar pribadi, bukan layanan publik multi-tenant yang sudah diperkeras.
 
 ## Batas yang tetap berlaku
@@ -116,7 +132,7 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Cold start tetap bergantung keyframe, codec, server penyedia, dan koneksi. Retensi sesi membantu kunjungan ulang dalam jendelanya, bukan menjanjikan semua channel baru terbuka instan.
 - Hosting statis/Vercel tidak menyediakan transcoding. Feed Oxygen SCTV yang diperiksa memakai HEVC/H.265; browser/perangkat tanpa decoder HEVC tidak dapat menampilkan gambarnya. Pindah server hanya membantu bila ada cadangan dengan codec yang didukung. Mode Audio Saja dapat dipakai bila browser mampu memutar audionya; ini bukan pengganti video.
 - Belum ada pengujian perangkat Android TV/iOS fisik, Safari/Firefox, HDR tone mapping, konversi 4K realtime berkelanjutan, uji 24 jam, atau beban multi-user besar.
-- Tidak menyediakan konten, menjual siaran, melewati DRM, login, pembatasan wilayah, atau langganan. EPG/XMLTV, rekaman, casting, akun sinkron, dan APK native belum disertakan.
+- Tidak menyediakan konten, menjual siaran, melewati DRM, login, pembatasan wilayah, atau langganan. Panduan XMLTV hanya mencakup sumber komunitas dan channel yang dapat dicocokkan; rekaman, casting, akun sinkron, dan APK native belum disertakan.
 
 ## Pengujian
 
@@ -130,7 +146,7 @@ npm run test:e2e
 npm run test:production
 ```
 
-`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, failover, audio saja, ekspor diagnostik, navigasi, impor, dan mobile viewport. Tidak mengandalkan server TV eksternal. Tiga tes HEVC menggunakan encoder opsional `libx265` dan dilewati bila encoder tidak ada atau browser mendukung HEVC. Tes browser berjalan satu worker agar decoding 4K dan recovery tidak saling berebut CPU. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
+`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, failover, audio saja, ekspor diagnostik, impor, sentuhan, stop/play, fullscreen, kode remot, dan mobile viewport. Tidak mengandalkan server TV eksternal. Tiga tes HEVC menggunakan encoder opsional `libx265` dan dilewati bila encoder tidak ada atau browser mendukung HEVC. Tes browser berjalan satu worker agar decoding 4K dan recovery tidak saling berebut CPU. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
 
 Pengujian live terhadap deployment dan sumber eksternal adalah **opsional**, bukan bagian CI default:
 

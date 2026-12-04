@@ -92,7 +92,7 @@ test('Deep Audit 1: All 11 integrated repos (including GeulisTV, Bone TV & Goblo
     // Verify all playlists from Bone TV, Geulis TV, and Goblog TV are included without artificial 200-cap
     assert.ok(repoStats.bonetv.total >= 1200, `Expected Bone TV >= 1200 channels, got ${repoStats.bonetv.total}`);
     assert.ok(repoStats.bonetv.live >= 45, `Expected Bone TV >= 45 Live Events, got ${repoStats.bonetv.live}`);
-    assert.ok(repoStats.geulistv.total >= 1350, `Expected Geulis TV >= 1350 channels after dead-host purge, got ${repoStats.geulistv.total}`);
+    assert.ok(repoStats.geulistv.total >= 1300, `Expected Geulis TV >= 1300 channels after identity quarantine, got ${repoStats.geulistv.total}`);
     assert.ok(repoStats.geulistv.live >= 25, `Expected Geulis TV >= 25 Live Events, got ${repoStats.geulistv.live}`);
     assert.ok(repoStats.goblogtv.total >= 500, `Expected Goblog TV >= 500 channels, got ${repoStats.goblogtv.total}`);
     assert.ok(repoStats.goblogtv.live >= 30, `Expected Goblog TV >= 30 Live Events, got ${repoStats.goblogtv.live}`);
@@ -280,10 +280,12 @@ test('Deep Audit 5: Bone TV Indosiar multi-server parity, 100% ClearKey DRM comp
     'INDOSIAR INDI',
     'Indosiar (DensTV)',
     'INDOSIAR | BONE TV',
-    'Indosiar · Kisah Nyata Spesial',
   ]) {
     assert.equal(canonicalChannelBaseKey(variant), 'indosiar', `Expected "${variant}" to group under "indosiar"`);
   }
+  // A dot suffix may name a different feed rather than a programme. Preserve
+  // it unless its identity is independently verified, even if that forgoes a backup.
+  assert.notEqual(canonicalChannelBaseKey('Indosiar · Kisah Nyata Spesial'), 'indosiar');
   assert.notEqual(canonicalChannelBaseKey('beIN Sports 1 HD'), canonicalChannelBaseKey('beIN Sports 2 HD'));
 
   // Verify Bone TV APK Lw1/a & PlayerActivity->o directives: inline #EXT tags, #EXTVLCOPT colon separator, tvg-ua, data:application/json;base64 JWK, and Vidio tvg-id=205
@@ -303,7 +305,7 @@ test('Deep Audit 5: Bone TV Indosiar multi-server parity, 100% ClearKey DRM comp
   const boneParsed = parseM3U(boneSample);
   assert.equal(boneParsed.channels.length, 2);
   assert.equal(boneParsed.channels[0].name, 'Indosiar · Kisah Nyata Spesial');
-  assert.equal(canonicalChannelBaseKey(boneParsed.channels[0].name), 'indosiar');
+  assert.notEqual(canonicalChannelBaseKey(boneParsed.channels[0].name), 'indosiar');
   assert.equal(boneParsed.channels[0].headers['user-agent'], 'OTT NAVIGATOR 1.6.9.4 (Android)');
   assert.equal(boneParsed.channels[0].headers.referer, 'https://www.vidio.com/');
   assert.deepEqual(boneParsed.channels[0].drm, {

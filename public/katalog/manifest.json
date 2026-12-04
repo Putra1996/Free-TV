@@ -3,49 +3,49 @@
   "sources": {
     "utama": {
       "slug": "utama",
-      "channels": 478,
+      "channels": 455,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "nusantara": {
       "slug": "nusantara",
-      "channels": 276,
+      "channels": 256,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "daerah": {
       "slug": "daerah",
-      "channels": 287,
+      "channels": 269,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "hiburan": {
       "slug": "hiburan",
-      "channels": 173,
+      "channels": 161,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "olahraga": {
       "slug": "olahraga",
-      "channels": 281,
+      "channels": 253,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "berita": {
       "slug": "berita",
-      "channels": 267,
+      "channels": 252,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "publik": {
       "slug": "publik",
-      "channels": 294,
+      "channels": 281,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     },
     "dokumenter": {
       "slug": "dokumenter",
-      "channels": 113,
+      "channels": 110,
       "status": "ok",
       "syncedAt": "2026-12-03T13:41:19.111Z"
     }

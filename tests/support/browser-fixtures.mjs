@@ -6,9 +6,9 @@ import { mockOnlineProbes, seedLibrary } from './library-fixtures.mjs';
 
 export const testPlaylist = { id: 'pl-quality-test', name: 'Playlist Uji Streaming', url: 'https://media.example/playlist.m3u', type: 'url', enabled: true, updatedAt: Date.now(), channels: parseM3U('#EXTM3U\n#EXTINF:-1 group-title="Dokumenter",Studio Alpha HD\nhttps://media.example/alpha.m3u8\n#EXTINF:-1 group-title="Film",Studio Beta HD\nhttps://media.example/beta.m3u8\n').channels };
 
-export async function installStreamFixtures(page, { quality = '720', adaptive = false, live = true, onlyHeight = null } = {}) {
+export async function installStreamFixtures(page, { quality = '720', adaptive = false, live = true, onlyHeight = null, playlist = testPlaylist } = {}) {
   await generateMedia();
-  await seedLibrary(page, testPlaylist);
+  await seedLibrary(page, playlist);
   await mockOnlineProbes(page);
   await page.addInitScript(({ quality, adaptive }) => { if (!localStorage.getItem('tivora.settings.v1')) localStorage.setItem('tivora.settings.v1', JSON.stringify({ quality, adaptive, muted: true, compatibility: true, autoplay: true })); }, { quality, adaptive });
   await page.route('**/api/play/prewarm', route => route.fulfill({ json: { ok: true, warmed: 0 } }));

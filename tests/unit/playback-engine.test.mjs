@@ -72,6 +72,64 @@ test('rapid channel selections only open the final requested stream', async () =
   } finally { engine.dispose(); }
 });
 
+test('an explicit stop releases the stream and play reconnects even when autoplay is off', async () => {
+  const { engine, video, client } = harness();
+  try {
+    engine.switch(channel('one'), { autoplay: false }); await delay();
+    const first = FakeHls.instances[0];
+    assert.equal(video.paused, true);
+    engine.stop();
+    assert.equal(engine.state.status, 'stopped');
+    assert.equal(engine.current, null);
+    assert.equal(first.destroyed, true);
+    assert.equal(video.getAttribute('src'), undefined);
+    first.emit('error', { fatal: true, type: 'network', response: { code: 500 } });
+    engine.onlineHandler();
+    assert.equal(engine.state.status, 'stopped');
+    assert.equal(client.calls.length, 1);
+    engine.resume();
+    // A concurrent settings update must not undo this explicit Play.
+    engine.setPreferences({ autoplay: false, quality: '480' });
+    await delay(30);
+    assert.equal(client.calls.length, 2);
+    assert.equal(video.paused, false);
+    assert.equal(engine.intent.preferences.autoplay, false);
+    assert.notEqual(engine.state.status, 'stopped');
+    engine.switch(channel('one'), engine.intent.preferences, { force: true, reason: 'recovery' });
+    await delay(30);
+    assert.equal(video.paused, false);
+  } finally { engine.dispose(); }
+});
+
+test('manual Play from ready survives recovery without enabling saved autoplay', async () => {
+  const { engine, video } = harness();
+  try {
+    engine.switch(channel('one'), { autoplay: false }); await delay();
+    assert.equal(video.paused, true);
+    engine.resume();
+    assert.equal(video.paused, false);
+    engine.switch(channel('one'), engine.intent.preferences, { force: true, reason: 'recovery' });
+    await delay(30);
+    assert.equal(video.paused, false);
+    assert.equal(engine.intent.preferences.autoplay, false);
+  } finally { engine.dispose(); }
+});
+
+test('stopping while connecting prevents a late source from starting playback', async () => {
+  const { engine, client } = harness();
+  let resolveSource;
+  client.source = () => new Promise(resolve => { resolveSource = resolve; });
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    engine.stop();
+    resolveSource({ streamUrl: '/late.m3u8', kind: 'hls', capabilities: {} });
+    await delay(30);
+    assert.equal(engine.state.status, 'stopped');
+    assert.equal(engine.current, null);
+    assert.equal(FakeHls.instances.length, 0);
+  } finally { engine.dispose(); }
+});
+
 test('late callbacks from the old channel cannot mutate the new player', async () => {
   const { engine, video, watched } = harness();
   try {

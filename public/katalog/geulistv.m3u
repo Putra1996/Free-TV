@@ -1,5 +1,5 @@
 #EXTM3U
-#EXTINF:-1 tvg-id="TVRINasional.id" data-source="Geulis TV" group-title="TV Indonesia",TVRI Nasional HD
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Nasional HD
 https://ott-balancer.tvri.go.id/live/eds/Nasional/hls/Nasional.m3u8
 #EXTINF:-1 tvg-id="TVRINasional.id" data-source="Geulis TV" group-title="TV Indonesia",TVRI Nasional HD (AstaTV)
 https://astatv.karaa.web.id/api/s/17.m3u8
@@ -43,10 +43,7 @@ https://live.i-news.tv/hls/stream.m3u8
 https://cdn1-reg2.mm.oxygen.id/hls/inews/index.m3u8
 #EXTINF:-1 tvg-id="iNews.id" data-source="Geulis TV" group-title="Berita",iNews HD (Oxygen Reg3)
 https://cdn1-reg3.mm.oxygen.id/hls/inews/index.m3u8
-#EXTINF:-1 tvg-id="ANTV.id" data-source="Geulis TV" group-title="TV Indonesia",ANTV HD
-https://op-flashcon-digdayahd-1.dens.tv/s/s07/01.m3u8
-#EXTINF:-1 tvg-id="ANTV.id" data-source="Geulis TV" group-title="TV Indonesia",ANTV HD (Server 2)
-https://op-group1-densxvisionhd-1.dens.tv/s/s07/01.m3u8
+
 #EXTINF:-1 tvg-id="TransTV.id" data-source="Geulis TV" group-title="TV Indonesia",Trans TV HD
 https://live.cnnindonesia.com/transtv/smil:transtv/playlist.m3u8
 #EXTINF:-1 tvg-id="TransTV.id" data-source="Geulis TV" group-title="TV Indonesia",Trans TV HD (Server 2)
@@ -240,17 +237,10 @@ https://tglmp04.akamaized.net/out/v1/400fc0702dee453bb33ebcc29466e58a/manifest.m
 https://tglmp02.akamaized.net/out/v1/cc0fc82e76cb4e0093e81695284af443/manifest.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Live Event | Events",GEULIS Special Event 1
 https://cdn.useetv.com/live/event1/index.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#EXTINF:-1 tvg-id="tvstream-EVENT-LIGA-SUPER-MALAYSIA" data-source="Geulis TV" group-title="Live Event | No SignaL",Live Event | LIGA SUPER MALAYSIA
-https://d25tgymtnqzu8s.cloudfront.net/smil:okey/manifest.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",ABY TV IMT
 https://flv.intechmedia.net/live/ch139.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",ADI TV OFF
-https://v2.siar.us/aditv/livestream/chunks.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",AKTV
 https://e.siar.us/live/aktv.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",AL WAFA TARIM
-https://ammedia.siar.us/ammedia/live/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",AL-FURQON TV IMT
 https://flv.intechmedia.net/live/ch24.m3u8
 #EXTINF:-1 tvg-id="Astha" data-source="Geulis TV" group-title="TV Indonesia",Allegro
@@ -277,8 +267,6 @@ https://flv.intechmedia.net/live/ch58.m3u8
 https://flv.intechmedia.net/live/ch22.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",BINA MADANI OFF
 https://flv.intechmedia.net/live/ch20.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",BMS TV
-https://5bf7b725107e5.streamlock.net/bmstv/bmstv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",BRTV HD
 https://5bf7b725107e5.streamlock.net/brtv/brtv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",BUNDARAN KEDAWUNG 1
@@ -287,9 +275,9 @@ https://cctv-backend.cirebonkab.go.id/memfs/08f4912f-8979-4c70-9af9-9fde08e77960
 https://cctv-backend.cirebonkab.go.id/memfs/04afffc3-7881-4deb-ad67-c1322cd0aea3_output_0.m3u8?session=VEjDHZoBpcwcmZigsozcbS
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",BUNGO TV
 https://5bf7b725107e5.streamlock.net/bungotv/bungotv/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",CARUBAN TV
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Caruban TV
 https://stream.carubantv.id/hls/0/stream.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",CarubanTV
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Caruban TV
 https://stream.carubantv.id/hls/1/stream.m3u8?cachebust=9cd08107
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",CCTV BUKIT KLANGON
 https://mam.jogjaprov.go.id:1937/cctv-public/ViewBukitKlangon.stream/chunklist_w2106401630.m3u8
@@ -359,15 +347,13 @@ https://5bf7b725107e5.streamlock.net/davika/davika/chunklist_w997967539.m3u8
 https://cctv.cirebonkota.go.id/hls/depan-ataqwa/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",DEPAN KANTOR PD (Kota)
 https://lon.rtsp.me/Fgw-GA_9t_uTd16eLvLFpA/1760875646/hls/dQkGaGka.m3u8?ip=103.172.71.56
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",DHOHO TV
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Dhoho TV
 https://dhohotv.siar.us/dhohotv/live/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Dhoho TV- Kediri
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Dhoho TV
 https://dhohotv.siar.us/dhohotv/live/playlist.m3u8?checkedby:iptvcat.com
-#EXTINF:-1 tvg-id="DMTVMalang.id@SD" data-source="Geulis TV" group-title="TV Indonesia",DM TV Malang
-https://e.siar.us/live/dmtv.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",DTVI
 https://e.siar.us/live/dtvi.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",DUTA TV
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Duta TV
 https://dutatv.siar.us/dutatv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="EfarinaTV.id@SD" data-source="Geulis TV" group-title="TV Indonesia",Efarina TV (720p)
 https://live.efarinatv.net/hls/stream123/index.m3u8
@@ -408,9 +394,7 @@ https://v3.siar.us/humabetangtv/live/playlist.m3u8
 https://play.accolamedia.id/accola/iberkah.stream/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",INDONESIANA TV DENS
 https://tvstreamcast.com/indonesiana.m3u8
-#EXTINF:-1 tvg-id="IndonesianaTV.id" data-source="Geulis TV" group-title="TV Indonesia",Indonesiana.TV (720p)
-https://kbtv.akamaized.net/hls/live/2031188/kanalbuya/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",INSPIRA TV
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Inspira TV
 https://inspiratv.siar.us/inspiratv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="IzzahTV.id" data-source="Geulis TV" group-title="TV Indonesia",Izzah Tv
 https://streaming.radiosalamjambi.com/izzahtv.m3u8
@@ -444,7 +428,7 @@ https://63b2dc7196c38.streamlock.net:1937/ch18/myStream/playlist.m3u8
 https://5bf7b725107e5.streamlock.net/kstv/kstv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",LAO Net TV(မြန်မာ)
 https://livefta.malimarcdn.com/ftaedge00/laonet.sdp/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MADU TV
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Madu TV
 https://re1.siar.us/madutv/hd720/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MAGNA
 https://edge.medcom.id/live-edge/smil:magna.smil/chunklist_w1139386134_b3884000_sleng.m3u8
@@ -458,8 +442,6 @@ https://edge.medcom.id/live-edge/smil:magna.smil/chunklist_w521170343_b1128000_s
 https://play.accolamedia.id/accola/maleo.stream/playlist.m3u8
 #EXTINF:-1 tvg-id="staratv malang" data-source="Geulis TV" group-title="TV Indonesia",Matrix TV Jogjakarta
 https://stream.matrixtv.id/hls/2/stream.m3u8
-#EXTINF:-1 tvg-id="Matrix tv" data-source="Geulis TV" group-title="TV Indonesia",Matrixtv
-https://stream.matrixtv.id/hls/0/stream.m3u8
 #EXTINF:-1 tvg-id="tvstream-MDTV" data-source="Geulis TV" group-title="TV Indonesia",MDTV
 https://op-flashcon-digdayahd-1.dens.tv/h/h223/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MDTV DENS
@@ -506,11 +488,9 @@ https://pjtv28uhf.siar.us/live/pjtv28uhf.m3u8
 https://primatv.siar.us/primatv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="PSJTV.id" data-source="Geulis TV" group-title="TV Indonesia",PSJ TV (1080p)
 https://play.accolamedia.id/accola/psj.stream/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",PUJA TV ACEH OFF
-https://v6.siar.us/pujatv/live/chunks.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",PULDAPII TV IMT
 https://flv.intechmedia.net/live/ch15.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",RADAR TV TASIKMALAYA
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Radar Tasikmalaya TV
 https://v2.siar.us/radartasikmalaya/live/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",RADIO RJFM
 https://a4.siar.us:8230/rjfm
@@ -519,8 +499,6 @@ https://flv.intechmedia.net/live/ch59.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 tvg-id="tvstream-RCTI" data-source="Geulis TV" group-title="TV Indonesia",RCTI +
 https://1a-rcti.rctiplus.id/rcti-sdi.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",RCTV
-https://v10.siar.us/rctv/live/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",RIAU TV
 https://63b2dc7196c38.streamlock.net:1937/riautv/myStream/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",RINJANI TV IMT
@@ -529,7 +507,7 @@ https://flv.intechmedia.net/live/ch32.m3u8
 https://private-streaming.rri.go.id/memfs/6f77c7b5-feb2-4935-9f89-e7e9fca0a54a_output_0.m3u8
 #EXTINF:-1 tvg-id="22" data-source="Geulis TV" group-title="TV Indonesia",RTV (dens)
 https://op-flashcon-digdayahd-1.dens.tv/h/h10/index.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",SAKTI TV
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Sakti TV
 https://saktitv.siar.us/saktitv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="Salam tv" data-source="Geulis TV" group-title="TV Indonesia",Salam tv
 https://salamtv.siar.us/live/salamtv.m3u8
@@ -543,8 +521,6 @@ https://live.salira.tv/p/3870/hybrid/play.m3u8
 https://live.salira.tv:3870/stream/play.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Sampit TV
 https://sampit-tv.siar.us/live/sampit-tv.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",SAMPIT TV
-https://e.siar.us/live/sampit-tv.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",SANGAJI TV
 https://cdn.gunadarma.ac.id/streams/sangajitv/ingestsangajitv.m3u8
 #EXTINF:-1 tvg-id="sctvhdpth" data-source="Geulis TV" group-title="TV Internasional",SCTV Phim tổng hợp
@@ -609,8 +585,6 @@ https://cctv-backend.cirebonkab.go.id/memfs/ad53bc01-0415-4a8e-a006-00da6a69eb2e
 https://lon.rtsp.me/-ucO66N0MZcU7JYM2Vv3oQ/1760875690/hls/aH2NSsrZ.m3u8?ip=103.172.71.56
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",SJP TV IMT
 https://flv.intechmedia.net/live/ch17.m3u8
-#EXTINF:-1 tvg-id="smtv sumedang" data-source="Geulis TV" group-title="TV Indonesia",SMTV Sumedang
-https://e.siar.us/live/smtv.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 tvg-id="tvstream-SPORTSTARS-2" data-source="Geulis TV" group-title="TV Indonesia",Sportstars 2
 https://fta3-cdn-flr.visionplus.id/out/v1/d2c68a3dfb644808b416bd90dcc92d5f/index.mpd
@@ -618,14 +592,12 @@ https://fta3-cdn-flr.visionplus.id/out/v1/d2c68a3dfb644808b416bd90dcc92d5f/index
 https://sriwijayatv.siar.us/live/sriwijayatv.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",STARA TV
 https://stream.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-id="staratv bdg" data-source="Geulis TV" group-title="TV Indonesia",StaraTV Bandung
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Stara TV Bandung
 https://bandung.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-id="staratv cianjur" data-source="Geulis TV" group-title="TV Indonesia",StaraTV Cianjur
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Stara TV Cianjur
 https://cianjur.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 tvg-id="staratv malang" data-source="Geulis TV" group-title="TV Indonesia",StaraTV Malang
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Stara TV Malang
 https://malang.staratv.id/hls/0/stream.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",Suara Surabaya FM
-https://ssfm.siar.us/ssfm/live/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",SURABAYA TV
 https://e.siar.us/live/surabayatv.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TATV
@@ -638,154 +610,146 @@ https://63b2dc7196c38.streamlock.net:1937/timortv/myStream/playlist.m3u8
 https://video.detik.com/trans7/smil:trans7.smil/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TRANS 7 DETIK
 https://video.detik.com/trans7/smil:trans7.smil/chunklist_w577694934_b744100_sleng.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TRANS 7 DETIK 1
-https://video.detik.com/trans7/smil:trans7.smil/chunklist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TV MUI
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",MUI TV
 https://mui.siar.us/mui/live/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TV Tabalong
-https://5bf7b725107e5.streamlock.net/tvtabalong/tvtabalong/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVKU
 https://tvku.tv/hlsstream/hls/live.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Aceh
 https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh-avc1_1500000=10006-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI ACEH
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Aceh
 https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Ambon
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Maluku
 https://ott-balancer.tvri.go.id/live/eds/Ambon/hls/Ambon-avc1_1500000=10006-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI AMBON
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Maluku
 https://ott-balancer.tvri.go.id/live/eds/Ambon/hls/Ambon.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Bali
 https://ott-balancer.tvri.go.id/live/eds/Bali/hls/Bali-avc1_1500000=10003-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI BALI
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Bali
 https://ott-balancer.tvri.go.id/live/eds/Bali/hls/Bali.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Bangka Belitung
 https://ott-balancer.tvri.go.id/live/eds/Babel/hls/Babel-avc1_1500000=10003-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI BANGKA BELITUNG
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Bangka Belitung
 https://ott-balancer.tvri.go.id/live/eds/Babel/hls/Babel.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Bengkulu
 https://ott-balancer.tvri.go.id/live/eds/Bengkulu/hls/Bengkulu-avc1_1500000=10007-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI BENGKULU
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Bengkulu
 https://ott-balancer.tvri.go.id/live/eds/Bengkulu/hls/Bengkulu.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Gorontalo
 https://ott-balancer.tvri.go.id/live/eds/Gorontalo/hls/Gorontalo-avc1_1500000=10008-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI GORONTALO
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Gorontalo
 https://ott-balancer.tvri.go.id/live/eds/Gorontalo/hls/Gorontalo.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI JAKARTA
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jakarta
 https://ott-balancer.tvri.go.id/live/eds/DKI/hls/DKI.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jambi
 https://ott-balancer.tvri.go.id/live/eds/Jambi/hls/Jambi-avc1_1500000=10005-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI JAMBI
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jambi
 https://ott-balancer.tvri.go.id/live/eds/Jambi/hls/Jambi.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jawa Barat
 https://ott-balancer.tvri.go.id/live/eds/Jabar/hls/Jabar-avc1_1500000=10005-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI JAWA BARAT
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jawa Barat
 https://ott-balancer.tvri.go.id/live/eds/Jabar/hls/Jabar.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jawa Tengah
 https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng-avc1_1500000=10005-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI JAWA TENGAH
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jawa Tengah
 https://ott-balancer.tvri.go.id/live/eds/Jateng/hls/Jateng.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jawa Timur
 https://ott-balancer.tvri.go.id/live/eds/Jatim/hls/Jatim-avc1_1500000=10008-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI JAWA TIMUR
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Jawa Timur
 https://ott-balancer.tvri.go.id/live/eds/Jatim/hls/Jatim.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Kalimantan Barat
 https://ott-balancer.tvri.go.id/live/eds/Kalbar/hls/Kalbar-avc1_1500000=10006-mp4a_96000_eng=20002.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI KALIMANTAN BARAT
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Kalimantan Barat
 https://ott-balancer.tvri.go.id/live/eds/Kalbar/hls/Kalbar.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Kalimantan Selatan
 https://ott-balancer.tvri.go.id/live/eds/Kalsel/hls/Kalsel-avc1_1500000=10005-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI KALIMANTAN SELATAN
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Kalimantan Selatan
 https://ott-balancer.tvri.go.id/live/eds/Kalsel/hls/Kalsel.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Kalimantan Tengah
 https://ott-balancer.tvri.go.id/live/eds/Kalteng/hls/Kalteng-avc1_1500000=10006-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI KALIMANTAN TENGAH
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Kalimantan Tengah
 https://ott-balancer.tvri.go.id/live/eds/Kalteng/hls/Kalteng.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Kalimantan Timur
 https://ott-balancer.tvri.go.id/live/eds/Kaltim/hls/Kaltim-avc1_1500000=10005-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI KALIMANTAN TIMUR
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Kalimantan Timur
 https://ott-balancer.tvri.go.id/live/eds/Kaltim/hls/Kaltim.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Lampung
 https://ott-balancer.tvri.go.id/live/eds/Lampung/hls/Lampung-avc1_1500000=10005-mp4a_96000_eng=20003.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI LAMPUNG
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Lampung
 https://ott-balancer.tvri.go.id/live/eds/Lampung/hls/Lampung.m3u8
 #EXTINF:-1 tvg-id="tvstream-TVRI-NASIONAL" data-source="Geulis TV" group-title="TV Indonesia",TVRI NASIONAL
 https://op-flashcon-digdayahd-1.dens.tv/h/h17/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI NASIONAL IMT
 https://flv.intechmedia.net/live/ch65.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI NTB
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Nusa Tenggara Barat
 https://ott-balancer.tvri.go.id/live/eds/NTB/hls/NTB.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI NTB
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Nusa Tenggara Barat
 https://ott-balancer.tvri.go.id/live/eds/NTB/hls/NTB-avc1_1500000=10003-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI NTT
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Nusa Tenggara Timur
 https://ott-balancer.tvri.go.id/live/eds/NTT/hls/NTT.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI NTT
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Nusa Tenggara Timur
 https://ott-balancer.tvri.go.id/live/eds/NTT/hls/NTT-avc1_1500000=10003-mp4a_96000=20001.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI ONE IMT
 https://flv.intechmedia.net/live/ch109.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Papua
 https://ott-balancer.tvri.go.id/live/eds/Papua/hls/Papua-avc1_1500000=10003-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI PAPUA
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Papua
 https://ott-balancer.tvri.go.id/live/eds/Papua/hls/Papua.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Papua Barat
 https://ott-balancer.tvri.go.id/live/eds/Pabar/hls/Pabar-avc1_1500000=10005-mp4a_96000_eng=20003.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI PAPUA BARAT
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Papua Barat
 https://ott-balancer.tvri.go.id/live/eds/Pabar/hls/Pabar.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Riau
 https://ott-balancer.tvri.go.id/live/eds/Riau/hlstl/Riau-avc1_1500000=10003.m3u8
-#EXTINF:-1 tvg-id="TVRI" data-source="Geulis TV" group-title="TV Indonesia",TVRI Riau
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Riau
 https://ott-balancer.tvri.go.id/live/eds/Riau/hls/Riau.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI RIAU
 https://ott-balancer.tvri.go.id/live/eds/Riau/hlstl/Riau.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Barat
 https://ott-balancer.tvri.go.id/live/eds/Sulbar/hls/Sulbar-avc1_1500000=10003-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI SULAWESI BARAT
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Barat
 https://ott-balancer.tvri.go.id/live/eds/Sulbar/hls/Sulbar.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Selatan
 https://ott-balancer.tvri.go.id/live/eds/Sulsel/hls/Sulsel-avc1_1500000=10003-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI SULAWESI SELATAN
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Selatan
 https://ott-balancer.tvri.go.id/live/eds/Sulsel/hls/Sulsel.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Tengah
 https://ott-balancer.tvri.go.id/live/eds/Sulteng/hls/Sulteng-avc1_1500000=10003-mp4a_96000_eng=20003.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI SULAWESI TENGAH
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Tengah
 https://ott-balancer.tvri.go.id/live/eds/Sulteng/hls/Sulteng.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Tenggara
 https://ott-balancer.tvri.go.id/live/eds/Sultra/hls/Sultra-avc1_1500000=10003-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI SULAWESI TENGGARA
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Tenggara
 https://ott-balancer.tvri.go.id/live/eds/Sultra/hls/Sultra.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Utara
 https://ott-balancer.tvri.go.id/live/eds/Sulut/hls/Sulut-avc1_2500000=10004-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI SULAWESI UTARA
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sulawesi Utara
 https://ott-balancer.tvri.go.id/live/eds/Sulut/hls/Sulut.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatra Barat
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatera Barat
 https://ott-balancer.tvri.go.id/live/eds/Sumbar/hls/Sumbar-avc1_1500000=10003-mp4a_96000_eng=20002.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI SUMATRA BARAT
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatera Barat
 https://ott-balancer.tvri.go.id/live/eds/Sumbar/hls/Sumbar.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatra Selatan
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatera Selatan
 https://ott-balancer.tvri.go.id/live/eds/Sumsel/hls/Sumsel-avc1_1500000=10003-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI SUMATRA SELATAN
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatera Selatan
 https://ott-balancer.tvri.go.id/live/eds/Sumsel/hls/Sumsel.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatra Utara
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatera Utara
 https://ott-balancer.tvri.go.id/live/eds/Sumut/hls/Sumut-avc1_1500000=10003-mp4a_96000_eng=20002.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI SUMATRA UTARA
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sumatera Utara
 https://ott-balancer.tvri.go.id/live/eds/Sumut/hls/Sumut.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI WORLD
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI World
 https://ott-balancer.tvri.go.id/live/eds/TVRIWorld/hls/TVRIWorld.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Yogyakarta
 https://ott-balancer.tvri.go.id/live/eds/Jogjakarta/hls/Jogjakarta-avc1_1500000=10006-mp4a_96000=20001.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI YOGYAKARTA
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Yogyakarta
 https://ott-balancer.tvri.go.id/live/eds/Jogjakarta/hls/Jogjakarta.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",UGTV
 https://cdn.gunadarma.ac.id/streams/ugtv/ingestugtv.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",WALAD TV IMT
 https://flv.intechmedia.net/live/ch30.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",BARCA TV
-https://amg17560-fcb-amg17560c1-rakuten-uk-4891.playouts.now.amagi.tv/playlist/amg17560-fcbarcelona-topbarcaenglish-rakutenuk/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",Caze TV
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Cazé TV (Brasil)
 https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/1080p-vtt/index.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",CAZE TV 1
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Cazé TV (Brasil)
 https://dfr80qz435crc.cloudfront.net/MNOP/Amagi/Caze/Caze_TV_BR/Caze_TV.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",CBS UEFA Champions League
-https://stitcher-ipv4.pluto.tv/v1/stitch/embed/hls/channel/65ea8b928145cb0008509426/master.m3u8?deviceId=channel&deviceModel=web&deviceVersion=1.0&appVersion=1.0&deviceType=web&servertSideAds=false&&deviceMake=github.com/inspirationlinks&deviceDNT=1
 #EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",DAZN WOMEN'S FOOTBALL
 https://dazn-daznwomensfootball-rakuten.amagi.tv/hls/amagi_hls_data_rakutenAA-dazn-daznwomensfootball-rakuten/CDN/master.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -807,12 +771,8 @@ https://tglmp03.akamaized.net/out/v1/c8e964618dbd41b38ae487760387af24/manifest.m
 https://9b663bb2.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctcHRfRklGQVBsdXNQb3J0dWd1ZXNlX0hMUw/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",FIFA+
 https://3eeb7453.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctanBfRklGQVBsdXNFbmdsaXNoX0hMUw/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",FIFA+
-https://a62dad94.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWV1X0ZJRkFQbHVzRW5nbGlzaF9ITFM/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",FIFA+ AU
 https://aed54faf.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctYXVfRklGQVBsdXNFbmdsaXNoX0hMUw/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",INTER TV
-https://ilglobotv-live.akamaized.net/channels/InterTV/Live.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",LALIGA 3 DAZN
 https://dck-ac-live.cdn.indazn.com/dash/dazn-linear-504/stream.mpd
@@ -821,14 +781,11 @@ https://dck-ac-live.cdn.indazn.com/dash/dazn-linear-504/stream.mpd
 #KODIPROP:inputstream.adaptive.license_key=620e51b82596475517a27aa425c52280:2b9ba811e9c5aeafc8ae1b71cdca4d6a
 #EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",LALIGA TV
 https://a166aivottlinear-a.akamaihd.net/OTTB/dub-nitro/live/clients/dash/enc/k0duzgfejg/out/v1/70a50b1bda944628b8e7e66ab4069419/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#EXTINF:-1 tvg-id="tvstream-PREMIER-LEAGUE-TV" data-source="Geulis TV" group-title="Sepak Bola",Premier League TV
-https://fsly.stream.peacocktv.com/Content/CMAF_CTR-4s/Live/channel(vc1021n07j)/master.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",Real Madrid TV
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Real Madrid TV (Español)
 https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/master.m3u8?hdnea=exp=1653452799~acl=/*~hmac=6fa983776826e1224ab4c19996ce92f00a1ad234617b07fd8a398160d72c19e0
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",REAL MADRID TV
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Real Madrid TV (English)
 https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/bitrate_3.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",REAL MADRID TV EN
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Real Madrid TV (Español)
 https://rmtv.akamaized.net/hls/live/2043153/rmtv-es-web/bitrate_3.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Sepak Bola",SKY SPORTS BUNDESLIGA
@@ -846,49 +803,37 @@ https://liveplus.rctiplus.id/RTMP-IN.m3u8
 https://uselector.cdn.intigral-ott.net/ADSP1/ADSP1.isml/manifest.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",ABU DHABI SPORTS 2
 https://tr-live-route.adm.tcon.hlit.hvds.tv/Content/Channel/AbuDhabiSportsChannel2/HLS/variant.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BAHRAIN SPORT 1
-https://5c7b683162943.streamlock.net/live/ngrp:sportsone_all/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BAHRAIN SPORT 2
-https://5c7b683162943.streamlock.net/live/ngrp:bahrainsportstwo_all/playlist.m3u8
 #EXTINF:-1 tvg-id="ES:.TOP.Barça.es" data-source="Geulis TV" group-title="Olahraga",Barça TV 🇪🇸
 https://amg17560-fcb-amg17560c2-rakuten-es-4889.playouts.now.amagi.tv/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BeiN Extra
-https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BeiN Extra 2
-https://aegis-cloudfront-1.tubi.video/651ee7d3-e75b-4748-be86-422d43ff24b6/playlist.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=335dad778109954503dcbb21dc92015f:24bfd75d436cbf73168a2a2dccd40281
-#EXTINF:-1 tvg-id="BEINSPORT 1 FR" data-source="Geulis TV" group-title="Olahraga",BEIN SPORT 1 AU
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",beIN Sports 1 (Australia)
 https://otte.live.fly.ww.aiv-cdn.net/syd-nitro/live/clients/dash/enc/ghwcl6hv68/out/v1/83536910d8034e9b9895a20fbe1c1687/cenc.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=0b42be2664d7e811d04f3e504e0924c5:ae24090123b8c72ac5404dc152847cb8
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BEIN SPORT 2 AU
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",beIN Sports 2 (Australia)
 https://otte.live.fly.ww.aiv-cdn.net/syd-nitro/live/clients/dash/enc/8m8cd46i1t/out/v1/83985c68e4174e90a58a1f2c024be4c9/cenc.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=7995c724a13748ed970840a8ab5bb9b3:67bdaf1e2175b9ff682fcdf0e2354b1e
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BEIN SPORT 3 AU
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",beIN Sports 3 (Australia)
 https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/q4u5nwaogz/out/v1/18de6d3e65934f3a8de4358e69eab86c/cenc.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BEIN SPORT XTRA
-https://amg01334-beinsportsllc-beinxtra-localnow-kcy6r.amagi.tv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",beIN Sports 1
 https://cdn.useetv.com/live/beinsports1/index.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=7995c724a13748ed970840a8ab5bb9b3:67bdaf1e2175b9ff682fcdf0e2354b1e
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BEIN SPORTS 3 🇦🇺
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",beIN Sports 3 (Australia)
 https://otte.live.fly.ww.aiv-cdn.net/syd-nitro/live/clients/dash/enc/q4u5nwaogz/out/v1/18de6d3e65934f3a8de4358e69eab86c/cenc.mpd
 #EXTINF:-1 tvg-id="3050" data-source="Geulis TV" group-title="Olahraga",beIN Sports 5 HD QA
 https://raw.githubusercontent.europa/jrpahe-del/M3U8/refs/heads/main/beinar5.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=0b42be2664d7e811d04f3e504e0924c5:ae24090123b8c72ac5404dc152847cb8
-#EXTINF:-1 tvg-id="beIN Sports 1 Indonesia" data-source="Geulis TV" group-title="Olahraga",BeIN Sports AU 2
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",beIN Sports 2 (Australia)
 https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/8m8cd46i1t/out/v1/83985c68e4174e90a58a1f2c024be4c9/cenc.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BILLIYARD TV
-https://1621590671.rsc.cdn77.org/HLS/BILLIARDTV_SCTE.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",BOXING TV
 https://d35j504z0x2vu2.cloudfront.net/v1/master/0bc8e8376bd8417a1b6761138aa41c26c7309312/boxing-tv/BOXINGTV_SCTE.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -911,7 +856,7 @@ https://dazn-combat-rakuten.amagi.tv/hls/amagi_hls_data_rakutenAA-dazn-combat-ra
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=8bcec6b31cc9edcb6768ab26548e22c3:e3c5b07328894c33734a4de6ae55a87f
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",DAZN FAST HD
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",DAZN FAST
 https://ac-003.live.p7s1video.net/63f8995e/t_003/dazn-fast-hd/cenc-default.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",DAZN HD
 https://storage.googleapis.com/gubnsterdsa3/mux_video_ts1/index-1.m3u8
@@ -920,11 +865,6 @@ https://storage.googleapis.com/gubnsterdsa3/mux_video_ts1/index-1.m3u8
 #KODIPROP:inputstream.adaptive.license_key=75508caa27239cd34ca45ee862f1bbf2:d38f9f2b690bad3fcc838013242cc5e4
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",DAZN RISE
 https://ac-003.live.p7s1video.net/4a37da02/t_003/dazn-rise-hd/cenc-default.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=4f4c3a9912ea752e88f4497864a1bc8b:278128004fe8c6ffb2cd2a0c154a241a
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",DSPORTS
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/x0srg3jjpz/out/v1/f779c49314394d61886d63f58d9d52e4/cenc.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=83f81c4cc1443991543de4e22eea7586:ddfd7ca653d6f35543d8edb3c688e20f
@@ -960,19 +900,9 @@ https://live-atv-cdn.izzigo.tv/1/out/u/dash/ESPN-3-HD/manifest.mpd
 https://live-atv-cdn.izzigo.tv/1/out/u/dash/ESPN-HD/manifest.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=505616380de706936e493fdd1c25d0b6:5b313f49c63c682236eab3357400e216
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",F1 TV
-https://a184aivottlinear-a.akamaihd.net/OTTB/iad-nitro/live/clients/dash/enc/5fjow0mrvw/out/v1/f870533ee24b4f3bb98d2afe4b1e1bac/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=609d795905904705028ef54653019af7:2c791eb611e57a7d7f203022bc1b9ba3
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",F1 TV (NOT LIVE)
 https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/duqbirmk0d/out/v1/40f53c7cbc95498db3afd081c377d776/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=2fbdaa3bea0d0323ae011b318d1db716:8726ef7eaf5b9dce15fb6aa9f80bd53f
-#EXTINF:-1 tvg-id="FOX SPORTS" data-source="Geulis TV" group-title="Olahraga",FOX SPORTS 1
-https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/oboxe53wyo/out/v1/f7892a9d706d419a846d738fa22ea33e/cenc.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=8836fb04d62dc64c9f8a39ef8640d5eb:d4f05ce56c5231b7cdf53455bea58621
@@ -1049,18 +979,11 @@ https://otte.live.fly.ww.aiv-cdn.net/dub-nitro/live/clients/dash/enc/2jbycgm3g3/
 https://live-oneapp-prd-news.akamaized.net/Content/CMAF_OL1-CTR-4s/Live/channel(golf)/master.mpd
 #EXTINF:-1 tvg-id="5e66968a70f34c0007d050be" data-source="Geulis TV" group-title="Olahraga",NBC sports
 https://d1m1xk35ma8qfl.cloudfront.net/master.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",OMAN SPORT
-https://partneta.cdn.mgmlcdn.com/omsport/smil:omsport.stream.smil/chunklist.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=53c3bf2eba574f639aa21f2d4409ff11:3de28411cf08a64ea935b9578f6d0edd
 #EXTINF:-1 tvg-id="idh" data-source="Geulis TV" group-title="Olahraga",ONE SPORTS HD
 https://qp-pldt-live-bpk-02-prod.akamaized.net/bpk-tv/cg_onesports_hd/default/index.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=322d06e9326f4753a7ec0908030c13d8:1e3e0ca32d421fbfec86feced0efefda
-#EXTINF:-1 tvg-id="idh" data-source="Geulis TV" group-title="Olahraga",ONE SPORTS+ HD
-https://qp-pldt-live-bpk-02-prod.akamaized.net/bpk-tv/cg_onesportsplus_hd1/default/index.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",PREMIER SPORTS
 https://qp-pldt-live-grp-13-prod.akamaized.net/out/u/dr_premiertennishd.mpd
@@ -1069,16 +992,6 @@ https://qp-pldt-live-grp-13-prod.akamaized.net/out/u/dr_premiertennishd.mpd
 #KODIPROP:inputstream.adaptive.license_key=56b79c1782b30e6b6fc973b0e8fd4104:fa38aaa865a57eda7c77444697ba8ed3
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Premiere Sports 1
 https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/nelfyucw9a/out/v1/6ffb2c365ad14f88b154591beb43d1f6/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=1444f4235529f183f0a5a486befe9cdb:e5e3fec67a1bb3472a2089c8a0a2557f
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Premiere Sports 1 UK
-https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/m6sqanvm2m/out/v1/f6beb46c6e9a4132ad739f3ca27df6aa/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=1a5df53609ebc9857898c490f4724918:77f62980d582ec541280796acf8b2d19
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Premiere Sports 2 UK
-https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/bcj3iscpd6/out/v1/fcd137b391214f7cb99dd4d7be90ca87/cenc.mpd
 #EXTINF:-1 tvg-id="PursuitUP.us@SD" data-source="Geulis TV" group-title="Olahraga",Pursuit UP (1080p)
 https://d1p1siomv3cm7b.cloudfront.net/playlist_1280x720.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",Redbull TV
@@ -1164,10 +1077,10 @@ https://cdn.useetv.com/live/spotv/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",SPOTV 2
 https://cdn.useetv.com/live/spotv2/index.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",SPOTV 2 PH
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",SPOTV 2 (Philippines)
 https://qp-pldt-live-grp-13-prod.akamaized.net/out/u/dr_spotv2hd.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",SPOTV PH
+#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",SPOTV (Philippines)
 https://qp-pldt-live-grp-11-prod.akamaized.net/out/u/dr_spotvhd.mpd
 #EXTINF:-1 tvg-id="tvstream-SPOTV-PRIME" data-source="Geulis TV" group-title="Olahraga",SPOTV PRIME
 https://d39azd0vpxfn6x.cloudfront.net/v1/manifest/9d062541f2ff39b5c0f48b743c6411d25f62fc25/SportsTribal-MuxIP-WPTLive/b20265d5-5ec4-4542-9d60-0d4eacb10c49/0.m3u8
@@ -1214,12 +1127,8 @@ https://live.dinesh29.com.np/stream/jiotvplus/starsportsselecthd1/master.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",SUKAN RTM
 https://d25tgymtnqzu8s.cloudfront.net/smil:sukan/manifest.mpd
-#EXTINF:-1 tvg-id="RTMK05" data-source="Geulis TV" group-title="Olahraga",SUKAN RTM
-https://d25tgymtnqzu8s.cloudfront.net/smil:sukan/playlist.m3u8?id=4
 #EXTINF:-1 tvg-id="TVSUKAN" data-source="Geulis TV" group-title="Olahraga",SUKAN RTM
 https://mifntechnology.github.io/siaranMy/channels/SukanRTM/index.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TENNIS
-https://tennischannel-int-samsunguk.amagi.tv/playlist.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=59f50679c9e60963bd0cb6640992aaaa:8685817c4d31f322e08940feeae2855a
@@ -1227,8 +1136,6 @@ https://tennischannel-int-samsunguk.amagi.tv/playlist.m3u8
 https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/bfigtl960n/out/v1/5ba5484550e84681bff2e8ca994266c1/cenc.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",The Wicked Tuna Channel (1080p)
 https://amg00353-lionsgatestudio-wickedtuna-samsungau-26lq4.amagi.tv/ts-eu-w1-n2/playlist/amg00353-lionsgatestudio-wickedtuna-samsungau/cb573d1e786c6c8d84c33c78d1f64582ae7233dd11698f2a6db4558975d10725dce2b48be65b8a634cee418a235534054d66cf12ce7e05c7da7aca2f32787e64e8ddeb278d867769b3a9112829b27a1e54e00e15d73c41368aef190d816ee72d484bbf5d6c1b63dcbb58b07f5bc181178e7920daf9df34312f0c5ccd3f67df907c93d5d14775da5ccb052d72e05b14bbc41b92cb1ea581ca5b8e5bfa2faf51d599e0eed800f3d8c521f60ee674580c793dcbd429c7996f988cce5079be64214a1a1ad393c2df006ed516130cadb19bef32b661a3e342a06e33a90f914bf652db3fd045cd857dafa3a2ad267236aadd211175f4d08ad3ae191bee32ca9abe8a512ddb9a397745c061dd621b309ff3ce1ee79245c65642512b85ae5e8165b5244f87a1bf1225b657a880d97f/100/1280x720_3329040/index.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TINJU / BOXING 2
-https://stitcher.pluto.tv/stitch/hls/channel/64df7ab4dfa32400083c517blivestitch/master.m3u8?deviceType=web&servertSideAds=false&deviceMake=safari&deviceVersion=1&deviceId=spencer&appVersion=1&deviceDNT=0&deviceModel=web&sid=f9f2b24b-6a97-11ef-9ed7-d66fb14cb385&profilesFromStream=true
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TNT SPORTS
 https://live-atv-cdn.izzigo.tv/2/out/u/dash/TNT-HD/default.mpd
@@ -1311,32 +1218,7 @@ https://live.ll.ww.aiv-cdn.net/OTTB/lhr-nitro/live/clients/dash/enc/i2pcjr4pe5/o
 https://lightning-tracesport-samsungau.amagi.tv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TRUE GOLF CHANNEL
 https://github.com/BONDiptv/m3u8/raw/refs/heads/main/trueGOLF.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=14eeabf30c14b7fbf3008c03099ce011:17d2ac8dbc5429bd70af3433aa12158d
-#EXTINF:-1 tvg-id="itzplay.id" data-source="Geulis TV" group-title="Olahraga",Tsn 1 🇨🇦
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/w0rehjjrwe/out/v1/69a2a7041395406b970598f61680e7cf/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=85b277daf5aae05833fe43a68f587968:d52d7e9bc0bcd98787efd547ac91eca0
-#EXTINF:-1 tvg-id="itzplay.id" data-source="Geulis TV" group-title="Olahraga",Tsn 2 🇨🇦
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/cjglydxghe/out/v1/8977baf175da4b94873194613dd3fe55/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=d3250252765347a0c2603c6cb4869f8c:0c19319460da7e9ed816db46ce839b37
-#EXTINF:-1 tvg-id="itzplay.id" data-source="Geulis TV" group-title="Olahraga",Tsn 3 🇨🇦
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/lsibpqruq1/out/v1/748887d614a84913ba8bcdf3c82823e6/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=abc5b2883121012850ebda05b528c5ec:e5250924f4b738905f7163a0134587a7
-#EXTINF:-1 tvg-id="itzplay.id" data-source="Geulis TV" group-title="Olahraga",Tsn 4 🇨🇦
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/ihys8nw4wv/out/v1/fde190f369484bc6b6117cc16cd82a9f/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=385ceb9714b75e0cef61254f80b31002:18dce92a2891fee68d21ede5173230f8
-#EXTINF:-1 tvg-id="itzplay.id" data-source="Geulis TV" group-title="Olahraga",Tsn 5 🇨🇦
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/cscevwljkq/out/v1/972185041b244140860b7d56398e9aaf/cenc.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",TVRI SPORT HD
+#EXTINF:-1 data-source="Geulis TV" group-title="TV Indonesia",TVRI Sport HD
 https://ott-balancer.tvri.go.id/live/eds/SportHD/hls/SportHD.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
@@ -1350,11 +1232,6 @@ https://aegis-cloudfront-1.tubi.video/a78ea283-8666-44a1-a0f6-fde5d229ac21/playl
 #KODIPROP:inputstream.adaptive.license_key=cbb673fb120882354735ed57eeb05b4c:fe003f7aeec40eb65d20b14edfda2a86
 #EXTINF:-1 tvg-id="tvstream-UNIFI-SPORTS-1" data-source="Geulis TV" group-title="Olahraga",unifi Sports 1
 https://unifi-live07.secureswiftcontent.com/UnifiHD/live11.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=9e8888ac964d430cbfef9c922ee6714b:9b1dbd9f59a39a9ebaf1fb8e665a3ef3
-#EXTINF:-1 tvg-id="TVRISport.id" data-source="Geulis TV" group-title="Olahraga",W-Sport
-https://tglmp02.akamaized.net/out/v1/1063ebb215c14312ba9d4e415ac706d2/manifest.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",WEDOTV SPORTS
 https://op-flashcon-digdayahd-1.dens.tv/h/h71/wedo_sport.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Olahraga",WFN
@@ -1400,8 +1277,6 @@ https://mifntechnology.github.io/siaranMy/channels/AstroAwani/index.m3u8
 https://d2idp3hzkhjpih.cloudfront.net/out/v1/4b85d9c2bf97413eb0c9fd875599b837/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",AUSBIZ TV
 https://d9quh89lh7dtw.cloudfront.net/public-output/index.m3u8
-#EXTINF:-1 tvg-id="bbcnews" data-source="Geulis TV" group-title="Berita",BBC NEWS
-https://vs-hls-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/t=3840/v=pv14/b=5070016/main.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 tvg-id="BBCNewsHD.uk" data-source="Geulis TV" group-title="Berita",BBC News UK
 https://vs-cmaf-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/iptv_hd_abr_v1.mpd
@@ -1453,8 +1328,6 @@ https://d3bp6dwmpbdajl.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68
 https://d1chghleocc9sm.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-evfku205gqrtf/Live.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",CNN Indonesia
 https://cdn.useetv.com/live/cnn/index.m3u8
-#EXTINF:-1 tvg-id="CNNInternationalAsiaPacific.hk" data-source="Geulis TV" group-title="Berita",CNN International
-https://turnerlive.warnermediacdn.com/hls/live/586495/cnngo/cnn_slate/VIDEO_0_3564000.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",CNN News
 https://d25usgadhphvwi.cloudfront.net//hls/stv-plus1280x720/playlist.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -1466,9 +1339,9 @@ https://live-news.video.9c9media.com/f/news/ctvnews/manifest.mpd
 https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/0811cd8c37ca4c409d5385a6cd2fa18b/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",Dongguan News Summary
 https://stream.sun0769.com/dgrtv1/mp4tv1_1500/index.m3u8?channel=1&t=1729661201&ttl=3600&key=efe2f59e0af760316837279011901742
-#EXTINF:-1 tvg-id="DW Arabia HD.ar" data-source="Geulis TV" group-title="Berita",DW Arabic
+#EXTINF:-1 data-source="Geulis TV" group-title="Berita",DW Arabic
 https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/stream05/streamPlaylist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Berita",DW ARABIYA
+#EXTINF:-1 data-source="Geulis TV" group-title="Berita",DW Arabic
 https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",DW English
 https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/stream03/streamPlaylist.m3u8
@@ -1509,8 +1382,6 @@ https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8
 https://oneamericanews-vizio.amagi.tv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",REUTERS TV
 https://d2kjqd7acfrwt3.cloudfront.net/playlist/amg00453-reuters-reuters-rakutenuk/playlist.m3u8
-#EXTINF:-1 tvg-id="RTNews.ru" data-source="Geulis TV" group-title="Berita",Rusia Today
-https://rt-glb.rttv.com/live/rtnews/playlist.m3u8
 #EXTINF:-1 tvg-id="SAN" data-source="Geulis TV" group-title="Berita",SABC News
 https://sabconetanw.cdn.mangomolo.com/news/smil:news.stream.smil/index.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -1522,8 +1393,6 @@ https://live1.thaitvstream.com/play/siamnewstv/index.m3u8
 https://linear417-gb-hls1-prd-ak.cdn.skycdp.com/100e/Content/HLS_001_1080_30/Live/channel(skynews)/index_1080-30.m3u8
 #EXTINF:-1 tvg-id="SkyNewsArabia.ae" data-source="Geulis TV" group-title="Berita",Sky News Arabia
 https://stream.skynewsarabia.com/hls/sna_720.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Berita",SKY NEWS ARABIA
-https://stream.skynewsarabia.com/hls/sna.m3u8
 #EXTINF:-1 tvg-id="sky.85" data-source="Geulis TV" group-title="Berita",Sky News Now
 https://amg00663-skynews-skynewsau-samsungau-r7n40.amagi.tv/playlist1080p.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",SKY NEWS NOW
@@ -1554,16 +1423,6 @@ https://yahoo-samsung.amagi.tv/playlist.m3u8
 https://d1ewctnvcwvvvu.cloudfront.net/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Berita",Zee News
 https://dknttpxmr0dwf.cloudfront.net/index_2.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=de8045e9f0fb4d03845dcc4a8bd7712a:6807bd09bda34ada83152908192af6d6
-#EXTINF:-1 tvg-id="&Pictures HD" data-source="Geulis TV" group-title="Film",&Pictures HD
-https://d1g8wgjurz8via.cloudfront.net/bpk-tv/Andpictureshd/default/index.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=67d18634ccb04875875c60fb8d9caaba:99a66471c09e4b8a8dc39a0de6803f75
-#EXTINF:-1 tvg-id="&TV HD" data-source="Geulis TV" group-title="Film",&TV HD
-https://d1g8wgjurz8via.cloudfront.net/bpk-tv/Andtvhd/default/index.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=136a75130b82cdf89cb5f05d739b663f:0ef360ff75bb11b7f0982a86b86d39ae
@@ -1665,8 +1524,6 @@ https://run-runfl.otteravision.com/run/runfl/runfl_720.m3u8
 https://run-rt-mx.otteravision.com/run/rt_mx/rt_mx_720p_high.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Film",La | Runtime Romance
 https://run-rurol.otteravision.com/run/rurol/rurol_720.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Film",LA | Runtime Terror
-https://run-ruthr.otteravision.com/run/ruthr/ruthr_720.m3u8
 #EXTINF:-1 tvg-id="24.7.Dummy.us" data-source="Geulis TV" group-title="Film",LG 1
 https://stream.ads.ottera.tv/playlist.m3u8?network_id=10957
 #EXTINF:-1 tvg-id="24.7.Dummy.us" data-source="Geulis TV" group-title="Film",LG 1 Film
@@ -1682,8 +1539,6 @@ https://cdn.useetv.com/live/mnx/index.m3u8
 https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/bw5g1vx3k9/out/v1/6913f190498b44c8a705e91728401769/cenc.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Film",MOVIES NOW
 https://cdn.useetv.com/live/moviesnow/index.m3u8
-#EXTINF:-1 tvg-id="DE4000002I3" data-source="Geulis TV" group-title="Film",Moviesphere by Lionsgate
-https://moviesphereuk-samsunguk.amagi.tv/playlist.m3u8
 #EXTINF:-1 tvg-id="Americanninja.us" data-source="Geulis TV" group-title="Film",Mr Bean Live Actions
 https://amg00627-amg00627c40-rakuten-uk-5725.playouts.now.amagi.tv/ts-eu-w1-n2/playlist/amg00627-banijayfast-mrbeanpopupcc-rakutenuk/cb543d1a7f6c628784c83d6ecef049a8f97316d00b768d6e70a84a966bc10f41f9e5af86a540ff0d578f6e80354832080977ca1dd56c03c3de7ea8334a7a131d8aeaf72285cd0d6cd2d97e3428b07b1e51fb1015d0224a309dbb185d8464b42e065eb15b3c537fdcec0fac6b5bc0860a967b2bdeadd46068285b5ccc5b3fdf9a6e81cfcb6d5fe86e91dba879af5a31b6de04908f03b99ed5459e539e0aa84ad8dafb9bb61b92f7cf37eb08eb3049097626d9d22dc39d0d84f4cc3d00dc533d4f1251a996a3af6f72d414120ca8aa85ef35a85abce44fe64139bf1297468042e83afe73eb8b2a93a2b5c630250aabca421b57f2b195a0a2601f9535af93d18a245ec8b4785548cb64d4276b0898f2c5118ea147ce56420452dfae5e22b05558accfc3379a3c0f785cf60355/28/1280x720_3329040/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Film",New K-Movies
@@ -1722,7 +1577,7 @@ https://s2129134.cdn.mytvnet.vn/pkg20/live_dzones/tlc.smil/manifest.mpd
 https://d2hbbjdi2lggii.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-sbr4a75paq6du-ssai-prd/080e7b54_ab07_49c8_b8e3_8811cf63fde2/hls/playlist.m3u8
 #EXTINF:-1 tvg-id="99991621" data-source="Geulis TV" group-title="Film",Universal Movies
 https://d4whmvwm0rdvi.cloudfront.net/10007/99991621/hls/master.m3u8?ads.xumo_channelId=99991621&ads.asnw=169843&ads.afid=158702674&ads.sfid=16926435&ads.csid=xumo__rottentomatoesrttv_ssai_cro&ads._fw_is_lat=&ads._fw_us_privacy=&ads._fw_coppa=0&ads._fw_did=&ads._fw_vcid2=512116:&ads._fw_app_bundle=&ads._fw_app_store_url=&ads._fw_content_category=&ads._fw_content_genre=&ads._fw_content_language=&ads._fw_content_rating=&ads._fw_deviceMake=&ads._fw_device_model=&ads._fw_deviceType=3-Connected_TV&ads.appVersion=&ads.appName=XumoPlay&ads.xumo_contentId=2659&ads.xumo_contentName=RottenTomatoesRTTV&ads.xumo_providerId=2659&ads.xumo_providerName=RottenTomatoesRTTV&ads.channelId=99991621&ads._fw_ifa_type=
-#EXTINF:-1 data-source="Geulis TV" group-title="Film",US | AMC Fast
+#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",AMC en Español (US)
 https://amc-amcespanol-1-us.plex.wurl.tv/4300.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Film",Warner TV
 https://cdn.useetv.com/live/warnertv/index.m3u8
@@ -1788,8 +1643,6 @@ https://live-hls-web-ajm.getaj.net/AJM/index.m3u8
 https://svs.itworkscdn.net/alwoustalive/alwoustatv.smil/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",APETITO HD
 https://d1sq2slp9afh7o.cloudfront.net/smil:apetito/chunklist_b2596000_slENG.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",ARTVISI AUDIO
-https://streaming.yufid.com/hls/artvisi.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",ATAMBUA TV
 https://63b2dc7196c38.streamlock.net:1937/atambua/myStream/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",ATFALWAMAHEB
@@ -1839,8 +1692,6 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h244/01.m3u8
 https://cdn-telkomsel-01.akamaized.net/Content/HLS/Live/channel(d2f582be-366c-4cce-9476-1b524dc854e9)/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",DIYAR TV
 https://live.artidijitalmedya.com/artidijital_diyartv/diyartv/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",DORA TV
-https://service-stitcher.clusters.pluto.tv/stitch/hls/channel/5d14fb6c84dd37df3b4290c5/master.m3u8?terminate=false&deviceType=web&deviceMake=web&deviceModel=web&sid=985&deviceId=5d14fb6c84dd37df3b4290c5&deviceVersion=DNT&appVersion=DNT&deviceDNT=0&userId=&advertisingId=&deviceLat=&deviceLon=&app_name=&appName=web&buildVersion=&appStoreUrl=&architecture=&includeExtendedEvents=false&marketingRegion=US&serverSideAds=false
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",DOST TV
 https://dost.stream.emsal.im/tv/live.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",EMAN CHANNEL
@@ -1887,8 +1738,6 @@ https://op-flashcon-digdayahd-1.dens.tv/h/h77/index2.m3u8?app_type=web&userid=li
 https://5bf7b725107e5.streamlock.net/jurnaltv/jurnaltv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",JUST FOR LAUGHS
 https://service-stitcher.clusters.pluto.tv/v1/stitch/embed/hls/channel/6093f48c95132a00075fd859/master.m3u8?deviceId=channel&deviceModel=web&deviceVersion=1.0&appVersion=1.0&deviceType=rokuChannel&deviceMake=rokuChannel&deviceDNT=1&advertisingId=channel&embedPartner=rokuChannel&appName=rokuchannel&is_lat=1&bmodel=bm1&content=channel&platform=web&tags=ROKU_CONTENT_TAGS&coppa=false&content_type=livefeed&rdid=channel&genre=ROKU_ADS_CONTENT_GENRE&content_rating=ROKU_ADS_CONTENT_RATING&studio_id=viacom&channel_id=channel
-#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",KALTARA TV
-https://5bf7b725107e5.streamlock.net/kaltaratv/kaltaratv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",KTV ETHRAA
 https://kwtethta.cdn.mangomolo.com/eth/smil:eth.stream.smil/chunklist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",LEAD HD
@@ -1938,11 +1787,6 @@ https://shls-masr-ak.akamaized.net/out/v1/d5036cabf11e45bf9d0db410ca135c18/index
 https://shls-mbcplusdrama-prod-dub.shahid.net/out/v1/97ca0ce6fc6142f4b14c0a694af59eab/index.m3u8?HasBahCa
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",MERCY TV
 https://5dd3981940faa.streamlock.net/mercytv/mercytv/playlist.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=e03f302ec4dabcccca82cc9f76731ec9:53ea1027d2bf2893a552cf15bc0366de
-#EXTINF:-1 tvg-id="tvstream-MGP" data-source="Geulis TV" group-title="Hiburan",MGP
-https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/wjeweupwyc/out/v1/8197c8e055c94a868623653ac55c10bf/cenc.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",MIMIKA TV
 https://63b2dc7196c38.streamlock.net:1937/sultratv/myStream/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",MISA TV
@@ -1986,10 +1830,8 @@ https://partwota.cdn.mgmlcdn.com/omlive/smil:omlive.stream.smil/chunklist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",OMAN TV
 https://partneta.cdn.mgmlcdn.com/omantv/smil:omantv.stream.smil/chunklist.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",PEACOCK TV
+#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",USA Network (US)
 https://fsly.stream.peacocktv.com/Content/CMAF_OL1-CTR-4s/Live/channel(usa-east)/master.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",PINGFONG TV
-https://newidco-babysharktv-1-us.roku.wurl.tv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",PJTV
 https://63b2dc7196c38.streamlock.net:1937/ch30/myStream/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",PON TV
@@ -2032,8 +1874,6 @@ https://live.relentlessinnovations.net:1936/sadaehaq/sadaehaq/playlist.m3u8
 https://svs.itworkscdn.net/smc1live/smc1.smil/playlist.m3u8?checkedby:hlscat.com
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",SHARJAH TV
 https://svs.itworkscdn.net/smc1live/smc1.smil/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",SHARQIYA TV
-https://svs.itworkscdn.net/kablatvlive/kabtv1.smil/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",SIMPANG 5 TV
 https://63b2dc7196c38.streamlock.net:1937/ch4/myStream/playlist.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -2091,8 +1931,6 @@ https://d25tgymtnqzu8s.cloudfront.net/smil:tv1/manifest.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",TV2
 https://d25tgymtnqzu8s.cloudfront.net/smil:tv2/manifest.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",TV2 1
-https://d25tgymtnqzu8s.cloudfront.net/smil:tv2/playlist.m3u8?id=2
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",TV5 Monde Style
 https://ott.tv5monde.com/Content/HLS/Live/channel(style1)/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",TV5 MONDE STYLE DENS
@@ -2200,14 +2038,9 @@ https://d2j2nqgg7bzth.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a
 #KODIPROP:inputstream.adaptive.license_key=8e4f091aa3f162f2b37bb9bfc22d67e2:868caee53170b0b75804f4463ecd80d5
 #EXTINF:-1 data-source="Geulis TV" group-title="Dokumenter",EarthDay 365
 https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/6ovm8kpzl0/out/v1/2c07bb80f1c241b3828ce427530e9741/cenc.mpd?encoding=segmentBase
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=a598d133e3ea508a29255f58e09758bf:ad64ce2c7864315dfd293f454f54bea0
-#EXTINF:-1 data-source="Geulis TV" group-title="Dokumenter",History
-https://live.corusdigitaldev.com/groupa/live/c0ebcb53-b9fa-4359-830b-714eb459c6d1/corus-history.isml/.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Dokumenter",HISTORY
+#EXTINF:-1 data-source="Geulis TV" group-title="Dokumenter",History Hit (UK)
 https://ldsaaaaaa-timeline-samsung-uk-azlgu.amagi.tv/playlist/ldsAAAAAA-timeline-samsung-uk/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Dokumenter",HISTORY HIT
+#EXTINF:-1 data-source="Geulis TV" group-title="Dokumenter",History Hit (UK)
 https://ldsaaaaaa-timeline-samsung-uk-azlgu.amagi.tv/playlist/ldsAAAAAA-timeline-samsung-uk/playlist.m3u8?ads.did=%7BPSID%7D&ads.dnt=%7BTARGETOPT%7D&ads.app_domain=%7BAPP_DOMAIN%7D&ads.app_name=%7BAPP_NAME%7D&ads.tc_string=%7BTC_STRING%7D&ads.coppa=0
 #EXTINF:-1 tvg-id="HistoryHit.uk@SD" data-source="Geulis TV" group-title="Dokumenter",History Hit (1080p)
 https://lds-timeline-rakuten.amagi.tv/playlist.m3u8
@@ -2393,11 +2226,6 @@ https://a190aivottlinear-a.akamaihd.net/OTTB/iad-nitro/live/clients/dash/enc/amp
 https://e.siar.us/live/deikidstv.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Anak-anak",DEI KIDS TV IMT
 https://flv.intechmedia.net/live/ch29.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=be9caaa813c5305e761c66ac63645901:3d40f2990ec5362ca5be3a3c9bb8f8b4
-#EXTINF:-1 tvg-id="disneychannel" data-source="Geulis TV" group-title="Anak-anak",Disney Channel
-https://a77aivottepl-a.akamaihd.net/pdx-nitro/live/clients/dash/enc/zuf794yutz/out/v1/ca3534bfe4f148298b36719204d108e0/cenc.mpd
 #EXTINF:-1 tvg-id="5f4fb4cf605ddf000748e16f" data-source="Geulis TV" group-title="Anak-anak",Duck tv
 https://stream.ads.ottera.tv/playlist.m3u8?network_id=7617
 #EXTINF:-1 data-source="Geulis TV" group-title="Anak-anak",EBS KIDS
@@ -2412,8 +2240,6 @@ https://d1sq2slp9afh7o.cloudfront.net/smil:jr/chunklist_b2596000_slENG.m3u8
 https://kidoodletv-kdtv-1-us.samsung.wurl.tv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Anak-anak",KIDSFLIX
 https://stream-us-east-1.getpublica.com/playlist.m3u8?network_id=50
-#EXTINF:-1 data-source="Geulis TV" group-title="Anak-anak",MOONBUG
-https://moonbug-rokuus.amagi.tv/playlist.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=641c3f0e676d49d18c2082e093380e69:e06f3a2e327643249c3831ab199c4015
@@ -2430,8 +2256,6 @@ https://udn-streamer1.cdn.3bbtv.com:8443/3bb/live/303/303.mpd
 https://2-fss-2.streamhoster.com/pl_140/amlst:200914-1298290/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Anak-anak",Pororo VDO
 https://m.vidio.com/videos/8393411/common_tokenized_playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Anak-anak",SPACETOON 1
-https://shls-spacetoon-prod-dub.shahid.net/out/v1/6240b773a3f34cca95d119f9e76aec02/index.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Anak-anak",Transformers TV PLUTO
 https://cfd-v4-service-channel-stitcher-use1-1.prd.pluto.tv/stitch/hls/channel/60fb053712f22a0007ff14d2/master.m3u8?advertisingId=&appName=web&appVersion=unknown&appStoreUrl=&architecture=&buildVersion=&clientTime=0&deviceDNT=0&deviceId=94a002fa-b258-11ee-a982-67540c86de73&deviceMake=Chrome&deviceModel=web&deviceType=web&deviceVersion=unknown&includeExtendedEvents=false&sid=dc17f96c-eab5-42c7-bb41-6e9a3c683eeb&userId=&serverSideAds=true
 #EXTINF:-1 tvg-id="activa" data-source="Geulis TV" group-title="Musik",ACTIVA TV
@@ -2452,8 +2276,6 @@ https://bitcdn-kronehit.bitmovin.com/v2/hls/playlist.m3u8
 https://livestream.liveone.com/lc1/p1.m3u8
 #EXTINF:-1 tvg-id="LoveTV.mk@SD" data-source="Geulis TV" group-title="Musik",Love TV (1080p) [Not 24/7]
 https://stream.nasatv.com.mk/lovetv/hls/lovetv_live.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Musik",MIC
-https://mic.siar.us/mic/live/mic.m3u8
 #EXTINF:-1 tvg-id="NEWKPOP.us" data-source="Geulis TV" group-title="Musik",NEW K-POP (1080p)
 https://newidco-newkid-1-eu.xiaomi.wurl.tv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Musik",NOW ROCK
@@ -2580,12 +2402,6 @@ https://flv.intechmedia.net/live/ch28.m3u8
 https://ncdn.telewebion.com/quran/live/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Religi",LIVE MADINAH
 https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Religi",LIVE MADINAH IMT
-https://flv.intechmedia.net/live/ch13.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Religi",LIVE MAKKAH IMT
-https://flv.intechmedia.net/live/ch14.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Religi",MAKKAH TV
-https://media2.streambrothers.com:1936/8122/8122/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Religi",MGI TV IMT
 https://flv.intechmedia.net/live/ch25.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -2609,12 +2425,8 @@ https://radiosunna.radioca.st/stream
 https://streaming.radiomuslim.com/;?1736409962231
 #EXTINF:-1 data-source="Geulis TV" group-title="Religi",RODJA TV
 https://rodjatv.com/rodjatv/live_480p1128kbs/index.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Religi",RODJA TV 1
-https://rodjatv.com/rodjatv/live.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Religi",SURAU TV IMT
 https://flv.intechmedia.net/live/ch3.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="Religi",Tawaf TV
-https://tvstreamcast.com/tawaftv.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Religi",TV IKIM VPN
 https://edge-sg1.vediostream.com/abr/tvikim/live/tvikim_source/playlist.m3u8
 #EXTINF:-1 tvg-id="TVMuslimThailand.th@SD" data-source="Geulis TV" group-title="Religi",TV Muslim Thailand
@@ -2628,8 +2440,6 @@ https://flv.intechmedia.net/live/ch16.m3u8
 #KODIPROP:inputstream.adaptive.license_key=1dfa8a645af41e83c520bddf913934ca:65f6af8750d24b230d91b984237ac1e4
 #EXTINF:-1 data-source="Geulis TV" group-title="Religi",TV9
 https://unifi-live01.secureswiftcontent.com/UnifiHD/live09.mpd
-#EXTINF:-1 data-source="Geulis TV" group-title="Religi",TV9 HD
-https://5bf7b725107e5.streamlock.net/tv9/tv9/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Religi",TVMU HD
 https://e.siar.us/live/tvmu.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="Religi",WESAL TV IMT
@@ -2710,12 +2520,8 @@ https://c.mjh.nz/abc-vic.m3u8
 https://c.mjh.nz/abc-wa.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",ABC TV Sydney
 https://c.mjh.nz/abc-nsw.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",ABN TV
-https://vod2.abn.co.kr/IPHONE/abn.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",Adn Tv+ (720p)
 https://d3b73b34o7cvkq.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-gz2sgqzp076kf/adn.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",AfarinTV
-https://5dcabf026b188.streamlock.net/afarinTV/livestream/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",Air TV
 https://livefta.malimarcdn.com/ftaedge00/airtv.sdp/playlist.m3u8
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
@@ -2793,20 +2599,8 @@ https://ackaxsqacw.turknet.ercdn.net/ozfkfbbjba/kanald/kanald.m3u8
 https://canalextremadura-events.flumotion.cloud/canalextremadura/events_all/canalextremadura/events_hd/chunks_dvr.m3u8
 #EXTINF:-1 tvg-id="caobang" data-source="Geulis TV" group-title="TV Internasional",CAO BANG
 https://live.fptplay53.net/fnxsd1/caobang_hls.smil/chunklist_b2500000.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",CGN Japan (1080p)
-https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8
 #EXTINF:-1 tvg-id="Channel5.th@SD" data-source="Geulis TV" group-title="TV Internasional",Channel 5 (1080p)
 https://639bc5877c5fe.streamlock.net/tv5hdlive/tv5hdlive/playlist.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=cc3767ece98a4bdeb39b9ad6b7b8d2fe:769e78dc02d8f73811c97e0f9d5f12fe
-#EXTINF:-1 tvg-id="Ch 5" data-source="Geulis TV" group-title="TV Internasional",Channel 5_mpd
-https://tglmp02.akamaized.net/out/v1/a32e566460eb41ce9295b9c45fe25825/manifest.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=560e2a97335148708010f6abc6e01ff9:004327cdad8609155073663a7e404df6
-#EXTINF:-1 tvg-id="Ch 8" data-source="Geulis TV" group-title="TV Internasional",Channel 8_mpd
-https://tglmp01.akamaized.net/out/v1/6043d36e1ffb4b52a959fb71b4bbcd31/manifest.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=3769532992d643028eedc46cdde65929:03d5b8832a997377a032bc04c6d18add
@@ -2859,12 +2653,6 @@ https://stream.sun0769.com/dgrtv1/mp4tv2_1500/index.m3u8?channel=1&t=1729729688&
 https://tglmp02.akamaized.net/out/v1/f8119e31a0804f178a7d1f566d16600a/manifest.mpd
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",DRT
 https://cdn.drt.vn/live/285a27750861b964c27af22091662a74f2f/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",EBS EN
-https://ebsonair.ebs.co.kr/plus3familypc/familypc1m/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",EBS+ 1
-https://ebsonair.ebs.co.kr/plus1familypc/familypc1m/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",EBS+ 2
-https://ebsonair.ebs.co.kr/plus2familypc/familypc1m/playlist.m3u8
 #EXTINF:-1 tvg-id="TN.us" data-source="Geulis TV" group-title="TV Internasional",EFM 94
 https://atimevideo.smartclick.co.th/live/efmlive.sdp/chunklist_w696502376.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",Es Historia
@@ -2998,11 +2786,6 @@ https://livefta.malimarcdn.com/ftaedge00/khmertv2020.stream/playlist.m3u8
 https://tv.kontumtv.vn/live/kontumtv/kontumtv.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",Korea TV
 https://hlive.ktv.go.kr/live/klive_h.stream/playlist.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=ed197e7253c04946903f03bad9afac91:99ebb8683ea74b70a9fda1cbdc2cc1b4
-#EXTINF:-1 tvg-id="korean-drama-active" data-source="Geulis TV" group-title="TV Internasional",Korean Drama
-https://d1g8wgjurz8via.cloudfront.net/bpk-tv/Koreandramas2/default/manifest.mpd
 #EXTINF:-1 tvg-id="laichau" data-source="Geulis TV" group-title="TV Internasional",LAI CHAU
 https://live.fptplay53.net/fnxsd1/laichau_hls.smil/chunklist_b2500000.m3u8
 #EXTINF:-1 tvg-id="lamdong1" data-source="Geulis TV" group-title="TV Internasional",LAM ĐONG 1
@@ -3040,14 +2823,6 @@ https://csm-e-nineext2au-eb.bln1.yospace.com/csm/extlive/nnaprd01,prod-fast-chan
 https://cri-streamer3.cdn.3bbtv.com:8443/3bb/live/30/30.mpd
 #EXTINF:-1 tvg-id="MCOTHD.th" data-source="Geulis TV" group-title="TV Internasional",MCOT HD สำรอง
 https://mcothd-streaming-edge-cdn.mcot.net/tencentmcot/smil:tencentmcot.smil/playlist.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#EXTINF:-1 tvg-id="Vasantham" data-source="Geulis TV" group-title="TV Internasional",meWATCH 1_mpd
-https://tglmp04.akamaized.net/out/v1/898b1cbac7c747e3b1f3deb460e9b67e/manifest.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=60dc08aae52f4c0b806a8e43f24a12c8:30d5b579966d822b215ec51a91d8a271
-#EXTINF:-1 tvg-id="Vasantham" data-source="Geulis TV" group-title="TV Internasional",meWATCH 2_mpd
-https://tglmp02.akamaized.net/out/v1/3170252e3fb0453085f2f4b0f8401a6b/manifest.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=96a14b36335645b391bbbb48c424fec7:e6971b27837a4822832d8215156bb516
@@ -3354,7 +3129,7 @@ https://live.fptplay53.net/fnxhd1/vtv7hd_vhls.smil/chunklist_b5000000.m3u8
 https://live.fptplay53.net/epzhd1/vtv8hd_vhls.smil/chunklist_b5000000.m3u8
 #EXTINF:-1 tvg-id="vtv9hd" data-source="Geulis TV" group-title="TV Internasional",VTV9
 https://live.fptplay53.net/epzch2/vtv9hd_abr.smil/chunklist_b4200000.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",Wetv All Reality
+#EXTINF:-1 data-source="Geulis TV" group-title="Hiburan",AMC Absolute Reality (US)
 https://amc-absolutereality-1-us.plex.wurl.tv/playlist.m3u8
 #EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",WFN
 https://ads.its-newid.net/api/manifest.m3u8?tp=lg_channels&channel_name=wfn&channel_id=newid_rt041&apikey=48230e6b-1cea0097-15975f93-39af1962&auth=e49776b9-7d404385-4fc01964-6f28bd4a&live_type=retransmission&ads.live=[CONTENT_LIVE]&ads.deviceid=[DEVICE_ID]&ads.ifa=[IFA]&ads.ifatype=[IFA_TYPE]&ads.lat=[LMT]&ads.donotsell=[DNS]&ads.ua=[UA]&ads.ip=[IP]&ads.gdpr=[GDPR]&ads.gdpr_consent=[GDPR_CONSENT]&ads.country=[COUNTRY]&ads.us_privacy=[US_PRIVACY]&ads.appstoreurl=[APP_STOREURL]&ads.bundleid=[APP_BUNDLE]&ads.appname=[APP_NAME]&ads.appversion=[APP_VERSION]&ads.devicetype=[DEVICE_TYPE]&ads.devicemake=[DEVICE_MAKE]&ads.devicemodel=[DEVICE_MODEL]&ads.targetad=[TARGETAD_ALLOWED]&ads.fck=[FCK]&ads.viewsize=[VIEWSIZE]&ads.givn=[NONCE]
@@ -3383,8 +3158,6 @@ https://vdo.plathong.net/live8794/live8794/chunklist_.m3u8
 https://live2.thaitvstream.com/play/mounchontv/index.m3u8
 #EXTINF:-1 tvg-id="Cable.th" data-source="Geulis TV" group-title="TV Internasional",ลูกทุ่งทีวี
 https://livefta.malimarcdn.com/ftaedge00/lookthoongtv.sdp/playlist.m3u8
-#EXTINF:-1 data-source="Geulis TV" group-title="TV Internasional",ウェザーニュースLiVE
-https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8
 #EXTINF:-1 tvg-id="" data-source="Geulis TV" group-title="TV Internasional",东莞新闻综合
 https://stream.sun0769.com/dgrtv1/mp4tv1_800/index.m3u8
 #EXTINF:-1 tvg-id="" data-source="Geulis TV" group-title="TV Internasional",东莞生活资讯
