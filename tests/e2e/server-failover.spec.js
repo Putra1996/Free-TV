@@ -181,6 +181,24 @@ test('unsupported HEVC video with advancing audio fails over to a decodable H.26
 });
 
 
+test('a later network failure retains the earlier codec explanation', async ({ page }) => {
+  const { pageErrors, primarySegments } = await installHevcFixtures(page);
+  await page.route('**/api/relay?**', route => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('url') === backup && url.searchParams.get('probe') !== '1') {
+      return route.fulfill({ status: 422, json: { error: 'Server cadangan tidak tersedia.' } });
+    }
+    return route.fallback();
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Tonton JTV Surabaya HD (Oxygen)', exact: true }).first().click();
+  await expect(page.locator('.playing-title h2')).toHaveText('JTV Surabaya HD (Oxygen Reg3)', { timeout: 25000 });
+  await expect(page.locator('.error-state')).toContainText('Server sebelumnya: Video HEVC/H.265 tidak menghasilkan gambar', { timeout: 15000 });
+  await expect(page.locator('.error-state')).toContainText('Server cadangan tidak tersedia.');
+  expect(primarySegments.length).toBeGreaterThan(0);
+  expect(pageErrors).toEqual([]);
+});
+
 test('Audio Saja keeps the audio-only fallback until video mode is requested again', async ({ page }) => {
   const { pageErrors, primarySegments, backupSegments } = await installHevcFixtures(page);
   await page.goto('/');

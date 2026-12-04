@@ -130,7 +130,7 @@ npm run test:e2e
 npm run test:production
 ```
 
-`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, failover, audio saja, ekspor diagnostik, navigasi, impor, dan mobile viewport. Tidak mengandalkan server TV eksternal. Dua tes failover HEVC menggunakan encoder opsional `libx265` dan dilewati bila encoder tidak ada atau browser mendukung HEVC. Tes browser berjalan satu worker agar decoding 4K dan recovery tidak saling berebut CPU. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
+`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, failover, audio saja, ekspor diagnostik, navigasi, impor, dan mobile viewport. Tidak mengandalkan server TV eksternal. Tiga tes HEVC menggunakan encoder opsional `libx265` dan dilewati bila encoder tidak ada atau browser mendukung HEVC. Tes browser berjalan satu worker agar decoding 4K dan recovery tidak saling berebut CPU. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
 
 Pengujian live terhadap deployment dan sumber eksternal adalah **opsional**, bukan bagian CI default:
 
