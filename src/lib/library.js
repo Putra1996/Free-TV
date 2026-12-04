@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_ORDER, COMMUNITY_EVENT_SOURCE, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, carryForwardCommunityEventDates, communityEventChannelId, curateCommunityEventChannels, duplicateChannelsConflict, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isCommunityEventSource, isLiveEventChannel, isQuarantinedStreamUrl, isUnverifiableEventListing, knownCatalogIdentity, parseM3U, resolveIndonesianStationIdentity, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
+import { CATEGORY_ORDER, COMMUNITY_EVENT_SOURCE, RBTV_EVENT_SOURCE, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, carryForwardCommunityEventDates, communityEventChannelId, curateCommunityEventChannels, duplicateChannelsConflict, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isCommunityEventSource, isLiveEventChannel, isQuarantinedStreamUrl, isUnverifiableEventListing, knownCatalogIdentity, parseM3U, resolveIndonesianStationIdentity, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, hasCapableStreamRelay, isEncryptedOxygenStream } from './https-relay.js';
 import { clearChannelHealthCache } from './channel-health.js';
@@ -200,16 +200,30 @@ function buildSeedSource(candidate) {
 }
 
 function seedCommunityEventSource(sources) {
-  let community = sources.find(source => source.type === 'url' && isCommunityEventSource(source.url));
+  const communitySources = [COMMUNITY_EVENT_SOURCE, RBTV_EVENT_SOURCE];
   const hasEnabledBone = sources.some(source => source.enabled && source.type === 'url' && findMirroredPlaylistSlug(source.url) === 'bonetv');
   const alreadyOffered = readStorage(COMMUNITY_EVENT_MIGRATION_KEY, null) === 'applied';
-  if (!community && !alreadyOffered && hasEnabledBone) {
-    community = buildSeedSource(COMMUNITY_EVENT_SOURCE);
-    sources.push(community);
+
+  // Seed missing community sources when Bone TV is enabled and migration not yet applied
+  if (!alreadyOffered && hasEnabledBone) {
+    for (const candidate of communitySources) {
+      const exists = sources.some(source => source.type === 'url' && isCommunityEventSource(source.url) && source.url === candidate.url);
+      if (!exists) {
+        sources.push(buildSeedSource(candidate));
+      }
+    }
   }
-  const age = Date.now() - Number(community?.updatedAt || 0);
-  const needsSync = Boolean(community?.enabled && (!community.channels.length || age > 60_000 || age < -60_000));
-  return needsSync ? { id: community.id, name: community.name, url: community.url } : null;
+
+  // Return all community sources that need sync
+  const needsSync = [];
+  for (const source of sources.filter(item => item.type === 'url' && isCommunityEventSource(item.url))) {
+    const age = Date.now() - Number(source.updatedAt || 0);
+    if (source.enabled && (!source.channels.length || age > 60_000 || age < -60_000)) {
+      needsSync.push({ id: source.id, name: source.name, url: source.url });
+    }
+  }
+
+  return needsSync.length ? needsSync : null;
 }
 
 export function useLibrary() {
@@ -471,7 +485,7 @@ export function useLibrary() {
   }, [syncPresetBatch]);
 
   useEffect(() => {
-    if (!booted.current && (bootState.needsPresetSync || bootState.needsCommunitySync)) {
+    if (!booted.current && (bootState.needsPresetSync || Array.isArray(bootState.needsCommunitySync) && bootState.needsCommunitySync.length > 0)) {
       booted.current = true;
       const toSync = !bootState.needsPresetSync ? [] : bootState.forceFreshPresets
         ? [
@@ -486,7 +500,7 @@ export function useLibrary() {
             const found = bootState.sources.find(item => item.id === id);
             return !found || found.channels.length === 0;
           });
-      if (bootState.needsCommunitySync) toSync.unshift(bootState.needsCommunitySync);
+      if (Array.isArray(bootState.needsCommunitySync) && bootState.needsCommunitySync.length > 0) toSync.unshift(...bootState.needsCommunitySync);
       if (toSync.length) {
         syncPresetBatch(toSync, { fresh: Boolean(bootState.forceFreshPresets || bootState.needsCommunitySync) }).finally(() => {
           setLoading(false);

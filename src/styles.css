@@ -2861,6 +2861,10 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   border-color: var(--accent);
   color: #ffb89c;
 }
+.player-tool-pill.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
 .video-stage.aspect-fill video {
   object-fit: cover;
 }

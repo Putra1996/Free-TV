@@ -1,0 +1,118 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tivora Cast Receiver</title>
+    <script src="//www.gstatic.com/cast/sdk/libs/receiver/2.0.0/cast_receiver.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; background: #000; color: #fff; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
+      #container { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+      video { width: 100%; height: 100%; object-fit: fill; background: #000; display: block; }
+      #overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 10; transition: opacity 0.3s; }
+      #overlay.hidden { opacity: 0; }
+      .logo { width: 120px; height: 120px; border-radius: 16px; background: #121313; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; border: 2px solid #333; }
+      .logo svg { width: 64px; height: 64px; color: #eef0eb; }
+      h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; letter-spacing: 0.5px; }
+      p { font-size: 14px; color: #aaa; margin-bottom: 24px; }
+      .channel-info { font-size: 16px; color: #c6e99a; margin-bottom: 8px; }
+      .status { font-size: 12px; color: #888; margin-top: 16px; }
+      .spinner { width: 40px; height: 40px; border: 3px solid #333; border-top: 3px solid #c6e99a; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 16px; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+  </head>
+  <body>
+    <div id="container">
+      <video id="player" playsinline></video>
+      <div id="overlay">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" />
+            <rect x="8" y="21" width="8" height="2" rx="1" />
+          </svg>
+        </div>
+        <h1 id="title">Tivora</h1>
+        <div class="channel-info" id="channel">Menyiarkan saluran...</div>
+        <p id="subtitle">TV Anda sedang menonton via Chromecast</p>
+        <div class="spinner"></div>
+        <div class="status" id="status">Tersambung ke TV</div>
+      </div>
+    </div>
+    <script>
+      const player = document.getElementById('player');
+      const titleEl = document.getElementById('title');
+      const channelEl = document.getElementById('channel');
+      const subtitleEl = document.getElementById('subtitle');
+      const statusEl = document.getElementById('status');
+      const overlay = document.getElementById('overlay');
+
+      const receiver = cast.receiver.CastReceiverManager.getInstance();
+
+      // Konfigurasi pemutar media
+      const playerManager = cast.receiver.PlayerManager.getInstance();
+
+      // Handler saat menerima permintaan memuat media
+      playerManager.setOnLoad((event) => {
+        const media = event.data.media;
+        if (!media || !media.contentUrl) {
+          console.error('Tidak ada media untuk diputar');
+          return Promise.reject(new Error('Tidak ada media'));
+        }
+
+        statusEl.textContent = 'Memuat siaran…';
+        overlay.classList.remove('hidden');
+
+        const contentUrl = media.contentUrl;
+        const contentType = media.contentType || 'application/vnd.apple.mpegurl';
+        const customData = media.customData || {};
+        const channelName = customData.channelName || 'Saluran Tivora';
+
+        titleEl.textContent = 'Tivora';
+        channelEl.textContent = channelName;
+        subtitleEl.textContent = 'Diputar langsung di TV via Chromecast';
+
+        player.src = contentUrl;
+        player.load();
+
+        return new Promise((resolve, reject) => {
+          player.addEventListener('canplay', () => {
+            statusEl.textContent = 'Sedang tayang';
+            setTimeout(() => overlay.classList.add('hidden'), 1500);
+            resolve();
+          }, { once: true });
+          player.addEventListener('error', () => {
+            statusEl.textContent = 'Gagal memutar';
+            reject(new Error('Gagal memutar media'));
+          }, { once: true });
+        });
+      });
+
+      // Handler saat pemutar dimulai
+      playerManager.setOnPlay(() => {
+        player.play().catch(() => {});
+        return Promise.resolve();
+      });
+
+      // Handler saat pemutar jeda
+      playerManager.setOnPause(() => {
+        player.pause();
+        return Promise.resolve();
+      });
+
+      // Handler saat permintaan berhenti
+      playerManager.setOnStop(() => {
+        player.pause();
+        player.src = '';
+        player.load();
+        statusEl.textContent = 'Dihentikan';
+        overlay.classList.remove('hidden');
+        return Promise.resolve();
+      });
+
+      // Inisialisasi receiver
+      receiver.start({ statusText: 'Tivora Cast Receiver' });
+      console.log('Tivora Cast Receiver started');
+    </script>
+  </body>
+</html>
