@@ -290,11 +290,12 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
     };
   }, []);
 
+  useEffect(() => { engineRef.current?.setAudioOnly(audioOnly); }, [audioOnly]);
   useEffect(() => { engineRef.current?.switch(channel, preferences); setQualityOpen(false); }, [channel.id]);
 
   useEffect(() => {
     if (!aligned) return;
-    if (status === 'playing' || status === 'ready') {
+    if (status === 'playing') {
       onHealthUpdate?.(channel.id, 'online');
     } else if (status === 'error') {
       onHealthUpdate?.(channel.id, 'offline');

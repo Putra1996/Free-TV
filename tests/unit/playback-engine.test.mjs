@@ -17,7 +17,7 @@ class FakeVideo extends EventTarget {
   getVideoPlaybackQuality() { return { totalVideoFrames: 20, droppedVideoFrames: 0 }; }
 }
 class FakeHls {
-  static Events = { MANIFEST_PARSED: 'manifest', LEVEL_LOADED: 'level', LEVEL_SWITCHED: 'switched', FRAG_BUFFERED: 'frag', ERROR: 'error' };
+  static Events = { MANIFEST_PARSED: 'manifest', LEVEL_LOADED: 'level', LEVEL_SWITCHED: 'switched', BUFFER_CODECS: 'codecs', FRAG_BUFFERED: 'frag', ERROR: 'error' };
   static ErrorTypes = { MEDIA_ERROR: 'media', NETWORK_ERROR: 'network' };
   static instances = [];
   static isSupported() { return true; }
@@ -144,6 +144,178 @@ test('only successful playback creates history and a codec profile', async () =>
   } finally { engine.dispose(); }
 });
 
+test('an unsupported video codec cannot be mistaken for successful native audio playback', async () => {
+  let now = 1000;
+  const { engine, video, client, watched } = harness({ now: () => now });
+  client.source = async () => ({ streamUrl: 'https://media.example/one.m3u8', kind: 'hls', direct: true, capabilities: { transcoding: false } });
+  video.videoWidth = 0; video.videoHeight = 0;
+  video.canPlayType = type => type.includes('mpegurl') || type.includes('mpegURL') ? 'maybe' : '';
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    const hls = FakeHls.instances[0];
+    const unsupported = { fatal: true, type: 'media', details: 'bufferAddCodecError', sourceBufferName: 'video', mimeType: 'video/mp4;codecs=hvc1.1.6.L93.B0', error: new Error('unsupported codec') };
+    hls.emit('error', unsupported);
+    assert.equal(hls.recovered, true);
+    hls.emit('error', unsupported);
+    assert.equal(engine.current.native, true);
+    video.dispatchEvent(new Event('playing'));
+    assert.equal(engine.state.status, 'buffering');
+    assert.equal(engine.current.hasPlayed, false);
+    assert.deepEqual(watched, []);
+    assert.equal(client.profiles.size, 0);
+    now += 10001; video.currentTime = 10; engine.tick();
+    assert.equal(engine.state.status, 'error');
+    assert.match(engine.state.error, /HEVC\/H\.265/);
+    assert.match(engine.state.error, /Audio Saja/);
+    assert.deepEqual(watched, []);
+    assert.equal(client.profiles.size, 0);
+  } finally { engine.dispose(); }
+});
+
+test('a native HLS decoder may still display a video rejected by MSE', async () => {
+  let now = 1000;
+  const { engine, video, client, watched } = harness({ now: () => now });
+  client.source = async () => ({ streamUrl: 'https://media.example/one.m3u8', kind: 'hls', direct: true, capabilities: { transcoding: false } });
+  video.videoWidth = 0; video.videoHeight = 0;
+  video.canPlayType = type => type.includes('mpegurl') || type.includes('mpegURL') ? 'maybe' : '';
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    const hls = FakeHls.instances[0];
+    const unsupported = { fatal: true, type: 'media', sourceBufferName: 'video', mimeType: 'video/mp4;codecs=hvc1.1.6.L93.B0' };
+    hls.emit('error', unsupported);
+    hls.emit('error', unsupported);
+    video.dispatchEvent(new Event('playing'));
+    assert.equal(engine.state.status, 'buffering');
+    now += 3000; video.videoWidth = 1280; video.videoHeight = 720;
+    video.dispatchEvent(new Event('resize'));
+    assert.equal(engine.state.status, 'playing');
+    assert.deepEqual(watched, ['ch-one']);
+    assert.equal(client.profiles.get('ch-one'), 'native');
+    now += 15000; video.currentTime = 18; engine.tick();
+    assert.equal(engine.state.status, 'playing');
+  } finally { engine.dispose(); }
+});
+
+test('a late video track revokes a premature audio-only codec profile', async () => {
+  const { engine, video, client } = harness();
+  video.videoWidth = 0; video.videoHeight = 0;
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    const hls = FakeHls.instances[0];
+    hls.emit('codecs', { audio: { codec: 'mp4a.40.2' } });
+    await video.play(); video.dispatchEvent(new Event('playing'));
+    assert.equal(client.profiles.get('ch-one'), 'native');
+    hls.emit('codecs', { video: { codec: 'hvc1.1.6.L93.B0' } });
+    assert.equal(engine.state.status, 'buffering');
+    assert.equal(engine.current.hasPlayed, false);
+    assert.equal(client.profiles.has('ch-one'), false);
+  } finally { engine.dispose(); }
+});
+
+test('a late video frame confirms playback and records the codec only once', async () => {
+  let now = 1000;
+  const { engine, video, client, watched } = harness({ now: () => now });
+  video.videoWidth = 0; video.videoHeight = 0;
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    FakeHls.instances[0].emit('codecs', { video: { codec: 'avc1.4d401f' }, audio: { codec: 'mp4a.40.2' } });
+    await video.play(); video.dispatchEvent(new Event('playing'));
+    assert.equal(engine.state.status, 'buffering');
+    assert.deepEqual(watched, []);
+    now += 5000; video.currentTime = 5; engine.tick();
+    video.videoWidth = 1280; video.videoHeight = 720;
+    video.dispatchEvent(new Event('resize'));
+    assert.equal(engine.state.status, 'playing');
+    assert.deepEqual(watched, ['ch-one']);
+    assert.equal(client.profiles.get('ch-one'), 'native');
+    now += 15000; video.currentTime = 20; engine.tick();
+    assert.equal(engine.state.status, 'playing');
+    assert.deepEqual(watched, ['ch-one']);
+  } finally { engine.dispose(); }
+});
+
+test('missing video triggers full conversion when a capable server is available', async () => {
+  let now = 1000;
+  const { engine, video, client, watched } = harness({ now: () => now });
+  video.videoWidth = 0; video.videoHeight = 0;
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    FakeHls.instances[0].emit('codecs', { video: { codec: 'hvc1.1.6.L93.B0' } });
+    await video.play(); video.dispatchEvent(new Event('playing'));
+    now += 10001; video.currentTime = 10; engine.tick(); await delay(30);
+    assert.equal(client.acquisitions.at(-1)?.mode, 'full');
+    assert.equal(engine.current.mode, 'full');
+    assert.deepEqual(watched, []);
+    video.videoWidth = 1280; video.videoHeight = 720;
+    video.dispatchEvent(new Event('playing'));
+    assert.equal(engine.state.status, 'playing');
+    assert.deepEqual(watched, ['ch-one']);
+    assert.equal(client.profiles.get('ch-one'), 'full');
+  } finally { engine.dispose(); }
+});
+
+test('a genuine audio-only HLS stream remains playable without video dimensions', async () => {
+  let now = 1000;
+  const { engine, video, client, watched } = harness({ now: () => now });
+  video.videoWidth = 0; video.videoHeight = 0;
+  try {
+    engine.switch(channel('radio'), {}); await delay();
+    FakeHls.instances[0].emit('codecs', { audio: { codec: 'mp4a.40.2' } });
+    await video.play(); video.dispatchEvent(new Event('playing'));
+    now += 12000; video.currentTime = 12; engine.tick();
+    assert.equal(engine.state.status, 'playing');
+    assert.equal(engine.current.expectedVideo, false);
+    assert.deepEqual(watched, ['ch-radio']);
+    assert.equal(client.profiles.get('ch-radio'), 'native');
+  } finally { engine.dispose(); }
+});
+
+test('audio-only mode accepts audio without caching a failed video codec, and video mode rechecks it', async () => {
+  let now = 1000;
+  const { engine, video, client, watched } = harness({ now: () => now });
+  video.videoWidth = 0; video.videoHeight = 0;
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    FakeHls.instances[0].emit('codecs', { video: { codec: 'hvc1.1.6.L93.B0' } });
+    await video.play(); video.dispatchEvent(new Event('playing'));
+    assert.equal(engine.state.status, 'buffering');
+    engine.setAudioOnly(true);
+    assert.equal(engine.state.status, 'playing');
+    assert.deepEqual(watched, ['ch-one']);
+    assert.equal(client.profiles.size, 0);
+    now += 15000; video.currentTime = 15; engine.tick();
+    assert.equal(engine.state.status, 'playing');
+    engine.setAudioOnly(false);
+    assert.equal(engine.state.status, 'buffering');
+    video.videoWidth = 1280; video.videoHeight = 720;
+    video.dispatchEvent(new Event('resize'));
+    assert.equal(engine.state.status, 'playing');
+    assert.deepEqual(watched, ['ch-one']);
+    assert.equal(client.profiles.get('ch-one'), 'native');
+  } finally { engine.dispose(); }
+});
+
+test('the missing-video watchdog waits while paused and starts again on resume', async () => {
+  let now = 1000;
+  const { engine, video, client } = harness({ now: () => now });
+  client.source = async () => ({ streamUrl: '/api/stream?test=one', kind: 'hls', capabilities: { transcoding: false } });
+  video.videoWidth = 0; video.videoHeight = 0;
+  try {
+    engine.switch(channel('one'), {}); await delay();
+    const hls = FakeHls.instances[0];
+    hls.emit('codecs', { video: { codec: 'avc1.4d401f' } });
+    await video.play(); video.dispatchEvent(new Event('playing'));
+    now += 8000; video.currentTime = 8; engine.tick();
+    video.pause(); now += 30000; engine.tick();
+    assert.equal(engine.state.status, 'buffering');
+    assert.equal(hls.recovered, undefined);
+    await video.play(); video.dispatchEvent(new Event('playing'));
+    now += 10001; video.currentTime = 18; engine.tick();
+    assert.equal(hls.recovered, true);
+    assert.equal(engine.state.status, 'recovering');
+  } finally { engine.dispose(); }
+});
+
 test('authorization and missing-source failures do not trigger conversion or retry loops', async () => {
   const { engine, client } = harness();
   try {
@@ -227,6 +399,14 @@ test('adaptive capping can be changed without a destructive HLS setter', () => {
   assert.equal(hls.autoLevelCapping, 2);
   assert.equal(hls.nextLoadLevel, -1);
   assert.equal(hls.flushes, 0);
+});
+
+test('an HLS manifest with no levels does not select a nonexistent start level', () => {
+  const hls = new FakeHls({});
+  hls.levels = [];
+  applyHlsQuality(hls, normalizeSettings({ quality: 'auto' }), true);
+  assert.equal(hls.startLevel, -1);
+  assert.equal(hls.nextLoadLevel, -1);
 });
 
 test('temporary performance limits never rewrite the requested quality', () => {
