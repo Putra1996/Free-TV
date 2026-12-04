@@ -12,6 +12,7 @@
     "sync:playlists": "node scripts/sync-playlists.mjs",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test",
+    "test:live": "playwright test --config playwright.live.config.js",
     "test:production": "npm run build && node tests/production-smoke.mjs",
     "test:media": "node tests/media-integration.mjs",
     "test:audit": "node tests/run-audit-suite.mjs",

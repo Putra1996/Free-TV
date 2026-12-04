@@ -114,12 +114,15 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - 4K memerlukan sumber dan decoder yang mendukung. Uji 4K menggunakan fixture sintetis beresolusi asli 3840×2160, bukan bukti bahwa playlist contoh menyediakan channel 4K.
 - Lingkungan audit 2 CPU/sekitar 3,9 GB merangkap server, Chromium headless, dan otomasi. Frame drop tetap teramati pada konversi/render Full HD; mode adaptif mengutamakan kelancaran dan dapat menurunkan kualitas. Jangan menganggap semua kualitas bisa bebas buffering pada semua perangkat.
 - Cold start tetap bergantung keyframe, codec, server penyedia, dan koneksi. Retensi sesi membantu kunjungan ulang dalam jendelanya, bukan menjanjikan semua channel baru terbuka instan.
+- Hosting statis/Vercel tidak menyediakan transcoding. Feed Oxygen SCTV yang diperiksa memakai HEVC/H.265; browser/perangkat tanpa decoder HEVC tidak dapat menampilkan gambarnya. Pindah server hanya membantu bila ada cadangan dengan codec yang didukung. Mode Audio Saja dapat dipakai bila browser mampu memutar audionya; ini bukan pengganti video.
 - Belum ada pengujian perangkat Android TV/iOS fisik, Safari/Firefox, HDR tone mapping, konversi 4K realtime berkelanjutan, uji 24 jam, atau beban multi-user besar.
 - Tidak menyediakan konten, menjual siaran, melewati DRM, login, pembatasan wilayah, atau langganan. EPG/XMLTV, rekaman, casting, akun sinkron, dan APK native belum disertakan.
 
 ## Pengujian
 
 ```bash
+npm ci
+npm run build  # beberapa unit test memeriksa bundle dist/
 npm test
 npx playwright install --with-deps chromium
 npm run test:media
@@ -127,13 +130,18 @@ npm run test:e2e
 npm run test:production
 ```
 
-`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, ekspor diagnostik, navigasi, impor, dan mobile viewport. Tidak mengandalkan server TV eksternal. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
+`test:e2e` menyiapkan media sintetis SD/HD/FHD/4K secara lokal, lalu memeriksa kualitas aktual, persistensi, switch tanpa mengganti media source, offline/segment recovery, failover, audio saja, ekspor diagnostik, navigasi, impor, dan mobile viewport. Tidak mengandalkan server TV eksternal. Tiga tes HEVC menggunakan encoder opsional `libx265` dan dilewati bila encoder tidak ada atau browser mendukung HEVC. Tes browser berjalan satu worker agar decoding 4K dan recovery tidak saling berebut CPU. `test:media` menjalankan FFmpeg sungguhan pada fixture terisolasi dan memverifikasi codec serta cleanup.
 
-Pengujian live terhadap contoh eksternal adalah **opsional**, bukan bagian CI default:
+Pengujian live terhadap deployment dan sumber eksternal adalah **opsional**, bukan bagian CI default:
 
 ```bash
-npm run audit:live
+npm run test:live
+# Atau, untuk deployment lain: LIVE_BASE_URL=https://deployment-anda.example npm run test:live
 ```
+
+Tes ini memeriksa frame dan kemajuan waktu dari siaran Trans TV asli melalui relay. Satu skenario menyuntikkan kegagalan pada server utama untuk memeriksa bahwa cadangan sungguhan mulai diputar. Tes video SCTV dilewati bila browser tidak mengiklankan dukungan HEVC; itu bukan bukti SCTV berhasil diputar. Tes ini bergantung pada jaringan, hak siar, codec, dan ketersediaan upstream; hasilnya bukan jaminan semua channel selalu aktif.
+
+Audit live lama juga dapat dijalankan dengan `npm run audit:live`.
 
 Perbandingan baseline memakai arsip v1 yang tidak diubah dan kriteria identik: media source baru, `readyState >= 3`, tidak pause, frame telah dirender, lalu waktu media maju 0,5 detik. Bukti tersimpan di `audit/baseline-fair.json` dan `audit/after-fair.json`. Satu sampel per transisi pada feed live; bukan SLA, rata-rata statistik, atau jaminan angka yang sama pada koneksi lain.
 

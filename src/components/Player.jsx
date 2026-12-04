@@ -145,6 +145,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
   const [statsOpen, setStatsOpen] = useState(false);
   const [aspectIndex, setAspectIndex] = useState(0);
   const [audioOnly, setAudioOnly] = useState(false);
+  const [previousVideoError, setPreviousVideoError] = useState('');
   const [sleepMinutes, setSleepMinutes] = useState(0);
   const [sleepRemainingMin, setSleepRemainingMin] = useState(0);
   const [zapDigits, setZapDigits] = useState('');
@@ -164,6 +165,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
 
   useEffect(() => {
     failedAutoSwitchIds.current.clear();
+    setPreviousVideoError('');
   }, [currentGroupKey]);
 
   // Sleep Timer countdown: auto-closes player and frees MSE buffers when timer expires
@@ -290,13 +292,16 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
     };
   }, []);
 
+  useEffect(() => { engineRef.current?.setAudioOnly(audioOnly); }, [audioOnly]);
   useEffect(() => { engineRef.current?.switch(channel, preferences); setQualityOpen(false); }, [channel.id]);
 
   useEffect(() => {
     if (!aligned) return;
-    if (status === 'playing' || status === 'ready') {
+    if (status === 'playing') {
+      setPreviousVideoError('');
       onHealthUpdate?.(channel.id, 'online');
     } else if (status === 'error') {
+      if (/^Video(?: HEVC\/H\.265)? tidak menghasilkan gambar/i.test(playback.error)) setPreviousVideoError(playback.error);
       onHealthUpdate?.(channel.id, 'offline');
       const autoCandidate = alternateChannels.find(item => !failedAutoSwitchIds.current.has(item.id) && healthStatuses[item.id] !== 'offline')
         || alternateChannels.find(item => !failedAutoSwitchIds.current.has(item.id));
@@ -306,7 +311,7 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
         onPlay(autoCandidate);
       }
     }
-  }, [aligned, status, channel.id, alternateChannels, healthStatuses, onHealthUpdate, onPlay]);
+  }, [aligned, status, playback.error, channel.id, alternateChannels, healthStatuses, onHealthUpdate, onPlay]);
 
   useEffect(() => {
     if (!channels.length || currentIndex < 0) return;
@@ -554,8 +559,9 @@ export default function Player({ channel, channels, favorites, healthStatuses = 
                 <span className="video-error-icon"><AlertCircle size={28} /></span>
                 <h3>Channel belum dapat diputar</h3>
                 <p>{playback.error}</p>
+                {previousVideoError && previousVideoError !== playback.error && <p>Server sebelumnya: {previousVideoError}</p>}
                 <div>
-                  <button className="button button-primary" onClick={() => engineRef.current?.retry()}><RefreshCw size={16} />Coba lagi</button>
+                  <button className="button button-primary" onClick={() => { setPreviousVideoError(''); engineRef.current?.retry(); }}><RefreshCw size={16} />Coba lagi</button>
                   {nextAlternate && <button className="button button-secondary" onClick={() => onPlay(nextAlternate)}><Play size={14} fill="currentColor" />Server cadangan</button>}
                   <button className="button button-secondary" onClick={() => stepChannel(1)}>Channel lain<ArrowRight size={16} /></button>
                 </div>
