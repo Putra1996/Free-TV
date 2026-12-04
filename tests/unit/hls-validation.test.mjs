@@ -204,3 +204,134 @@ test('browser probe and HLS loader report 422 for unusable manifests instead of 
     globalThis.location = previousLocation;
   }
 });
+
+test('HLS validation rejects known identity conflicts inside ordinary and nested master playlists', () => {
+  const child = 'https://op-group1-swiftservehd-1.dens.tv/s/s07/01.m3u8';
+  const source = 'https://other.example/indonesia/master.m3u8';
+  const master = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1500000\n${child}\n`;
+  const nested = `https://relay.example/api/relay?url=${encodeURIComponent(child)}`;
+  const double = `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(nested)}`;
+  const code = 'catalog-identity-conflict';
+  assert.equal(unplayableHlsUrl(child)?.code, code);
+  assert.equal(unplayableHlsUrl('https://DENS.TV./s/%53%30%37/01.m3u8')?.code, code);
+  assert.equal(unplayableHlsManifest(master, source)?.code, code);
+  assert.equal(unplayableHlsManifest(`#EXTM3U\n#EXT-X-MEDIA:TYPE=VIDEO,URI="${double}"\n`, source)?.code, code);
+  assert.equal(unplayableHlsUrl('http://khano.nng.cloudns.us/live/m3u8/id/b630a001384603f.m3u8')?.code, code);
+  assert.equal(unplayableHlsUrl('https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg02873-kravemedia-mtrspt1-distrotv/playlist.m3u8')?.code, code);
+  assert.equal(unplayableHlsUrl('https://dens.tv.attacker.example/s/s07/01.m3u8'), null);
+  assert.equal(unplayableHlsUrl('https://op-group1-swiftservehd-1.dens.tv/s/s08/01.m3u8'), null);
+  assert.equal(unplayableHlsUrl('https://cdn.nng.cloudns.us/live/m3u8/id/other.m3u8'), null);
+  assert.equal(unplayableHlsManifest('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nchild.m3u8\n', source), null);
+});
+
+test('edge relay rejects a misleading HLS variant before probing or serving it', async () => {
+  const previousFetch = globalThis.fetch;
+  const masterUrl = 'https://provider.example/antv/master.m3u8';
+  const redirectUrl = 'https://provider.example/antv/redirect.m3u8';
+  const child = 'https://op-group1-swiftservehd-1.dens.tv/s/s07/01.m3u8';
+  const knownWrapper = 'http://cdn.nng.cloudns.us/live/m3u8/id/b630a001384603f.m3u8';
+  const goodUrl = 'https://provider.example/other.m3u8';
+  const calls = [];
+  globalThis.fetch = async url => {
+    const href = String(url);
+    calls.push(href);
+    if (href === masterUrl) return new Response(`#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1500000\n${child}\n`, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    if (href === redirectUrl) return new Response(null, { status: 302, headers: { location: child } });
+    if (href === goodUrl) return new Response(live, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    throw new Error(`Unexpected request ${href}`);
+  };
+  try {
+    for (const source of [masterUrl, redirectUrl, knownWrapper, child]) {
+      const probe = await edgeRelayHandler(edgeRequest(source, '&probe=1'));
+      const result = await probe.json();
+      assert.equal(result.ok, false);
+      assert.equal(result.reason, 'catalog-identity-conflict');
+      for (const suffix of ['', '&rewrite=0']) {
+        const response = await edgeRelayHandler(edgeRequest(source, suffix));
+        assert.equal(response.status, 422);
+        assert.match((await response.json()).error, /identitas kanal/i);
+      }
+    }
+    assert.equal((await (await edgeRelayHandler(edgeRequest(goodUrl, '&probe=1'))).json()).ok, true);
+    assert.equal((await edgeRelayHandler(edgeRequest(goodUrl))).status, 200);
+    assert.equal(calls.includes(child), false, 'the quarantined variant must not be requested');
+    assert.equal(calls.includes(knownWrapper), false, 'a known wrapper must be rejected before fetching');
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('local server rejects misleading HLS variants in both probe and signed playback', async () => {
+  const masterUrl = 'https://provider.example/antv/master.m3u8';
+  const redirectUrl = 'https://provider.example/antv/redirect.m3u8';
+  const child = 'https://op-group1-swiftservehd-1.dens.tv/s/s07/01.m3u8';
+  const knownWrapper = 'http://khano.nng.cloudns.us/live/m3u8/id/b630a001384603f.m3u8';
+  const goodUrl = 'https://provider.example/other.m3u8';
+  const calls = [];
+  const upstream = async url => {
+    calls.push(url);
+    let body;
+    if (url === masterUrl) body = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1500000\n${child}\n`;
+    else if (url === goodUrl || url === redirectUrl) body = live;
+    else throw new Error(`Unexpected request ${url}`);
+    const response = Readable.from([Buffer.from(body)]);
+    response.headers = { 'content-type': 'application/vnd.apple.mpegurl' };
+    response.statusCode = 200;
+    return { response, finalUrl: url === redirectUrl ? child : url };
+  };
+  const service = createApplication({ signingKey: 'identity-guard-test', upstream: { requestPublic: upstream } });
+  const server = http.createServer(service.app);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const channels = { master: masterUrl, redirect: redirectUrl, wrapper: knownWrapper, child, good: goodUrl };
+    const response = await fetch(`${base}/api/probe`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ channels: Object.entries(channels).map(([id, url]) => ({ id, url })) }),
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).results, { master: 'offline', redirect: 'offline', wrapper: 'offline', child: 'offline', good: 'online' });
+    for (const source of [masterUrl, redirectUrl, knownWrapper, child]) {
+      const result = await fetch(`${base}${service.signer.sign(source, {})}`);
+      assert.equal(result.status, 422);
+      assert.equal((await result.json()).code, 'catalog-identity-conflict');
+    }
+    assert.equal((await fetch(`${base}${service.signer.sign(goodUrl, {})}`)).status, 200);
+    assert.equal(calls.includes(child), false);
+    assert.equal(calls.includes(knownWrapper), false);
+  } finally {
+    await service.close();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('browser bridge rejects an HLS wrapper with a quarantined variant', async () => {
+  const previousLocation = globalThis.location;
+  globalThis.location = { protocol: 'https:', hostname: 'putra1996.github.io', origin: 'https://putra1996.github.io' };
+  setStaticHostForTests(true);
+  setEdgeRelayForTests(false);
+  setCustomRelayUrl('');
+  resetRelayStateForTests();
+  const source = 'https://provider.example/antv/master.m3u8';
+  const child = 'https://op-group1-swiftservehd-1.dens.tv/s/s07/01.m3u8';
+  const requests = [];
+  const mockFetch = async url => {
+    requests.push(String(url));
+    return new Response(`#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1500000\n${child}\n`, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+  };
+  try {
+    assert.equal(await probeStreamViaBridge(source, { fetchImpl: mockFetch, allowGateways: false }), 'offline');
+    const Loader = createStaticBridgeHlsLoader(mockFetch);
+    const result = await loadWithBridge(Loader, source);
+    assert.equal(result.error?.code, 422);
+    assert.match(result.error?.text, /identitas kanal/i);
+    assert.equal(requests.includes(child), false);
+  } finally {
+    setCustomRelayUrl('');
+    setEdgeRelayForTests(null);
+    setStaticHostForTests(false);
+    resetRelayStateForTests();
+    globalThis.location = previousLocation;
+  }
+});

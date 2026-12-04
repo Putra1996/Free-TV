@@ -3,6 +3,8 @@ import { assetUrl, hasEdgeRelay } from './runtime.js';
 import { unplayableHlsManifest, unplayableHlsUrl } from '../../lib/hls-validation.mjs';
 
 const RELAY_STORAGE_KEY = 'tivora.relay-url.v1';
+const PAGES_RELAY_ENABLED_KEY = 'tivora.pages-relay-enabled.v1';
+const PAGES_PLAYBACK_RELAY = 'https://free-tv-seven.vercel.app/api/relay';
 const AUTO_RELAY_HOST_RE = /(?:^|\.)(?:dens\.tv|rctiplus\.id|mncnow\.id|visionplus\.id|mm\.oxygen\.id|oxygen\.id|cnnindonesia\.com|cnbcindonesia\.com|detik\.com)$/i;
 const OXYGEN_HOST_RE = /(?:^|\.)(?:mm\.oxygen\.id|oxygen\.id)$/i;
 const OXYGEN_AES_KEY_BYTES = new TextEncoder().encode('oxygenmultimedia');
@@ -78,14 +80,19 @@ const PLAYLIST_EXTRA_GATEWAYS = [
 
 let preferredManifestGatewayId = 'allorigins';
 let preferredSegmentGatewayId = 'allorigins';
+let pagesRelayEnabledInMemory = true;
 const segmentBlockedGateways = new Set();
 const corsBlockedOrigins = new Set();
 
-export function resetRelayStateForTests() {
+function resetRelayState() {
   preferredManifestGatewayId = 'allorigins';
   preferredSegmentGatewayId = 'allorigins';
   segmentBlockedGateways.clear();
   corsBlockedOrigins.clear();
+}
+
+export function resetRelayStateForTests() {
+  resetRelayState();
 }
 
 function bindFetch(fetchImpl = globalThis.fetch) {
@@ -109,8 +116,54 @@ export function getSameOriginEdgeRelayUrl() {
   return '/api/relay';
 }
 
+// GitHub Pages cannot run the edge function. Only the owner's published
+// Pages build opts into the existing production relay; forks and arbitrary
+// deployments do not silently send their viewers' stream URLs to it.
+export function hasPagesRelayOption() {
+  if (globalThis.__TIVORA_PAGES_RELAY__ !== true || typeof globalThis.location === 'undefined') return false;
+  const { protocol, hostname, pathname } = globalThis.location;
+  return protocol === 'https:' && String(hostname || '').toLowerCase() === 'putra1996.github.io'
+    && /^\/Free-TV(?:\/|$)/.test(String(pathname || ''));
+}
+
+export function isPagesRelayEnabled() {
+  try {
+    const stored = globalThis.localStorage?.getItem(PAGES_RELAY_ENABLED_KEY);
+    if (stored === '1' || stored === '0') return stored === '1';
+  } catch {}
+  return pagesRelayEnabledInMemory;
+}
+
+export function setPagesRelayEnabled(enabled) {
+  pagesRelayEnabledInMemory = Boolean(enabled);
+  try { globalThis.localStorage?.setItem(PAGES_RELAY_ENABLED_KEY, pagesRelayEnabledInMemory ? '1' : '0'); } catch {}
+  resetRelayState();
+  return pagesRelayEnabledInMemory;
+}
+
+export function getPagesPlaybackRelayUrl() {
+  return hasPagesRelayOption() && isPagesRelayEnabled() ? PAGES_PLAYBACK_RELAY : '';
+}
+
+export function getPlaybackEdgeRelayUrl() {
+  const sameOrigin = getSameOriginEdgeRelayUrl();
+  if (sameOrigin) return sameOrigin;
+  // A viewer's explicit custom relay takes precedence over the Pages fallback.
+  return getCustomRelayUrl() ? '' : getPagesPlaybackRelayUrl();
+}
+
 export function hasCapableStreamRelay() {
+  return Boolean(getCustomRelayUrl() || getPlaybackEdgeRelayUrl());
+}
+
+// Avoid generating Vercel traffic for Pages' periodic background status checks.
+// A manual scan or an actual playback may still use the Pages fallback.
+export function hasBackgroundProbeRelay() {
   return Boolean(getCustomRelayUrl() || getSameOriginEdgeRelayUrl());
+}
+
+export function usesPagesFallbackRelay() {
+  return Boolean(getPagesPlaybackRelayUrl() && !getCustomRelayUrl() && !getSameOriginEdgeRelayUrl());
 }
 
 export function requiresRelayAutoHeaders(rawUrl = '') {
@@ -137,7 +190,7 @@ export function setCustomRelayUrl(value) {
     if (cleaned) globalThis.localStorage?.setItem(RELAY_STORAGE_KEY, cleaned);
     else globalThis.localStorage?.removeItem(RELAY_STORAGE_KEY);
   } catch {}
-  segmentBlockedGateways.clear();
+  resetRelayState();
   return cleaned;
 }
 
@@ -180,7 +233,7 @@ function appendCustomRelayHeaders(baseBuiltUrl, upstreamHeaders, { rewrite = fal
 
 export function orderedGateways({ binary = false, upstreamHeaders = null, targetProtocol = '', rewrite = false, includePublicGateways = true } = {}) {
   const custom = getCustomRelayUrl();
-  const edgeRelay = getSameOriginEdgeRelayUrl();
+  const edgeRelay = getPlaybackEdgeRelayUrl();
   const capableEntries = [];
   if (custom && /^https?:\/\//i.test(custom)) {
     capableEntries.push({
@@ -215,12 +268,13 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
   return [...capableEntries, ...sorted];
 }
 
-export function wrapUrlForHttpsPlayback(rawUrl, { binary = false, forceRelay = false, upstreamHeaders = null, rewrite = false } = {}) {
+export function wrapUrlForHttpsPlayback(rawUrl, { binary = false, forceRelay = false, upstreamHeaders = null, rewrite = false, preferPagesDirect = false } = {}) {
   if (!rawUrl) return rawUrl;
   let parsed;
   try { parsed = new URL(rawUrl); } catch { return rawUrl; }
   const hasLockedHeaders = Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin || upstreamHeaders['user-agent']));
-  const needsCapableRelay = hasCapableStreamRelay() && (hasLockedHeaders || requiresRelayAutoHeaders(parsed.href));
+  const tryPagesDirect = preferPagesDirect && usesPagesFallbackRelay() && !hasLockedHeaders && parsed.protocol === 'https:';
+  const needsCapableRelay = hasCapableStreamRelay() && (hasLockedHeaders || (!tryPagesDirect && requiresRelayAutoHeaders(parsed.href)));
   if (!forceRelay && !needsCapableRelay && (!isHttpsPage() || parsed.protocol === 'https:')) return parsed.href;
   const gateways = orderedGateways({ binary, upstreamHeaders, targetProtocol: parsed.protocol, rewrite });
   return gateways[0] ? gateways[0].buildUrl(parsed.href, { binary }) : (opportunisticHttpsUrl(parsed.href) || parsed.href);
@@ -275,8 +329,10 @@ export async function fetchResourceViaBridge(rawUrl, {
   const httpsPage = isHttpsPage();
   const candidates = [];
   const hasLockedHeaders = Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin || upstreamHeaders['user-agent']));
-  const strictRelayStream = hasCapableStreamRelay() && (hasLockedHeaders || requiresRelayAutoHeaders(parsed.href) || isEncryptedOxygenStream(parsed.href));
-  const preferRelayFirst = strictRelayStream;
+  const strictRelayStream = allowGateways && hasCapableStreamRelay() && (hasLockedHeaders || requiresRelayAutoHeaders(parsed.href) || isEncryptedOxygenStream(parsed.href));
+  // On Pages, try an ordinary CORS-accessible source directly before using
+  // the cross-origin relay. Explicit playlist headers still require the relay.
+  const preferRelayFirst = strictRelayStream && !(usesPagesFallbackRelay() && !hasLockedHeaders);
 
   if (!preferRelayFirst && (!httpsPage || parsed.protocol === 'https:')) {
     if (!corsBlockedOrigins.has(parsed.origin) || typeof onDirectCorsBlocked === 'function' || !allowGateways) {
@@ -615,15 +671,16 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
 export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis.fetch, allowGateways, upstreamHeaders = null } = {}) {
   if (unplayableHlsUrl(url)) return 'offline';
   const passiveBrowserProbe = allowGateways === undefined
-    ? (fetchImpl === globalThis.fetch && isHttpsPage() && !hasCapableStreamRelay())
+    ? (fetchImpl === globalThis.fetch && isHttpsPage() && !hasBackgroundProbeRelay())
     : !allowGateways;
 
   if (passiveBrowserProbe && !/^https:\/\//i.test(String(url || ''))) {
     return 'unknown';
   }
 
-  // Fast same-origin Edge Relay probe (?probe=1) when deployed on Vercel without a custom relay override
-  const edgeRelay = !passiveBrowserProbe && !getCustomRelayUrl() ? getSameOriginEdgeRelayUrl() : '';
+  // An explicit scan can also use the Pages playback relay; background
+  // probes stay direct-only on Pages to avoid repeated Vercel invocations.
+  const edgeRelay = !passiveBrowserProbe && !getCustomRelayUrl() ? getPlaybackEdgeRelayUrl() : '';
   if (edgeRelay) {
     const timed = createTimedSignal(signal, 8500);
     try {
@@ -720,7 +777,9 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
     const isBinaryMedia = /^(video\/|audio\/|application\/(octet-stream|mp4))/.test(contentType) || firstByte === 0x47;
     return byteCount > 0 && !isErrorText && isBinaryMedia ? 'online' : 'offline';
   } catch (error) {
-    if (passiveBrowserProbe && !error?.status) return 'unknown';
+    // A direct-only Pages check cannot prove that a source is offline: it may
+    // work through the playback relay with the provider's required headers.
+    if (passiveBrowserProbe && (!error?.status || usesPagesFallbackRelay())) return 'unknown';
     return 'offline';
   }
 }

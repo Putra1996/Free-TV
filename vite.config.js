@@ -23,6 +23,9 @@ function tivoraHtmlPlugin() {
 export default defineConfig({
   base: './',
   plugins: [tivoraHtmlPlugin(), react(), tailwindcss()],
+  // Pre-bundle lazy player dependencies on a cold dev server. Discovering
+  // them on first playback otherwise makes Vite reload and close the player.
+  optimizeDeps: { include: ['react', 'react-dom/client', 'lucide-react', 'hls.js', 'mpegts.js', 'shaka-player'] },
   server: { host: '0.0.0.0', port: 3000, allowedHosts: true, cors: true },
   build: {
     rollupOptions: {
