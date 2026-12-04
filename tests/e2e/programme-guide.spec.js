@@ -138,3 +138,25 @@ test('same-URL identity conflicts remain hidden even when another playlist names
   await expect(page.getByRole('button', { name: 'Tonton Safe Channel', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Tonton Disney/ })).toHaveCount(0);
 });
+
+test('GitHub ANTV wrappers stay hidden while unrelated streams on the same host remain available', async ({ page }) => {
+  const text = `#EXTM3U
+#EXTINF:-1 group-title="TV Indonesia",ANTV
+http://khano.nng.cloudns.us/live/m3u8/id/b630a001384603f.m3u8
+#EXTINF:-1 group-title="TV Indonesia",ANTV HD
+http://cdn.nng.cloudns.us/live/m3u8/id/b630a001384603f.m3u8
+#EXTINF:-1 group-title="TV Indonesia",Other Channel
+https://cdn.nng.cloudns.us/live/m3u8/id/other.m3u8
+`;
+  const playlist = { id: 'pl-antv-wrappers', name: 'GitHub Fixture', url: 'https://fixture.example/wrappers.m3u', type: 'url', enabled: true, updatedAt: now, channels: parseM3U(text).channels };
+  await seedLibrary(page, playlist);
+  await mockOnlineProbes(page);
+  await page.route('**/api/guide', route => route.fulfill({ status: 503, body: '' }));
+  await page.route(GUIDE_URL, route => route.fulfill({ status: 503, body: '' }));
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Tonton Other Channel', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tonton ANTV/ })).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Cari channel', exact: true }).fill('ANTV');
+  await expect(page.getByText('ANTV belum tersedia sebagai stream bawaan yang terverifikasi.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tonton ANTV/ })).toHaveCount(0);
+});

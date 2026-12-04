@@ -12,12 +12,16 @@ import { curateKnownMirrorIdentities, inspectBundledMirror, pruneQuarantinedM3u 
 test('verified ANTV impostor and a misleading beIN endpoint stay blocked even in imported sources', () => {
   const dens = 'https://op-flashcon-digdayahd-1.dens.tv/s/s07/01.m3u8?old=1';
   const otherDens = 'https://op-group1-densxvisionhd-1.dens.tv/s/s07/02.m3u8';
+  const wrapper = 'http://khano.nng.cloudns.us/live/m3u8/id/b630a001384603f.m3u8';
+  const otherWrapper = 'https://cdn.nng.cloudns.us/live/m3u8/id/b630a001384603f.m3u8?cache=0';
   const mtr = 'https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg02873-kravemedia-mtrspt1-distrotv/playlist.m3u8';
-  for (const url of [dens, otherDens, mtr]) {
+  for (const url of [dens, otherDens, wrapper, otherWrapper, mtr]) {
     assert.equal(isKnownMisleadingStreamUrl(url), true);
     assert.equal(isQuarantinedStreamUrl(url), true);
   }
   assert.equal(isKnownMisleadingStreamUrl('https://dens.tv.attacker.example/s/s07/01.m3u8'), false);
+  assert.equal(isKnownMisleadingStreamUrl('https://cdn.nng.cloudns.us/live/m3u8/id/other.m3u8'), false);
+  assert.equal(isKnownMisleadingStreamUrl('https://cdn.nng.cloudns.us.attacker.example/live/m3u8/id/b630a001384603f.m3u8'), false);
   for (const file of fs.readdirSync('public/katalog').filter(name => name.endsWith('.m3u'))) {
     const channels = parseM3U(fs.readFileSync(`public/katalog/${file}`, 'utf8'), { deduplicate: false }).channels;
     assert.equal(channels.some(ch => isKnownMisleadingStreamUrl(ch.url)), false, `${file} contains a known misleading source`);

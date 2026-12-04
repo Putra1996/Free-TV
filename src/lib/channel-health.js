@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isCleanStaticStreamUrl } from '../../lib/playlist.mjs';
-import { hasCapableStreamRelay, isEncryptedOxygenStream, probeStreamViaBridge } from './https-relay.js';
+import { hasBackgroundProbeRelay, hasCapableStreamRelay, isEncryptedOxygenStream, probeStreamViaBridge } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 const ONLINE_TTL_MS = 90 * 1000;
@@ -23,7 +23,7 @@ export function evaluateChannelPlayability(channel) {
   if (!channel || !channel.url) return 'offline';
   if (isStaticHost()) {
     if (channel.drm?.type === 'widevine') return 'offline';
-    const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin);
+    const hasLockedHeaders = Boolean(channel.headers?.referer || channel.headers?.origin || channel.headers?.['user-agent']);
     const hasRelay = hasCapableStreamRelay();
     if (hasLockedHeaders && !hasRelay) return 'offline';
     if (!hasRelay && isEncryptedOxygenStream(channel.url)) return 'offline';
@@ -54,7 +54,7 @@ export function clearChannelHealthCache() {
   healthCache.clear();
 }
 
-export async function probeChannelBatch(channels, { signal, fetchImpl = globalThis.fetch, concurrency = 4, onProgress, allowGateways = hasCapableStreamRelay() } = {}) {
+export async function probeChannelBatch(channels, { signal, fetchImpl = globalThis.fetch, concurrency = 4, onProgress, allowGateways = hasBackgroundProbeRelay() } = {}) {
   const valid = (channels || []).filter(item => item?.id);
   if (!valid.length) return {};
 
@@ -98,7 +98,7 @@ export async function probeChannelBatch(channels, { signal, fetchImpl = globalTh
         for (const item of targetSlice) {
           const st = serverResults[item.id];
           const canBrowserVerify = /^https:\/\//i.test(item.url || '')
-            && !(item.headers?.referer || item.headers?.origin)
+            && !(item.headers?.referer || item.headers?.origin || item.headers?.['user-agent'])
             && item.drm?.type !== 'widevine';
           if (st === 'offline' && blockedSet.has(item.id) && canBrowserVerify) {
             fallbackCandidates.push(item);
@@ -196,7 +196,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
     return missing;
   }, []);
 
-  const runProbeForList = useCallback((targets, { force = false } = {}) => {
+  const runProbeForList = useCallback((targets, { force = false, allowRelay = false } = {}) => {
     const candidates = (targets || []).filter(item => item?.id).slice(0, 28);
     if (!candidates.length) return undefined;
 
@@ -226,7 +226,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
     probeChannelBatch(networkTargets, {
       signal: controller.signal,
       concurrency: 3,
-      allowGateways: hasCapableStreamRelay(),
+      allowGateways: allowRelay ? hasCapableStreamRelay() : hasBackgroundProbeRelay(),
       onProgress: partial => {
         setStatuses(prev => ({ ...prev, ...partial }));
       },
@@ -289,7 +289,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
   const recheckChannels = useCallback((channelsToCheck = visibleChannels) => {
     const targets = (channelsToCheck || []).slice(0, 28);
     if (!targets.length) return;
-    runProbeForList(targets, { force: true });
+    runProbeForList(targets, { force: true, allowRelay: true });
   }, [visibleChannels, runProbeForList]);
 
   const stopBatchScan = useCallback(() => {
