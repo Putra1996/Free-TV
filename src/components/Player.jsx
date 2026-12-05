@@ -11,6 +11,7 @@ import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streami
 import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v2';
+const PANEL_AUTO_HIDE_MS = 8000;
 // The player opens edge-to-edge by default; the header button still shrinks it
 // back to the compact card, and the choice is remembered per device.
 function readExpandedPlayer() {
@@ -93,7 +94,7 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
   );
 });
 
-function Diagnostics({ state, onDownload }) {
+function Diagnostics({ state, onDownload, onClose, floating = false }) {
   const metrics = state.metrics;
   const entries = [
     ['Resolusi aktual', state.height ? `${state.width} × ${state.height}` : 'Belum tersedia'],
@@ -108,15 +109,19 @@ function Diagnostics({ state, onDownload }) {
     ['Sesi siap pakai', metrics.reused ? 'Digunakan kembali' : 'Sesi baru / langsung'],
   ];
   return (
-    <section className="stream-diagnostics" data-player-panel aria-label="Statistik streaming">
+    <section className={`stream-diagnostics ${floating ? 'floating' : ''}`} data-player-panel aria-label="Statistik streaming">
       <header>
         <div><Activity size={17} /><h3>Statistik streaming</h3></div>
-        <button className="text-button" onClick={onDownload}><Download size={14} />Unduh diagnostik</button>
+        <div className="diagnostics-actions">
+          <button className="text-button" onClick={onDownload}><Download size={14} />Unduh diagnostik</button>
+          {onClose && <button className="icon-button" aria-label="Tutup statistik streaming" onClick={onClose}><X size={15} /></button>}
+        </div>
       </header>
       <div className="diagnostic-grid">
         {entries.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
       </div>
       <p>Diukur pada pemutar ini. Estimasi bandwidth bukan hasil tes kecepatan internet. Ekspor tidak menyertakan URL, token playlist, atau identitas sesi.</p>
+      {floating && <small className="panel-auto-hint">Panel menutup otomatis setelah beberapa detik · klik video untuk membuka lagi.</small>}
     </section>
   );
 }
@@ -171,7 +176,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const [sleepMinutes, setSleepMinutes] = useState(0);
   const [sleepRemainingMin, setSleepRemainingMin] = useState(0);
   const [zapDigits, setZapDigits] = useState('');
-  const [qualityActivity, setQualityActivity] = useState(0);
+  const [panelActivity, setPanelActivity] = useState(0);
 
   // Google Cast / Chromecast state
   const [castAvailable, setCastAvailable] = useState(false);
@@ -594,9 +599,10 @@ export default function Player({ channel, communityListingStale = false, channel
 
   const handleBack = useCallback(() => {
     if (qualityOpen) { closeQuality(); return true; }
+    if (statsOpen) { setStatsOpen(false); return true; }
     if (fullscreen || document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement) { toggleFullscreen(); return true; }
     return false;
-  }, [closeQuality, fullscreen, qualityOpen, toggleFullscreen]);
+  }, [closeQuality, fullscreen, qualityOpen, statsOpen, toggleFullscreen]);
 
   useEffect(() => {
     const handler = event => {
@@ -670,36 +676,49 @@ export default function Player({ channel, communityListingStale = false, channel
   // The quality panel always floats over the video so it never requires a scroll
   // — in both the wide card and the compact card. Only genuinely narrow screens
   // (phones, or a docked DevTools panel) fall back to the inline panel.
-  const floatingQuality = fullscreen || !compactViewport;
+  const floatingPanels = fullscreen || !compactViewport;
 
   const openQualityPanel = useCallback(() => {
     setQualityOpen(previous => {
       const next = !previous;
-      if (next && floatingQuality) {
+      if (next && floatingPanels) {
         // The popover is anchored inside the video, so make sure the video itself
         // is on screen when the panel is opened from below (compact card).
         stageRef.current?.scrollIntoView?.({ block: 'nearest' });
       }
       return next;
     });
-  }, [floatingQuality]);
+  }, [floatingPanels]);
 
-  // Panel kualitas menutup diri setelah beberapa detik agar tidak menutupi video,
-  // dan muncul kembali saat area video diklik.
+  // Panel kualitas & statistik menutup diri setelah beberapa detik agar tidak
+  // menutupi tayangan; klik pada area video memunculkan panel kualitas lagi.
   useEffect(() => {
-    if (!qualityOpen) return undefined;
-    const timer = setTimeout(() => setQualityOpen(false), 7000);
+    if (!qualityOpen && !statsOpen) return undefined;
+    const timer = setTimeout(() => { setQualityOpen(false); setStatsOpen(false); }, PANEL_AUTO_HIDE_MS);
     return () => clearTimeout(timer);
-  }, [qualityOpen, qualityActivity]);
+  }, [qualityOpen, statsOpen, panelActivity]);
 
-  const onStagePointerDown = event => {
+  const keepPanelsAlive = () => setPanelActivity(count => count + 1);
+
+  const onStageClick = event => {
     const target = event.target;
     if (!target?.closest) return;
     // Interaksi di dalam panel menjaga panel tetap terbuka (timer diulang).
-    if (target.closest('.quality-panel')) { setQualityActivity(count => count + 1); return; }
+    if (target.closest('.quality-panel, .stream-diagnostics')) { keepPanelsAlive(); return; }
     if (target.closest('button, a, input, select, textarea, label, .video-controls')) return;
-    setQualityOpen(previous => !previous);
+    setStatsOpen(false);
+    setQualityOpen(true);
+    keepPanelsAlive();
   };
+
+  const statsPanel = floating => (
+    <Diagnostics
+      state={playback}
+      onDownload={downloadDiagnostics}
+      onClose={() => setStatsOpen(false)}
+      floating={floating}
+    />
+  );
 
   const qualityPanel = floating => (
     <QualityPanel
@@ -814,7 +833,7 @@ export default function Player({ channel, communityListingStale = false, channel
 
       <div className="player-layout">
         <div className="player-main">
-          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''}`} ref={stageRef} role="region" aria-label="Area video" onPointerDown={onStagePointerDown}>
+          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''}`} ref={stageRef} role="region" aria-label="Area video" onClick={onStageClick}>
             <video ref={videoRef} playsInline referrerPolicy="no-referrer" />
 
             {zapDigits && (
@@ -909,7 +928,7 @@ export default function Player({ channel, communityListingStale = false, channel
                 <span>{playback.height && aligned ? `${playback.height}p` : 'Kualitas'}</span>
                 <ChevronDown size={12} />
               </button>
-              <button className={`player-control ${statsOpen ? 'active' : ''}`} aria-label="Statistik streaming" aria-expanded={statsOpen} onClick={() => { if (fullscreen) toggleFullscreen(); setStatsOpen(previous => !previous); }} title="Statistik streaming">
+              <button className={`player-control ${statsOpen ? 'active' : ''}`} aria-label="Statistik streaming" aria-expanded={statsOpen} onClick={() => { setQualityOpen(false); setStatsOpen(previous => !previous); keepPanelsAlive(); }} title="Statistik streaming">
                 <Activity size={18} />
               </button>
               <button className="player-control secondary-control" onClick={pictureInPicture} aria-label="Picture-in-picture"><PictureInPicture2 size={19} /></button>
@@ -918,7 +937,8 @@ export default function Player({ channel, communityListingStale = false, channel
                 {fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
               </button>
             </div>
-            {qualityOpen && floatingQuality && qualityPanel(true)}
+            {qualityOpen && floatingPanels && qualityPanel(true)}
+            {statsOpen && floatingPanels && statsPanel(true)}
           </div>
 
           <div className="playing-info">
@@ -968,8 +988,8 @@ export default function Player({ channel, communityListingStale = false, channel
             <span>Preferensi {qualityLabel(quality)} <em>· {Object.hasOwn(channelQualities, channel.id) ? 'channel ini' : 'global'}</em></span>
             <button onClick={openQualityPanel} aria-expanded={qualityOpen} aria-label="Atur kualitas tampilan">Atur<SlidersHorizontal size={12} /></button>
           </div>
-          {qualityOpen && !floatingQuality && qualityPanel(false)}
-          {statsOpen && <Diagnostics state={playback} onDownload={downloadDiagnostics} />}
+          {qualityOpen && !floatingPanels && qualityPanel(false)}
+          {statsOpen && !floatingPanels && statsPanel(false)}
 
           <div className="program-note">
             <ListVideo size={18} />
