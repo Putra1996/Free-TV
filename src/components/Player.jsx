@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AlertCircle, ArrowRight, Cast, ChevronDown, Clock3, Download, Headphones, Heart, ListVideo, LoaderCircle, Maximize, Minimize, PictureInPicture2, Play, Radio, Ratio, RefreshCw, Search, Server, SkipBack, SkipForward, SlidersHorizontal, Square, Volume2, VolumeX, Waves, X } from 'lucide-react';
+import { Activity, AlertCircle, ArrowRight, Cast, ChevronDown, Clock3, Download, Headphones, Heart, ListVideo, LoaderCircle, Maximize, Minimize, PictureInPicture2, Play, Radio, Ratio, RefreshCw, Search, Server, SkipBack, SkipForward, SlidersHorizontal, Square, Volume2, VolumeX, X } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { ChannelHealthBadge } from './ChannelCard.jsx';
 import ChannelLogo from './ChannelLogo.jsx';
@@ -13,22 +13,7 @@ import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, ext
 const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v2';
 const PANEL_AUTO_HIDE_MS = 5000;
 const CONTROLS_AUTO_HIDE_MS = 4000;
-const AUDIO_FX_KEY = 'tivora.audio-fx.v1';
-const AUDIO_FX_LABELS = { off: 'Normal', spatial: 'Spasial', cinema: 'Bioskop', night: 'Malam' };
-const AUDIO_FX_ORDER = ['off', 'spatial', 'cinema', 'night'];
 
-function readAudioFx() {
-  try {
-    const stored = globalThis.localStorage?.getItem(AUDIO_FX_KEY);
-    return AUDIO_FX_ORDER.includes(stored) ? stored : 'off';
-  } catch {
-    return 'off';
-  }
-}
-
-function writeAudioFx(value) {
-  try { globalThis.localStorage?.setItem(AUDIO_FX_KEY, value); } catch {}
-}
 // The player opens edge-to-edge by default; the header button still shrinks it
 // back to the compact card, and the choice is remembered per device.
 function readExpandedPlayer() {
@@ -196,8 +181,6 @@ export default function Player({ channel, communityListingStale = false, channel
   const [panelActivity, setPanelActivity] = useState(0);
   const [panelCountdown, setPanelCountdown] = useState(0);
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [audioFx, setAudioFx] = useState(readAudioFx);
-  const audioFxRef = useRef(null);
   const controlsTimerRef = useRef(null);
   const lastActivityRef = useRef(0);
   const panelGuardUntilRef = useRef(0);
@@ -489,54 +472,6 @@ export default function Player({ channel, communityListingStale = false, channel
 
   useEffect(() => { engineRef.current?.setAudioOnly(audioOnly); }, [audioOnly]);
 
-  // Peningkatan audio (Web Audio). Dimuat malas agar bundel awal tetap ringan.
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return undefined;
-    if (audioFx === 'off') {
-      audioFxRef.current?.dispose();
-      audioFxRef.current = null;
-      return undefined;
-    }
-    let cancelled = false;
-    import('../lib/audio-enhancer.js').then(module => {
-      if (cancelled) return;
-      try {
-        if (!audioFxRef.current) audioFxRef.current = module.createAudioEnhancer(video);
-        audioFxRef.current.setPreset(audioFx);
-      } catch {
-        callbacks.current.notify?.('Peningkatan audio tidak didukung browser ini.', 'info');
-      }
-    }).catch(() => callbacks.current.notify?.('Peningkatan audio gagal dimuat.', 'info'));
-    return () => { cancelled = true; };
-  }, [audioFx, channel.id]);
-
-  useEffect(() => () => { audioFxRef.current?.dispose(); audioFxRef.current = null; }, []);
-
-  // Sumber tanpa CORS membuat MediaElementSource hening; deteksi lalu matikan.
-  useEffect(() => {
-    if (audioFx === 'off' || status !== 'playing') return undefined;
-    const timer = setTimeout(() => {
-      const enhancer = audioFxRef.current;
-      if (!enhancer || muted) return;
-      if (!enhancer.isSilent()) return;
-      enhancer.dispose();
-      audioFxRef.current = null;
-      setAudioFx('off');
-      writeAudioFx('off');
-      callbacks.current.notify?.('Sumber ini tidak mengizinkan pemrosesan audio (CORS). Peningkatan audio dimatikan, jalur suara asli dipulihkan.', 'info');
-    }, 2600);
-    return () => clearTimeout(timer);
-  }, [audioFx, status, channel.id, muted]);
-
-  const cycleAudioFx = () => {
-    const next = AUDIO_FX_ORDER[(AUDIO_FX_ORDER.indexOf(audioFx) + 1) % AUDIO_FX_ORDER.length];
-    setAudioFx(next);
-    writeAudioFx(next);
-    callbacks.current.notify?.(next === 'off'
-      ? 'Peningkatan audio dimatikan — jalur suara asli dipakai (cocok untuk Atmos bawaan perangkat).'
-      : `Peningkatan audio: ${AUDIO_FX_LABELS[next]}.`, 'info');
-  };
   useEffect(() => { engineRef.current?.switch(channel, preferences); setQualityOpen(false); }, [channel.id]);
 
   useEffect(() => {
@@ -944,16 +879,6 @@ export default function Player({ channel, communityListingStale = false, channel
           >
             <Ratio size={13} />
             <span>{aspectMode.label}</span>
-          </button>
-          <button
-            type="button"
-            className={`player-tool-pill ${audioFx !== 'off' ? 'active' : ''}`}
-            onClick={cycleAudioFx}
-            aria-pressed={audioFx !== 'off'}
-            title="Peningkatan audio: Normal → Spasial → Bioskop → Malam (pemrosesan Web Audio, bukan dekode Atmos)"
-          >
-            <Waves size={13} />
-            <span>{AUDIO_FX_LABELS[audioFx]}</span>
           </button>
           <button
             type="button"
