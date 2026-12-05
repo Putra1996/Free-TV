@@ -579,3 +579,53 @@ test('adaptive conversion can reduce its output and fixed mode restores the targ
     assert.equal(engine.intent.preferences.quality, '1080');
   } finally { engine.dispose(); }
 });
+
+test('an explicit quality sets the manual HLS level so ABR cannot revert it', () => {
+  // hls.js keeps ABR in charge while no manual level is set; assigning
+  // `nextLoadLevel` alone lets it switch 720p back to 360p on the next segment.
+  const real = levels => ({ levels, config: {}, autoLevelCapping: -1, nextLoadLevel: -1, loadLevel: -1, flushes: 0 });
+  const kompas = [
+    { height: 360, width: 640, bitrate: 705720 },
+    { height: 720, width: 1280, bitrate: 2749198 },
+  ];
+
+  const hls = real(kompas);
+  applyHlsQuality(hls, normalizeSettings({ quality: '720', adaptive: true }));
+  assert.equal(hls.loadLevel, 1, '720p is pinned as the manual level');
+  assert.equal(hls.autoLevelCapping, 1);
+  assert.equal(hls.flushes, 0);
+
+  const auto = real(kompas);
+  applyHlsQuality(auto, normalizeSettings({ quality: 'auto', adaptive: true }));
+  assert.equal(auto.loadLevel, -1, 'auto returns control to ABR');
+  assert.equal(auto.autoLevelCapping, -1);
+});
+
+test('a temporary adaptive cap is lifted once the buffer recovers', () => {
+  const { engine } = harness();
+  try {
+    const hls = new FakeHls({});
+    hls.levels = [
+      { height: 360, width: 640, bitrate: 705720 },
+      { height: 720, width: 1280, bitrate: 2749198 },
+    ];
+    const pipeline = {
+      hls,
+      channel: channel('one'),
+      preferences: normalizeSettings({ quality: '720', adaptive: true }),
+      context: { performanceCap: 360, lastAdaptiveAt: 1000, metrics: { adaptiveChanges: 1 } },
+      performanceProbe: { at: 1 },
+    };
+
+    assert.equal(engine.restoreAdaptedQuality({ ...pipeline, context: { ...pipeline.context, lastAdaptiveAt: 29500 } }, 30000, { bufferSeconds: 1 }), false, 'a starved buffer keeps the cap');
+    assert.equal(engine.restoreAdaptedQuality(pipeline, 5000, { bufferSeconds: 8 }), false, 'the crisis must be at least 20 seconds old');
+
+    assert.equal(engine.restoreAdaptedQuality(pipeline, 30000, { bufferSeconds: 8 }), true);
+    assert.equal(pipeline.context.performanceCap, null);
+    assert.equal(hls.nextLoadLevel, 1, 'the viewer’s 720p preference is applied again');
+    assert.equal(pipeline.context.restores, 1);
+
+    assert.equal(engine.restoreAdaptedQuality({ ...pipeline, context: { ...pipeline.context, performanceCap: 360 } }, 90000, { bufferSeconds: 8 }), true);
+    assert.equal(engine.restoreAdaptedQuality({ ...pipeline, context: { ...pipeline.context, performanceCap: 360, restores: 2 } }, 120000, { bufferSeconds: 8 }), false, 'restores are capped so it cannot flap forever');
+  } finally { engine.dispose(); }
+});
