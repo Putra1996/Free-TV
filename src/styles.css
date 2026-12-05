@@ -452,7 +452,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 .toast-info > svg { color: #ccd5a8; }
 
 /* Playback controls stay inside the fullscreen element. */
-.player-modal .modal-panel { width: 1140px; padding: 0; border-radius: 13px; background: #1c2518; }
+.player-modal .modal-panel { width: min(calc(100vw - 48px), 1280px); padding: 0; border-radius: 13px; background: #1c2518; }
 .player-header { display: flex; align-items: center; justify-content: space-between; height: 65px; padding: 0 22px; border-bottom: 1px solid #3b4d2f; }
 .player-header > div { display: flex; align-items: center; gap: 15px; }
 .player-eyebrow { display: flex; align-items: center; gap: 7px; color: #d6bc8c; font-size: 8px; letter-spacing: 1.5px; }
