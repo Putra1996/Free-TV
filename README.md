@@ -119,6 +119,12 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Pages tetap dapat menampilkan aplikasi bila Vercel bermasalah, tetapi sumber yang memerlukan relay Vercel **tidak** menjadi cadangan server yang independen; gunakan sumber langsung yang kompatibel atau relay/server kustom yang terpisah. Pembatasan penyedia, DRM, dan codec tetap berlaku di kedua situs. Pada pemutaran HLS bawaan perangkat, manifest yang tidak dapat dibaca aplikasi secara langsung atau lewat relay tidak selalu dapat diperiksa; identitas semua siaran tidak dapat dijamin.
 - Vercel meneruskan segmen video sebagai stream, bukan menyimpannya permanen dalam memori, tetapi tiap penonton menambah permintaan dan transfer. Perhatikan terutama **Fast Origin Transfer** dan **Fast Data Transfer**, serta batas fungsi paket Anda; gunakan bitrate lebih rendah untuk mengurangi pemakaian. Angka penggunaan dapat mencakup seluruh proyek dalam tim.
 
+### Auto-hide bilah kontrol & daftar saluran
+
+- Saat siaran berjalan, **bilah kontrol** (putar, volume, LIVE, kualitas, statistik, layar penuh) memudar setelah **4 detik** dan muncul lagi saat kursor bergerak, layar disentuh, atau keyboard ditekan.
+- **Daftar Saluran** memakai pola sama dengan durasi **6 detik**: kolomnya melipat sehingga video memakai seluruh lebar kartu, lalu muncul lagi saat ada interaksi. Selama pengguna berfokus atau mengetik di kolom pencarian, daftar **tidak** disembunyikan. Tombol kecil **Daftar** di tepi kanan video memunculkannya kembali secara manual.
+- Keduanya hanya menyembunyi saat siaran benar-benar berjalan; ketika pause, memuat, atau error, panel tetap tampil. Logika penjadwalannya ada di `src/lib/idle-hide.js` dan diuji di `tests/unit/idle-hide.test.mjs`.
+
 ### Relay Cloudflare Workers (didahulukan)
 
 - `worker/index.js` adalah relay setara `api/relay.js` untuk Cloudflare Workers: meneruskan CORS/HTTP, menyalin header penyedia, mengikuti redirect, membuka manifest Oxygen, dan menulis ulang URI playlist HLS agar segmen tetap lewat relay.

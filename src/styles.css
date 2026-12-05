@@ -3333,3 +3333,41 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .video-stage.controls-idle .video-controls { opacity: 0; transform: translateY(10px); pointer-events: none; }
 .video-live-label { transition: opacity .26s ease; }
 .video-stage.controls-idle .video-live-label { opacity: 0; }
+
+/* Daftar saluran ikut menyembunyikan diri seperti bilah kontrol: setelah 6 detik
+   menonton kolomnya melipat sehingga video memakai seluruh lebar kartu, lalu
+   muncul lagi saat kursor bergerak, layar disentuh, atau tombol keyboard ditekan. */
+.player-layout {
+  position: relative;
+  transition: grid-template-columns .24s ease;
+}
+.player-layout.channels-hidden,
+.player-modal-expanded .player-layout.channels-hidden {
+  grid-template-columns: minmax(0, 1fr);
+}
+.player-layout.channels-hidden .player-channel-sidebar { display: none; }
+
+.channels-reveal-handle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 24;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 8px;
+  border: 1px solid #4d6338;
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: #22301bc9;
+  color: #cfe0b4;
+  font-size: 8px;
+  letter-spacing: .5px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.channels-reveal-handle:hover,
+.channels-reveal-handle:focus-visible { background: #33452a; color: var(--accent); }
+.player-modal-viewport .channels-reveal-handle { display: none; }
