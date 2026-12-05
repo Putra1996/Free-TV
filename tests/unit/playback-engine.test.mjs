@@ -450,13 +450,43 @@ test('diagnostic exports never contain stream URLs, signatures or session IDs', 
   } finally { engine.dispose(); }
 });
 
-test('adaptive capping can be changed without a destructive HLS setter', () => {
+test('an explicit quality pins the HLS level without a destructive setter', () => {
   const hls = new FakeHls({});
   const plan = applyHlsQuality(hls, normalizeSettings({ quality: '1080', adaptive: true }));
   assert.equal(plan.index, 2);
   assert.equal(hls.autoLevelCapping, 2);
-  assert.equal(hls.nextLoadLevel, -1);
+  assert.equal(hls.nextLoadLevel, 2, 'chosen resolution is loaded, not left to ABR');
   assert.equal(hls.flushes, 0);
+
+  const auto = new FakeHls({});
+  applyHlsQuality(auto, normalizeSettings({ quality: 'auto', adaptive: true }));
+  assert.equal(auto.nextLoadLevel, -1, 'auto still hands control back to ABR');
+});
+
+test('720p is honoured on a 360p/720p source like Kompas TV instead of sticking at 360p', () => {
+  const hls = new FakeHls({});
+  hls.levels = [
+    { height: 360, width: 640, bitrate: 705720 },
+    { height: 720, width: 1280, bitrate: 2749198 },
+  ];
+  const plan = applyHlsQuality(hls, normalizeSettings({ quality: '720', adaptive: true }), true, 800000);
+  assert.equal(plan.index, 1);
+  assert.equal(plan.selectedHeight, 720);
+  assert.equal(hls.autoLevelCapping, 1);
+  assert.equal(hls.nextLoadLevel, 1);
+  assert.equal(hls.startLevel, 1, 'the first fragment already uses 720p');
+
+  const auto = new FakeHls({});
+  auto.levels = hls.levels;
+  applyHlsQuality(auto, normalizeSettings({ quality: 'auto', adaptive: true }), true, 800000);
+  assert.equal(auto.nextLoadLevel, -1);
+  assert.equal(auto.autoLevelCapping, -1, 'auto keeps every variant available');
+
+  const fixed = new FakeHls({});
+  fixed.levels = hls.levels;
+  applyHlsQuality(fixed, normalizeSettings({ quality: '480', adaptive: false }), true, 800000);
+  assert.equal(fixed.nextLoadLevel, 0);
+  assert.equal(fixed.startLevel, 0);
 });
 
 test('an HLS manifest with no levels does not select a nonexistent start level', () => {
