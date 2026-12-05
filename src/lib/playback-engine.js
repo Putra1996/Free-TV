@@ -39,15 +39,23 @@ export function isExplicitQuality(preference) {
 export function applyHlsQuality(hls, preferences, initial = false, estimate = 800000) {
   const plan = qualityPlan(hls.levels || [], preferences.quality, preferences.adaptive);
   const explicit = isExplicitQuality(preferences.quality);
-  const pinned = explicit && plan.index >= 0;
+  const pinned = Boolean((explicit || !plan.automatic) && plan.index >= 0);
+  const manual = pinned ? plan.index : -1;
   const bitrate = hls.levels?.[plan.index]?.bitrate || 0;
   Object.assign(hls.config, bufferConfig(preferences.bufferProfile, bitrate));
   hls.autoLevelCapping = plan.capping;
-  // Unlike currentLevel/nextLevel, nextLoadLevel preserves every buffered fragment.
-  hls.nextLoadLevel = pinned ? plan.index : (plan.automatic ? -1 : plan.index);
+  // `nextLoadLevel` alone does not pin the variant: while no manual level is
+  // set, hls.js keeps ABR in charge and rewrites the choice on the next segment
+  // (Kompas TV: 720p instantly falls back to 360p). `loadLevel` sets the manual
+  // level, which switches without flushing the buffer, and `-1` restores ABR.
+  if ('loadLevel' in hls) {
+    hls.loadLevel = manual;
+  } else {
+    hls.nextLoadLevel = manual;
+  }
   if (initial) {
     const quick = (hls.levels || []).map((level, index) => ({ ...level, index })).filter(level => (!level.height || level.height <= Math.min(720, plan.requestedHeight || 720)) && (!level.bitrate || level.bitrate < estimate * 0.8));
-    hls.startLevel = pinned ? plan.index : (plan.automatic ? (quick.at(-1)?.index ?? (hls.levels?.length ? 0 : -1)) : plan.index);
+    hls.startLevel = pinned ? plan.index : (quick.at(-1)?.index ?? (hls.levels?.length ? 0 : -1));
   }
   return plan;
 }
@@ -901,6 +909,28 @@ export class PlaybackEngine {
     } else if (target && this.state.height > target && preferences.compatibility && this.canTranscode()) this.switch(pipeline.channel, preferences, { reason: 'quality', force: true, mode: 'full', codecReason: false });
   }
 
+  // A temporary adaptive downgrade must not become permanent. Once the buffer is
+  // healthy again and the crisis is old enough, re-apply the viewer's choice.
+  restoreAdaptedQuality(pipeline, now, metrics = {}) {
+    const context = pipeline.context;
+    const preferences = pipeline.preferences;
+    if (!preferences.adaptive || !context?.performanceCap || !pipeline.hls) return false;
+    const target = qualityHeight(preferences.quality);
+    if (!target || context.performanceCap >= target) return false;
+    if ((context.restores || 0) >= 2) return false;
+    if (now - (context.lastAdaptiveAt ?? -Infinity) < 20000) return false;
+    if (!((metrics.bufferSeconds || 0) >= 4)) return false;
+    if (metrics.rebufferCount && context.restoreRebuffers !== undefined && metrics.rebufferCount > context.restoreRebuffers) return false;
+    context.performanceCap = null;
+    context.restores = (context.restores || 0) + 1;
+    context.lastAdaptiveAt = now;
+    context.restoreRebuffers = metrics.rebufferCount || 0;
+    pipeline.performanceProbe = null;
+    applyHlsQuality(pipeline.hls, preferences);
+    this.emit({ notice: 'Jaringan kembali lancar. Kualitas pilihan diterapkan lagi.' });
+    return true;
+  }
+
   adaptPerformance(pipeline, now, stats, metrics) {
     const video = this.video;
     const context = pipeline.context;
@@ -977,6 +1007,7 @@ export class PlaybackEngine {
     pipeline.lastFrameAt = now;
     this.emit({ metrics });
     if (this.adaptPerformance(pipeline, now, stats, metrics)) return;
+    if (this.restoreAdaptedQuality(pipeline, now, metrics)) return;
     if (pipeline.requestId && now - pipeline.lastHeartbeat > 15000) {
       pipeline.lastHeartbeat = now;
       this.client.ping(pipeline.requestId, pipeline.controller.signal).then(value => {
