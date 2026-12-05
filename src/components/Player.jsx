@@ -10,6 +10,20 @@ import { hasCapableStreamRelay, isEncryptedOxygenStream } from '../lib/https-rel
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
 import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
 
+const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v1';
+// The player opens edge-to-edge by default; the header button still shrinks it
+// back to the compact card, and the choice is remembered per device.
+function readExpandedPlayer() {
+  try {
+    const stored = globalThis.localStorage?.getItem(EXPANDED_PLAYER_KEY);
+    if (stored === '1' || stored === '0') return stored === '1';
+  } catch {}
+  return true;
+}
+function writeExpandedPlayer(value) {
+  try { globalThis.localStorage?.setItem(EXPANDED_PLAYER_KEY, value ? '1' : '0'); } catch {}
+}
+
 const ASPECT_MODES = [
   { id: 'fit', label: 'Otomatis' },
   { id: 'fill', label: 'Penuh' },
@@ -146,6 +160,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const fullscreen = nativeFullscreen || viewportFullscreen;
   const [qualityOpen, setQualityOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
+  const [expanded, setExpanded] = useState(readExpandedPlayer);
   const [aspectIndex, setAspectIndex] = useState(0);
   const [audioOnly, setAudioOnly] = useState(false);
   const [previousVideoError, setPreviousVideoError] = useState('');
@@ -556,6 +571,14 @@ export default function Player({ channel, communityListingStale = false, channel
     notify('Layar diperbesar ke area aplikasi; browser ini tidak menyediakan layar penuh perangkat.', 'info');
   }, [notify, viewportFullscreen]);
 
+  const toggleExpanded = useCallback(() => {
+    setExpanded(previous => {
+      const next = !previous;
+      writeExpandedPlayer(next);
+      return next;
+    });
+  }, []);
+
   const handleBack = useCallback(() => {
     if (qualityOpen) { closeQuality(); return true; }
     if (fullscreen || document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement) { toggleFullscreen(); return true; }
@@ -669,7 +692,7 @@ export default function Player({ channel, communityListingStale = false, channel
       : 'PEMUTAR TIVORA';
 
   return (
-    <Modal title={`Pemutar ${channel.name}`} onClose={onClose} onBack={handleBack} closeOnBackdrop={false} hideHeader className={`player-modal ${viewportFullscreen ? 'player-modal-viewport' : ''}`}>
+    <Modal title={`Pemutar ${channel.name}`} onClose={onClose} onBack={handleBack} closeOnBackdrop={false} hideHeader className={`player-modal ${expanded ? 'player-modal-expanded' : ''} ${viewportFullscreen ? 'player-modal-viewport' : ''}`}>
       <div className="player-header">
         <div>
           <span className="player-eyebrow"><Radio size={14} />CH {String(channel.number || 1).padStart(3, '0')} · {playerEyebrowDetail}</span>
@@ -727,6 +750,16 @@ export default function Player({ channel, communityListingStale = false, channel
           >
             <Ratio size={13} />
             <span>{aspectMode.label}</span>
+          </button>
+          <button
+            type="button"
+            className={`player-tool-pill ${expanded ? 'active' : ''}`}
+            onClick={toggleExpanded}
+            aria-pressed={expanded}
+            title={expanded ? 'Kembalikan pemutar ke ukuran kartu' : 'Bentangkan pemutar ke seluruh layar'}
+          >
+            {expanded ? <Minimize size={13} /> : <Maximize size={13} />}
+            <span>{expanded ? 'Kartu' : 'Penuh'}</span>
           </button>
           <button className="icon-button" onClick={onClose} aria-label="Tutup pemutar"><X size={21} /></button>
         </div>

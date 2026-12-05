@@ -3228,3 +3228,38 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   .programme-guide-header > div { flex-basis: 100%; }
   .programme-scope select { max-width: 100%; }
 }
+
+/* Bentangkan panel pemutar (bukan hanya video) ke seluruh layar. */
+.player-modal.player-modal-expanded { padding: 0; }
+.player-modal-expanded .modal-panel {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.player-modal-expanded .player-header { flex: 0 0 auto; }
+.player-modal-expanded .player-layout { flex: 1 1 auto; min-height: 0; }
+.player-modal-expanded .player-main { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.player-modal-expanded .video-stage { flex: 1 1 auto; min-height: 240px; aspect-ratio: auto; }
+.player-modal-expanded .video-stage.aspect-16-9 > video,
+.player-modal-expanded .video-stage.aspect-fit > video { object-fit: contain; }
+.player-modal-expanded .playing-info,
+.player-modal-expanded .playback-quality-summary,
+.player-modal-expanded .program-note,
+.player-modal-expanded .player-bottom { flex: 0 0 auto; }
+.player-modal-expanded .player-channel-sidebar { display: flex; flex-direction: column; min-height: 0; }
+.player-modal-expanded .player-channel-list { flex: 1 1 auto; max-height: none; }
+.player-modal-expanded .player-channel-sidebar > header,
+.player-modal-expanded .player-search { flex: 0 0 auto; }
+
+@media (max-width: 900px) {
+  .player-modal-expanded .player-main { overflow-y: auto; }
+  .player-modal-expanded .video-stage { flex: 0 0 auto; min-height: 0; aspect-ratio: 16 / 9; }
+  .player-modal-expanded .player-channel-sidebar { display: block; }
+  .player-modal-expanded .player-channel-list { max-height: 46dvh; }
+}
