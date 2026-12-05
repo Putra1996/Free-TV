@@ -5,6 +5,7 @@ import { ChannelHealthBadge } from './ChannelCard.jsx';
 import ChannelLogo from './ChannelLogo.jsx';
 import QualityPanel from './QualityPanel.jsx';
 import { PlaybackEngine, INITIAL_PLAYBACK_STATE } from '../lib/playback-engine.js';
+import { createIdleHider } from '../lib/idle-hide.js';
 import { remoteKey } from '../lib/tv-navigation.js';
 import { hasCapableStreamRelay, isEncryptedOxygenStream } from '../lib/https-relay.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
@@ -13,6 +14,7 @@ import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, ext
 const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v2';
 const PANEL_AUTO_HIDE_MS = 5000;
 const CONTROLS_AUTO_HIDE_MS = 4000;
+const CHANNELS_AUTO_HIDE_MS = 6000;
 
 // The player opens edge-to-edge by default; the header button still shrinks it
 // back to the compact card, and the choice is remembered per device.
@@ -39,7 +41,7 @@ const ASPECT_MODES = [
 
 const SLEEP_PRESETS = [0, 15, 30, 60, 90];
 
-const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, healthStatuses = {}, onPlay, onWarm }) {
+const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, healthStatuses = {}, onPlay, onWarm, onInteract, onHoldChange }) {
   const [search, setSearch] = useState('');
   const [onlyOnline, setOnlyOnline] = useState(false);
   const [visible, setVisible] = useState(48);
@@ -51,7 +53,14 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
   }), [channels, search, onlyOnline, healthStatuses, selectedId]);
   useEffect(() => setVisible(48), [search, onlyOnline]);
   return (
-    <aside className="player-channel-sidebar">
+    <aside
+      className="player-channel-sidebar"
+      onPointerMove={onInteract}
+      onPointerDown={onInteract}
+      onScrollCapture={onInteract}
+      onFocusCapture={() => onHoldChange?.(true)}
+      onBlurCapture={() => onHoldChange?.(false)}
+    >
       <header>
         <h3>Daftar Saluran</h3>
         <div className="player-sidebar-meta">
@@ -183,6 +192,8 @@ export default function Player({ channel, communityListingStale = false, channel
   const [controlsVisible, setControlsVisible] = useState(true);
   const controlsTimerRef = useRef(null);
   const lastActivityRef = useRef(0);
+  const [channelsVisible, setChannelsVisible] = useState(true);
+  const channelsHiderRef = useRef(null);
   const panelGuardUntilRef = useRef(0);
 
   // Google Cast / Chromecast state
@@ -743,11 +754,32 @@ export default function Player({ channel, communityListingStale = false, channel
     return () => { clearTimeout(controlsTimerRef.current); };
   }, [armControlsTimer]);
 
+  // Daftar saluran memakai pola yang sama: menyembunyikan diri setelah 6 detik
+  // menonton lalu muncul lagi saat kursor, sentuhan, atau keyboard aktif.
+  // Saat pengguna berfokus/mengetik di dalam daftar, daftar ditahan tetap tampil.
+  const channelsIdleEligible = status === 'playing' && !isBusy;
+
+  if (!channelsHiderRef.current) {
+    channelsHiderRef.current = createIdleHider({
+      hideAfterMs: CHANNELS_AUTO_HIDE_MS,
+      onChange: next => setChannelsVisible(next),
+    });
+  }
+
+  const wakeChannels = useCallback(() => { channelsHiderRef.current?.wake(); }, []);
+  const holdChannels = useCallback(held => { channelsHiderRef.current?.hold(held); }, []);
+
   useEffect(() => {
-    const onKey = () => wakeControls();
+    channelsHiderRef.current?.setEligible(channelsIdleEligible);
+  }, [channelsIdleEligible, channel.id]);
+
+  useEffect(() => () => { channelsHiderRef.current?.dispose(); }, []);
+
+  useEffect(() => {
+    const onKey = () => { wakeControls(); wakeChannels(); };
     globalThis.addEventListener?.('keydown', onKey);
     return () => globalThis.removeEventListener?.('keydown', onKey);
-  }, [wakeControls]);
+  }, [wakeControls, wakeChannels]);
 
   // Klik pada video: buka panel, klik berikutnya menutupnya lagi. Selama ~350 ms
   // setelah panel terbuka, klik di dalam panel diabaikan agar klik kedua yang
@@ -894,7 +926,11 @@ export default function Player({ channel, communityListingStale = false, channel
         </div>
       </div>
 
-      <div className="player-layout">
+      <div
+        className={`player-layout ${channelsVisible ? '' : 'channels-hidden'}`}
+        onPointerMove={wakeChannels}
+        onPointerDown={wakeChannels}
+      >
         <div className="player-main">
           <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''} ${controlsVisible ? '' : 'controls-idle'}`} ref={stageRef} role="region" aria-label="Area video" onClick={onStageClick} onClickCapture={onStageClickCapture} onPointerMove={wakeControls} onPointerDown={wakeControls}>
             <video ref={videoRef} playsInline referrerPolicy="no-referrer" />
@@ -1074,7 +1110,13 @@ export default function Player({ channel, communityListingStale = false, channel
             <span><kbd>Esc</kbd> Tutup</span>
           </div>
         </div>
-        <PlayerChannels channels={channels} selectedId={channel.id} healthStatuses={healthStatuses} onPlay={onPlay} onWarm={warmChannel} />
+        {!channelsVisible && (
+          <button type="button" className="channels-reveal-handle" onClick={wakeChannels} aria-label="Tampilkan daftar saluran" title="Tampilkan daftar saluran">
+            <ListVideo size={15} />
+            <span>Daftar</span>
+          </button>
+        )}
+        <PlayerChannels channels={channels} selectedId={channel.id} healthStatuses={healthStatuses} onPlay={onPlay} onWarm={warmChannel} onInteract={wakeChannels} onHoldChange={holdChannels} />
       </div>
     </Modal>
   );
