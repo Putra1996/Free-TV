@@ -24,6 +24,7 @@ export default function QualityPanel({ channel, settings, channelQuality, overri
   const save = () => {
     if (scope === 'global') { onGlobalQuality(draft, true); notify('Kualitas global diterapkan ke semua channel. Pengaturan khusus direset.'); }
     else { onChannelQuality(channel.id, draft); notify(draft === 'inherit' ? 'Channel ini kembali mengikuti kualitas global.' : `Preferensi ${qualityLabel(draft)} disimpan untuk ${channel.name}.`); }
+    onClose?.();
   };
   return <section className={`quality-panel ${floating ? 'floating' : ''}`} data-player-panel ref={panel} aria-label="Pengaturan kualitas streaming">
     <header><span className="quality-panel-icon"><SlidersHorizontal size={19} /></span><div><h3>Kualitas, sesuai pilihan Anda.</h3><p>Resolusi yang diputar tetap mengikuti kemampuan sumber.</p></div><button className="icon-button" aria-label="Tutup pengaturan kualitas" onClick={onClose}><X size={18} /></button></header>

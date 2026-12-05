@@ -11,7 +11,7 @@ import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streami
 import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
 
 const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v2';
-const PANEL_AUTO_HIDE_MS = 8000;
+const PANEL_AUTO_HIDE_MS = 5000;
 // The player opens edge-to-edge by default; the header button still shrinks it
 // back to the compact card, and the choice is remembered per device.
 function readExpandedPlayer() {
@@ -178,6 +178,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const [zapDigits, setZapDigits] = useState('');
   const [panelActivity, setPanelActivity] = useState(0);
   const [panelCountdown, setPanelCountdown] = useState(0);
+  const panelGuardUntilRef = useRef(0);
 
   // Google Cast / Chromecast state
   const [castAvailable, setCastAvailable] = useState(false);
@@ -698,15 +699,29 @@ export default function Player({ channel, communityListingStale = false, channel
     if (!qualityOpen && !statsOpen) { setPanelCountdown(0); return undefined; }
     const startedAt = Date.now();
     setPanelCountdown(Math.round(PANEL_AUTO_HIDE_MS / 1000));
+    // Pengaman ganda: interval untuk hitungan di layar, timeout sebagai jaring
+    // terakhir bila interval di-throttle browser.
+    const hidePanels = () => { setQualityOpen(false); setStatsOpen(false); };
     const tick = setInterval(() => {
       const remaining = Math.max(0, Math.ceil((PANEL_AUTO_HIDE_MS - (Date.now() - startedAt)) / 1000));
       setPanelCountdown(remaining);
-      if (remaining <= 0) { setQualityOpen(false); setStatsOpen(false); }
+      if (remaining <= 0) hidePanels();
     }, 200);
-    return () => clearInterval(tick);
+    const failsafe = setTimeout(hidePanels, PANEL_AUTO_HIDE_MS + 150);
+    return () => { clearInterval(tick); clearTimeout(failsafe); };
   }, [qualityOpen, statsOpen, panelActivity]);
 
   const keepPanelsAlive = () => setPanelActivity(count => count + 1);
+
+  // Klik pada video: buka panel, klik berikutnya menutupnya lagi. Selama ~350 ms
+  // setelah panel terbuka, klik di dalam panel diabaikan agar klik kedua yang
+  // dimaksudkan untuk menutup tidak ikut memilih kualitas.
+  const onStageClickCapture = event => {
+    if (Date.now() > panelGuardUntilRef.current) return;
+    if (!event.target?.closest?.('.quality-panel, .stream-diagnostics')) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   const onStageClick = event => {
     const target = event.target;
@@ -714,8 +729,14 @@ export default function Player({ channel, communityListingStale = false, channel
     // Interaksi di dalam panel menjaga panel tetap terbuka (timer diulang).
     if (target.closest('.quality-panel, .stream-diagnostics')) { keepPanelsAlive(); return; }
     if (target.closest('button, a, input, select, textarea, label, .video-controls')) return;
+    if (qualityOpen || statsOpen) {
+      setQualityOpen(false);
+      setStatsOpen(false);
+      return;
+    }
     setStatsOpen(false);
     setQualityOpen(true);
+    panelGuardUntilRef.current = Date.now() + 350;
     keepPanelsAlive();
   };
 
@@ -843,7 +864,7 @@ export default function Player({ channel, communityListingStale = false, channel
 
       <div className="player-layout">
         <div className="player-main">
-          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''}`} ref={stageRef} role="region" aria-label="Area video" onClick={onStageClick}>
+          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''}`} ref={stageRef} role="region" aria-label="Area video" onClick={onStageClick} onClickCapture={onStageClickCapture}>
             <video ref={videoRef} playsInline referrerPolicy="no-referrer" />
 
             {zapDigits && (
