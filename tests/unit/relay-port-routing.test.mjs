@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fetchResourceViaBridge,
+  getBackupEdgeRelayUrl,
   getPlaybackEdgeRelayUrl,
   isCloudflareRelayableUrl,
   orderedGateways,
@@ -162,4 +163,52 @@ test('worker answers unsupported ports itself instead of Cloudflare’s 1003 pag
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('Worker Cloudflare relay is primary and the Vercel relay is the standby', async () => {
+  await withOwnerPages(async () => {
+    // Port 443: Worker utama, Vercel cadangan.
+    assert.equal(resolveEdgeRelayUrl(STANDARD_SOURCE), WORKER);
+    assert.equal(getBackupEdgeRelayUrl(STANDARD_SOURCE), PAGES_RELAY);
+    // Port :8000 hanya bisa lewat Vercel, jadi tidak ada cadangan Worker.
+    assert.equal(resolveEdgeRelayUrl(IPTV_SOURCE), PAGES_RELAY);
+    assert.equal(getBackupEdgeRelayUrl(IPTV_SOURCE), '');
+  });
+});
+
+test('a failing Worker hands the request to the Vercel relay automatically', async () => {
+  await withOwnerPages(async () => {
+    const requests = [];
+    const fetchImpl = async url => {
+      const target = String(url);
+      requests.push(target);
+      if (target === STANDARD_SOURCE) throw new TypeError('Failed to fetch');
+      if (target.startsWith(WORKER)) return new Response('Worker error', { status: 500 });
+      return new Response(live, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    };
+
+    const result = await fetchResourceViaBridge(STANDARD_SOURCE, { fetchImpl, expectManifest: true });
+    assert.equal(result.via, 'edge-relay-backup');
+    assert.ok(requests.some(url => url.startsWith(WORKER)), requests.join('\n'));
+    assert.ok(requests.some(url => url.startsWith(PAGES_RELAY)), requests.join('\n'));
+
+    // Setelah Worker ditandai bermasalah, relay utama dialihkan ke Vercel.
+    assert.equal(resolveEdgeRelayUrl(STANDARD_SOURCE), PAGES_RELAY);
+  });
+});
+
+test('a source that works directly is not sent through any relay', async () => {
+  await withOwnerPages(async () => {
+    const requests = [];
+    const directSource = 'https://origin.example/live/index.m3u8';
+    const fetchImpl = async url => {
+      requests.push(String(url));
+      return new Response(live, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    };
+
+    const result = await fetchResourceViaBridge(directSource, { fetchImpl, expectManifest: true });
+    assert.equal(result.via, 'direct');
+    assert.deepEqual(requests, [directSource]);
+    assert.match(wrapUrlForHttpsPlayback(directSource, { preferPagesDirect: true }), /^https:\/\/origin\.example\/live\/index\.m3u8$/);
+  });
 });

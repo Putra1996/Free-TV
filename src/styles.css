@@ -67,9 +67,40 @@ h1, h2, h3 { font-family: 'Manrope', sans-serif; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px; background: transparent; border: 0; width: max-content; overflow: visible; }
 .brand > span:last-child { font-family: 'Manrope', sans-serif; font-size: 31px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; }
 .brand-period { color: var(--accent); }
-.brand-word { white-space: nowrap; }
-.brand-a { position: relative; display: inline-block; }
-.brand-a-tv { position: absolute; top: -0.3em; right: -0.28em; width: 0.44em; height: 0.44em; color: var(--accent); pointer-events: none; }
+.brand-word { position: relative; white-space: nowrap; }
+.brand-a-tv {
+  position: absolute;
+  top: -0.34em;
+  right: -0.06em;
+  width: 0.46em;
+  height: 0.34em;
+  border: 0.06em solid var(--accent);
+  border-radius: 0.07em;
+  pointer-events: none;
+}
+.brand-a-tv::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -0.11em;
+  width: 0.32em;
+  height: 0.06em;
+  background: var(--accent);
+  transform: translateX(-50%) rotate(-14deg);
+  border-radius: 0.03em;
+}
+.brand-a-tv::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-left: 0.12em solid var(--accent);
+  border-top: 0.08em solid transparent;
+  border-bottom: 0.08em solid transparent;
+  transform: translate(-40%, -50%);
+}
 .brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; background: var(--accent); color: #222a22; border-radius: 10px; flex-shrink: 0; }
 .brand-mark svg { width: 28px; height: 28px; margin-top: -2px; }
 .brand-mark.small { width: 28px; height: 28px; border-radius: 8px; }

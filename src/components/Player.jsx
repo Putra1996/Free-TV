@@ -94,7 +94,7 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
   );
 });
 
-function Diagnostics({ state, onDownload, onClose, floating = false }) {
+function Diagnostics({ state, onDownload, onClose, floating = false, autoHideSeconds = 0 }) {
   const metrics = state.metrics;
   const entries = [
     ['Resolusi aktual', state.height ? `${state.width} × ${state.height}` : 'Belum tersedia'],
@@ -121,7 +121,7 @@ function Diagnostics({ state, onDownload, onClose, floating = false }) {
         {entries.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
       </div>
       <p>Diukur pada pemutar ini. Estimasi bandwidth bukan hasil tes kecepatan internet. Ekspor tidak menyertakan URL, token playlist, atau identitas sesi.</p>
-      {floating && <small className="panel-auto-hint">Panel menutup otomatis setelah beberapa detik · klik video untuk membuka lagi.</small>}
+      {floating && <small className="panel-auto-hint">Panel menutup otomatis{autoHideSeconds > 0 ? ` dalam ${autoHideSeconds} detik` : ''} · klik video untuk membuka lagi.</small>}
     </section>
   );
 }
@@ -177,6 +177,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const [sleepRemainingMin, setSleepRemainingMin] = useState(0);
   const [zapDigits, setZapDigits] = useState('');
   const [panelActivity, setPanelActivity] = useState(0);
+  const [panelCountdown, setPanelCountdown] = useState(0);
 
   // Google Cast / Chromecast state
   const [castAvailable, setCastAvailable] = useState(false);
@@ -692,10 +693,17 @@ export default function Player({ channel, communityListingStale = false, channel
 
   // Panel kualitas & statistik menutup diri setelah beberapa detik agar tidak
   // menutupi tayangan; klik pada area video memunculkan panel kualitas lagi.
+  // Hitungannya juga ditampilkan di dalam panel supaya bisa dipantau langsung.
   useEffect(() => {
-    if (!qualityOpen && !statsOpen) return undefined;
-    const timer = setTimeout(() => { setQualityOpen(false); setStatsOpen(false); }, PANEL_AUTO_HIDE_MS);
-    return () => clearTimeout(timer);
+    if (!qualityOpen && !statsOpen) { setPanelCountdown(0); return undefined; }
+    const startedAt = Date.now();
+    setPanelCountdown(Math.round(PANEL_AUTO_HIDE_MS / 1000));
+    const tick = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((PANEL_AUTO_HIDE_MS - (Date.now() - startedAt)) / 1000));
+      setPanelCountdown(remaining);
+      if (remaining <= 0) { setQualityOpen(false); setStatsOpen(false); }
+    }, 200);
+    return () => clearInterval(tick);
   }, [qualityOpen, statsOpen, panelActivity]);
 
   const keepPanelsAlive = () => setPanelActivity(count => count + 1);
@@ -717,6 +725,7 @@ export default function Player({ channel, communityListingStale = false, channel
       onDownload={downloadDiagnostics}
       onClose={() => setStatsOpen(false)}
       floating={floating}
+      autoHideSeconds={floating ? panelCountdown : 0}
     />
   );
 
@@ -734,6 +743,7 @@ export default function Player({ channel, communityListingStale = false, channel
       onClose={closeQuality}
       notify={notify}
       floating={floating}
+      autoHideSeconds={floating ? panelCountdown : 0}
     />
   );
 

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, ClipboardPaste, Clock3, EyeOff, FileUp, Flame, FolderGit2, Globe2, Heart, History, House, Keyboard, Layers, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, Monitor, MonitorPlay, Moon, Mountain, Music2, Newspaper, Play, Plus, Radar, Radio, RefreshCw, Search, Settings2, ShieldCheck, Shuffle, Smile, Sparkles, Square, Sun, Trash2, Trophy, Tv, Upload, Volleyball, X } from 'lucide-react';
+import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, ClipboardPaste, Clock3, EyeOff, FileUp, Flame, FolderGit2, Globe2, Heart, History, House, Keyboard, Layers, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, Monitor, MonitorPlay, Moon, Mountain, Music2, Newspaper, Play, Plus, Radar, Radio, RefreshCw, Search, Settings2, ShieldCheck, Shuffle, Smile, Sparkles, Square, Sun, Trash2, Trophy, Upload, Volleyball, X } from 'lucide-react';
 import ChannelCard, { ChannelSkeleton, navigateChannelGrid } from './components/ChannelCard.jsx';
 import ImportDialog from './components/ImportDialog.jsx';
 import Modal from './components/Modal.jsx';
@@ -726,7 +726,7 @@ export default function App() {
     {sidebarOpen && <button className="sidebar-backdrop" aria-label="Tutup navigasi" onClick={() => setSidebarOpen(false)} />}
     <aside id="primary-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navigasi utama" aria-hidden={isMobile && !sidebarOpen} inert={isMobile && !sidebarOpen}>
       <div className="sidebar-header-row">
-        <button className="brand" onClick={() => navigate('home')} aria-label="Putra beranda"><BrandMark /><span className="brand-word">PUTR<span className="brand-a">A<svg className="brand-a-tv" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m8 3 4 3.6L16 3" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" /><rect x="2.4" y="6.6" width="19.2" height="14" rx="3.4" stroke="currentColor" strokeWidth="2.1" /><path d="m10.4 11.2 4.6 2.9-4.6 2.9v-5.8Z" fill="currentColor" /></svg></span></span></button>
+        <button className="brand" onClick={() => navigate('home')} aria-label="Putra beranda"><BrandMark /><span className="brand-word">PUTRA<i className="brand-a-tv" aria-hidden="true" /></span></button>
       </div>
 
       <div className="sidebar-section-label">MENU UTAMA</div>
