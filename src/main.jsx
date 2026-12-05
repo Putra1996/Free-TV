@@ -29,7 +29,7 @@ class RootErrorBoundary extends React.Component {
       return (
         <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px', background: '#121313', color: '#eef0eb', fontFamily: 'system-ui, sans-serif' }}>
           <div style={{ maxWidth: '420px', textAlign: 'center' }}>
-            <h1 style={{ fontSize: '20px', marginBottom: '8px' }}>Tivora perlu dimuat ulang</h1>
+            <h1 style={{ fontSize: '20px', marginBottom: '8px' }}>Putra perlu dimuat ulang</h1>
             <p style={{ fontSize: '14px', opacity: 0.78, marginBottom: '18px' }}>
               Terjadi kendala saat menyiapkan tampilan dari data tersimpan di browser.
             </p>

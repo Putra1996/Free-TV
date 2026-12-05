@@ -2,7 +2,7 @@
   "name": "tivora",
   "version": "2.0.0",
   "type": "module",
-  "description": "Tivora — pemutar playlist TV M3U/M3U8 dengan pustaka pribadi dan proxy streaming",
+  "description": "Putra — pemutar playlist TV M3U/M3U8 dengan pustaka pribadi dan proxy streaming",
   "main": "server.js",
   "scripts": {
     "dev": "node server.js",

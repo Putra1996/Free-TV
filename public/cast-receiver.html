@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tivora Cast Receiver</title>
+    <title>Putra Cast Receiver</title>
     <script src="//www.gstatic.com/cast/sdk/libs/receiver/2.0.0/cast_receiver.js"></script>
     <style>
       * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -32,7 +32,7 @@
             <rect x="8" y="21" width="8" height="2" rx="1" />
           </svg>
         </div>
-        <h1 id="title">Tivora</h1>
+        <h1 id="title">PUTRA</h1>
         <div class="channel-info" id="channel">Menyiarkan saluran...</div>
         <p id="subtitle">TV Anda sedang menonton via Chromecast</p>
         <div class="spinner"></div>
@@ -66,9 +66,9 @@
         const contentUrl = media.contentUrl;
         const contentType = media.contentType || 'application/vnd.apple.mpegurl';
         const customData = media.customData || {};
-        const channelName = customData.channelName || 'Saluran Tivora';
+        const channelName = customData.channelName || 'Saluran Putra';
 
-        titleEl.textContent = 'Tivora';
+        titleEl.textContent = 'PUTRA';
         channelEl.textContent = channelName;
         subtitleEl.textContent = 'Diputar langsung di TV via Chromecast';
 
@@ -111,8 +111,8 @@
       });
 
       // Inisialisasi receiver
-      receiver.start({ statusText: 'Tivora Cast Receiver' });
-      console.log('Tivora Cast Receiver started');
+      receiver.start({ statusText: 'Putra Cast Receiver' });
+      console.log('Putra Cast Receiver started');
     </script>
   </body>
 </html>
