@@ -23,6 +23,9 @@ function readExpandedPlayer() {
 function writeExpandedPlayer(value) {
   try { globalThis.localStorage?.setItem(EXPANDED_PLAYER_KEY, value ? '1' : '0'); } catch {}
 }
+function readCompactViewport() {
+  try { return Boolean(globalThis.matchMedia?.('(max-width: 900px)')?.matches); } catch { return false; }
+}
 
 const ASPECT_MODES = [
   { id: 'fit', label: 'Otomatis' },
@@ -161,6 +164,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const [qualityOpen, setQualityOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [expanded, setExpanded] = useState(readExpandedPlayer);
+  const [compactViewport, setCompactViewport] = useState(readCompactViewport);
   const [aspectIndex, setAspectIndex] = useState(0);
   const [audioOnly, setAudioOnly] = useState(false);
   const [previousVideoError, setPreviousVideoError] = useState('');
@@ -571,6 +575,14 @@ export default function Player({ channel, communityListingStale = false, channel
     notify('Layar diperbesar ke area aplikasi; browser ini tidak menyediakan layar penuh perangkat.', 'info');
   }, [notify, viewportFullscreen]);
 
+  useEffect(() => {
+    const query = globalThis.matchMedia?.('(max-width: 900px)');
+    if (!query) return undefined;
+    const update = event => setCompactViewport(event.matches);
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, []);
+
   const toggleExpanded = useCallback(() => {
     setExpanded(previous => {
       const next = !previous;
@@ -653,6 +665,26 @@ export default function Player({ channel, communityListingStale = false, channel
     link.href = url; link.download = 'tivora-diagnostik.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+
+  // In the wide card the quality panel floats over the video, so it is visible
+  // without scrolling; small screens keep the inline panel.
+  const floatingQuality = fullscreen || (expanded && !compactViewport);
+
+  const openQualityPanel = useCallback(() => {
+    setQualityOpen(previous => {
+      const next = !previous;
+      if (next && floatingQuality) {
+        const stage = stageRef.current;
+        const scroller = stage?.closest('.player-main');
+        if (scroller && stage) {
+          const rect = stage.getBoundingClientRect();
+          const view = globalThis.innerHeight || rect.bottom;
+          if (rect.bottom < 140 || rect.top > view - 140) stage.scrollIntoView?.({ block: 'nearest' });
+        }
+      }
+      return next;
+    });
+  }, [floatingQuality]);
 
   const qualityPanel = floating => (
     <QualityPanel
@@ -871,7 +903,7 @@ export default function Player({ channel, communityListingStale = false, channel
                 {fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
               </button>
             </div>
-            {qualityOpen && fullscreen && qualityPanel(true)}
+            {qualityOpen && floatingQuality && qualityPanel(true)}
           </div>
 
           <div className="playing-info">
@@ -919,9 +951,9 @@ export default function Player({ channel, communityListingStale = false, channel
           <div className="playback-quality-summary">
             <span><i />{playback.height && aligned ? `Aktual ${playback.height}p` : 'Mendeteksi resolusi'}</span>
             <span>Preferensi {qualityLabel(quality)} <em>· {Object.hasOwn(channelQualities, channel.id) ? 'channel ini' : 'global'}</em></span>
-            <button onClick={() => setQualityOpen(previous => !previous)}>Atur<SlidersHorizontal size={12} /></button>
+            <button onClick={openQualityPanel} aria-expanded={qualityOpen} aria-label="Atur kualitas tampilan">Atur<SlidersHorizontal size={12} /></button>
           </div>
-          {qualityOpen && !fullscreen && qualityPanel(false)}
+          {qualityOpen && !floatingQuality && qualityPanel(false)}
           {statsOpen && <Diagnostics state={playback} onDownload={downloadDiagnostics} />}
 
           <div className="program-note">
