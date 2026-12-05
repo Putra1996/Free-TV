@@ -861,10 +861,15 @@ test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, 
   let capturedHeaders = null;
 
   try {
+    // 0. Default di deployment pemilik: playback dialihkan ke Worker Cloudflare
+    const redirectRes = await edgeRelayHandler(new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fcdn.example%2Flive%2Findex.m3u8'));
+    assert.equal(redirectRes.status, 307);
+    assert.match(redirectRes.headers.get('location') || '', /^https:\/\/lively-meadow-c248\.puraputra04\.workers\.dev\/\?url=/, 'Proxyable targets must be handed to the Cloudflare Worker to save Vercel quota');
+
     // 1. SSRF guard blocks loopback and private IPs
-    const ssrfRes = await edgeRelayHandler(new Request('https://free-tv-seven.vercel.app/api/relay?url=http%3A%2F%2F127.0.0.1%3A3000%2Fapi%2Fhealth'));
+    const ssrfRes = await edgeRelayHandler(new Request('https://free-tv-seven.vercel.app/api/relay?proxy=1&url=http%3A%2F%2F127.0.0.1%3A3000%2Fapi%2Fhealth'));
     assert.equal(ssrfRes.status, 403);
-    const metaRes = await edgeRelayHandler(new Request('https://free-tv-seven.vercel.app/api/relay?url=http%3A%2F%2F169.254.169.254%2Flatest'));
+    const metaRes = await edgeRelayHandler(new Request('https://free-tv-seven.vercel.app/api/relay?proxy=1&url=http%3A%2F%2F169.254.169.254%2Flatest'));
     assert.equal(metaRes.status, 403);
 
     // 2. Domain auto-headers + HLS manifest rewriting
@@ -877,7 +882,7 @@ test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, 
     };
 
     const relayRes = await edgeRelayHandler(
-      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fop-group1-densxvisionhd-1.dens.tv%2Fh%2Fh40%2F01.m3u8'),
+      new Request('https://free-tv-seven.vercel.app/api/relay?proxy=1&url=https%3A%2F%2Fop-group1-densxvisionhd-1.dens.tv%2Fh%2Fh40%2F01.m3u8'),
     );
     assert.equal(relayRes.status, 200);
     assert.equal(capturedHeaders.get('Referer'), 'https://www.dens.tv/');
@@ -890,7 +895,7 @@ test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, 
 
     // 3. rewrite=0 keeps raw manifest for hls.js / Shaka loader relative resolution
     const rawRes = await edgeRelayHandler(
-      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fallcutv.rctiplus.id%2Frcti2023.m3u8&rewrite=0'),
+      new Request('https://free-tv-seven.vercel.app/api/relay?proxy=1&url=https%3A%2F%2Fallcutv.rctiplus.id%2Frcti2023.m3u8&rewrite=0'),
     );
     assert.equal(capturedHeaders.get('Referer'), 'https://www.rctiplus.com/');
     const rawBody = await rawRes.text();
@@ -909,7 +914,7 @@ test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, 
       });
     };
     const oxyRawRes = await edgeRelayHandler(
-      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fcdn2-reg2.mm.oxygen.id%2Fhls%2Findosiar%2Findex.m3u8&rewrite=0'),
+      new Request('https://free-tv-seven.vercel.app/api/relay?proxy=1&url=https%3A%2F%2Fcdn2-reg2.mm.oxygen.id%2Fhls%2Findosiar%2Findex.m3u8&rewrite=0'),
     );
     assert.equal(oxyRawRes.status, 200);
     assert.equal(capturedHeaders.get('User-Agent'), 'Oxygen TV/5.9 (Linux;Android 10) ExoPlayerLib/2.12.2');
@@ -918,14 +923,14 @@ test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, 
     assert.match(oxyRawText, /\nindosiar-seg01\.ts/);
 
     const oxyRewrittenRes = await edgeRelayHandler(
-      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fcdn2-reg2.mm.oxygen.id%2Fhls%2Findosiar%2Findex.m3u8'),
+      new Request('https://free-tv-seven.vercel.app/api/relay?proxy=1&url=https%3A%2F%2Fcdn2-reg2.mm.oxygen.id%2Fhls%2Findosiar%2Findex.m3u8'),
     );
     const oxyRewrittenText = await oxyRewrittenRes.text();
     assert.match(oxyRewrittenText, /\/api\/relay\?url=https%3A%2F%2Fcdn2-reg2\.mm\.oxygen\.id%2Fhls%2Findosiar%2Findosiar-seg01\.ts/);
 
     // 3c. Probe mode (?probe=1) returns JSON health verdict after decrypting manifest
     const oxyProbeRes = await edgeRelayHandler(
-      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fcdn2-reg2.mm.oxygen.id%2Fhls%2Findosiar%2Findex.m3u8&probe=1'),
+      new Request('https://free-tv-seven.vercel.app/api/relay?proxy=1&url=https%3A%2F%2Fcdn2-reg2.mm.oxygen.id%2Fhls%2Findosiar%2Findex.m3u8&probe=1'),
     );
     const oxyProbeJson = await oxyProbeRes.json();
     assert.equal(oxyProbeJson.ok, true);
@@ -949,7 +954,7 @@ test('Vercel Edge Relay (/api/relay) enables Referer-locked Indonesian streams, 
       return new Response('Not Found', { status: 404 });
     };
     const drmProbeRes = await edgeRelayHandler(
-      new Request('https://free-tv-seven.vercel.app/api/relay?url=https%3A%2F%2Fastatv.karaa.web.id%2Fapi%2Fs%2F871.m3u8&probe=1'),
+      new Request('https://free-tv-seven.vercel.app/api/relay?proxy=1&url=https%3A%2F%2Fastatv.karaa.web.id%2Fapi%2Fs%2F871.m3u8&probe=1'),
     );
     const drmProbeJson = await drmProbeRes.json();
     assert.equal(drmProbeJson.ok, false, 'Edge relay ?probe=1 must reject SAMPLE-AES DRM child playlists');

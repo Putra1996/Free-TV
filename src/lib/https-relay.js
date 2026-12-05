@@ -257,7 +257,9 @@ export function hasCapableStreamRelay() {
 // Cloudflare Workers is cheap enough for periodic status checks; the Vercel
 // fallbacks stay reserved for actual playback.
 export function hasBackgroundProbeRelay() {
-  return Boolean(getCustomRelayUrl() || getCloudflareRelayUrl() || getSameOriginEdgeRelayUrl());
+  // Probe latar belakang (pemindaian status) sengaja tidak memakai relay Vercel:
+  // Cloudflare cukup untuk itu, dan kuota fungsi Vercel dihemat untuk playback.
+  return Boolean(getCustomRelayUrl() || getCloudflareRelayUrl());
 }
 
 export function usesPagesFallbackRelay() {
@@ -479,7 +481,8 @@ export async function fetchResourceViaBridge(rawUrl, {
       if (gateway.id === 'edge-relay' && backupRelayUrl && !isRelayDown('edge-relay-backup')) {
         candidates.push({
           id: 'edge-relay-backup',
-          requestUrl: appendCustomRelayHeaders(`${backupRelayUrl}?url=${encodeURIComponent(parsed.href)}`, upstreamHeaders, { rewrite: false }),
+          // proxy=1: jangan dialihkan lagi ke Worker (Worker sedang bermasalah).
+          requestUrl: appendCustomRelayHeaders(`${backupRelayUrl}?url=${encodeURIComponent(parsed.href)}&proxy=1`, upstreamHeaders, { rewrite: false }),
           upstreamUrl: parsed.href,
           timeout: Math.min(Math.max(timeoutMs, binary ? 14000 : 9000), 20000),
         });

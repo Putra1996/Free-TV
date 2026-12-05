@@ -18,6 +18,40 @@ const OXYGEN_AES_KEY_BYTES = new TextEncoder().encode('oxygenmultimedia');
 const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
 const MAX_REDIRECTS = 5;
 const UPSTREAM_TIMEOUT_MS = 14000;
+
+// Relay utama deployment ini adalah Worker Cloudflare. Agar kuota fungsi Vercel
+// hemat, permintaan yang bisa dilayani Worker cukup dialihkan (307) ke Worker;
+// pengeproxian lokal hanya dipakai bila port target tidak didukung Cloudflare
+// atau ketika klien memaksa lewat cadangan (?proxy=1).
+const CLOUDFLARE_RELAY_URL = String(
+  (typeof process !== 'undefined' && process.env?.TIVORA_CLOUDFLARE_RELAY)
+  || (typeof process !== 'undefined' && process.env?.VITE_TIVORA_CLOUDFLARE_RELAY)
+  || 'https://lively-meadow-c248.puraputra04.workers.dev',
+).trim();
+const CLOUDFLARE_PROXY_PORT_RE = /^(?:80|8080|8880|2052|2082|2086|2095|443|2053|2083|2087|2096|8443)?$/;
+const OWNER_VERCEL_HOST_RE = /^free-tv[a-z0-9-]*\.vercel\.app$/;
+
+function cloudflareRedirectResponse(reqUrl, currentUrl) {
+  if (!CLOUDFLARE_RELAY_URL) return null;
+  // ?proxy=1 = klien memilih cadangan Vercel karena Worker sedang gagal.
+  if (reqUrl.searchParams.get('proxy') === '1') return null;
+  if (!CLOUDFLARE_PROXY_PORT_RE.test(currentUrl.port || '')) return null;
+  // Hanya untuk deployment pemilik yang memang punya Worker sebagai relay utama.
+  const envConfigured = Boolean(typeof process !== 'undefined' && (process.env?.TIVORA_CLOUDFLARE_RELAY || process.env?.VITE_TIVORA_CLOUDFLARE_RELAY));
+  if (!envConfigured && !OWNER_VERCEL_HOST_RE.test(reqUrl.hostname)) return null;
+  const worker = new URL(CLOUDFLARE_RELAY_URL);
+  if (worker.hostname === reqUrl.hostname) return null;
+  worker.search = reqUrl.search;
+  return new Response(null, {
+    status: 307,
+    headers: {
+      ...CORS_HEADERS,
+      Location: worker.href,
+      'Cache-Control': 'no-store',
+      'X-Relay': 'cloudflare',
+    },
+  });
+}
 let cachedOxygenCryptoKey = null;
 
 function decodeBase64Bytes(raw = '') {
@@ -328,6 +362,9 @@ export default async function handler(request) {
   if (isPrivateOrBlockedHost(currentUrl.hostname) || currentUrl.hostname === reqUrl.hostname) {
     return jsonError('Host target tidak diizinkan.', 403);
   }
+
+  const cloudflareRedirect = cloudflareRedirectResponse(reqUrl, currentUrl);
+  if (cloudflareRedirect) return cloudflareRedirect;
 
   const rawH = reqUrl.searchParams.get('h') || '';
   const decodedH = decodeHeadersParam(rawH);
