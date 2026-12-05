@@ -1,4 +1,4 @@
-import { bufferConfig, bufferedAhead, conversionHeight, normalizeSettings, qualityHeight, qualityPlan } from '../../lib/streaming.mjs';
+import { bufferConfig, bufferedAhead, conversionHeight, normalizeQuality, normalizeSettings, qualityHeight, qualityPlan } from '../../lib/streaming.mjs';
 import { unplayableHlsManifest, unplayableHlsUrl } from '../../lib/hls-validation.mjs';
 import { createStaticBridgeHlsLoader, fetchResourceViaBridge, getCustomRelayUrl, getPlaybackEdgeRelayUrl, hasCapableStreamRelay, requiresRelayAutoHeaders, usesPagesFallbackRelay, wrapUrlForHttpsPlayback } from './https-relay.js';
 import { PlaybackClient } from './playback-client.js';
@@ -27,16 +27,27 @@ export function requestId() {
   return [...globalThis.crypto.getRandomValues(new Uint8Array(16))].map(value => value.toString(16).padStart(2, '0')).join('');
 }
 
+// The viewer's explicit resolution stays the target, not just a ceiling: pinning
+// the level stops hls.js ABR from sitting on the lowest variant (e.g. Kompas TV
+// stuck at 360p although 720p exists). Adaptive mode can still step the level
+// down temporarily through the engine monitor when the network cannot keep up.
+export function isExplicitQuality(preference) {
+  const target = normalizeQuality(preference);
+  return target !== 'auto' && target !== 'source';
+}
+
 export function applyHlsQuality(hls, preferences, initial = false, estimate = 800000) {
   const plan = qualityPlan(hls.levels || [], preferences.quality, preferences.adaptive);
+  const explicit = isExplicitQuality(preferences.quality);
+  const pinned = explicit && plan.index >= 0;
   const bitrate = hls.levels?.[plan.index]?.bitrate || 0;
   Object.assign(hls.config, bufferConfig(preferences.bufferProfile, bitrate));
   hls.autoLevelCapping = plan.capping;
   // Unlike currentLevel/nextLevel, nextLoadLevel preserves every buffered fragment.
-  hls.nextLoadLevel = plan.automatic ? -1 : plan.index;
+  hls.nextLoadLevel = pinned ? plan.index : (plan.automatic ? -1 : plan.index);
   if (initial) {
     const quick = (hls.levels || []).map((level, index) => ({ ...level, index })).filter(level => (!level.height || level.height <= Math.min(720, plan.requestedHeight || 720)) && (!level.bitrate || level.bitrate < estimate * 0.8));
-    hls.startLevel = plan.automatic ? (quick.at(-1)?.index ?? (hls.levels?.length ? 0 : -1)) : plan.index;
+    hls.startLevel = pinned ? plan.index : (plan.automatic ? (quick.at(-1)?.index ?? (hls.levels?.length ? 0 : -1)) : plan.index);
   }
   return plan;
 }
@@ -632,9 +643,15 @@ export class PlaybackEngine {
   startHlsPipeline(pipeline, { allowNativeBypass = false } = {}) {
     if (!this.active(pipeline)) return;
     const { channel, source, context } = pipeline;
+    // `startLevel` only counts when it is passed to the constructor. Prefer the
+    // cached levels so an explicit resolution starts directly on its variant
+    // instead of loading the lowest one first.
+    const earlyQuality = pipeline.mode ? 'auto' : effectivePlaybackQuality(pipeline.preferences, context);
+    const earlyPlan = qualityPlan(this.client.levels(channel), earlyQuality, pipeline.preferences.adaptive);
+    const earlyStartLevel = isExplicitQuality(earlyQuality) && earlyPlan.index >= 0 ? earlyPlan.index : -1;
     const hlsOptions = {
       ...bufferConfig(pipeline.preferences.bufferProfile),
-      startLevel: -1,
+      startLevel: earlyStartLevel,
       abrEwmaDefaultEstimate: this.client.bandwidth(),
       manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 7000, maxLoadTimeMs: 10000, timeoutRetry: { maxNumRetry: 1, retryDelayMs: 400, maxRetryDelayMs: 800 }, errorRetry: { maxNumRetry: 0, retryDelayMs: 400, maxRetryDelayMs: 800 } } },
     };
