@@ -335,7 +335,7 @@ export class PlaybackEngine {
       }
       if (pipeline.native && pipeline.source?.direct && pipeline.source?.kind === 'hls' && !pipeline.relayFallbackTried && hasCapableStreamRelay()) {
         const currentUrl = String(this.video.getAttribute('src') || this.video.src || '');
-        const relay = getPlaybackEdgeRelayUrl();
+        const relay = getPlaybackEdgeRelayUrl(pipeline.source?.streamUrl || '');
         const customRelay = getCustomRelayUrl();
         const alreadyRelayed = (relay && currentUrl.startsWith(relay)) || (customRelay && currentUrl.startsWith(customRelay));
         if (!alreadyRelayed) {
@@ -476,7 +476,7 @@ export class PlaybackEngine {
     const useServerDashProxy = Boolean(serverDashProxy && (forceRelay || needsUpstreamHeaders || /^http:\/\//i.test(manifestUrl)));
     const effectiveForceRelay = forceRelay || (!useServerDashProxy && hasCapableStreamRelay() && needsUpstreamHeaders);
     const manifestOriginMap = new Map();
-    const edgeRelayBase = getPlaybackEdgeRelayUrl();
+    const edgeRelayBase = getPlaybackEdgeRelayUrl(manifestUrl);
 
     const isAlreadyRelayed = uri => /^\/api\/(?:dash|relay)\?|api\.codetabs\.com\/v1\/proxy|api\.allorigins\.win\//i.test(String(uri || ''))
       || (getCustomRelayUrl() && String(uri || '').startsWith(getCustomRelayUrl()))

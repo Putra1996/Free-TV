@@ -23,6 +23,13 @@ const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{
 const MAX_REDIRECTS = 5;
 const UPSTREAM_TIMEOUT_MS = 14000;
 const BANNED_REDIRECT_URL_RE = /\/(?:lancartech-status\/banned|status\/banned|blocked|expired)\//i;
+// Cloudflare only proxies a fixed port list. Asking for anything else fails with
+// Cloudflare's own "Error code: 1003" page, so answer with a clear relay error
+// (403, not 422) and let the app fall back to the Vercel relay.
+const CLOUDFLARE_PROXIED_PORTS = new Set([
+  '', '80', '8080', '8880', '2052', '2082', '2086', '2095',
+  '443', '2053', '2083', '2087', '2096', '8443',
+]);
 const DRM_PLAYLIST = /#EXT-X-(?:SESSION-)?KEY:[^\r\n]*METHOD=SAMPLE-AES(?:-CTR|-CENC)?\b/i;
 const OXYGEN_HOST = /(?:^|\.)oxygen\.id\.?$/i;
 const LEGACY_OXYGEN_HOST = /^cdn5-reg2\.mm\.oxygen\.id\.?$/i;
@@ -314,6 +321,12 @@ export default {
     }
     if (isPrivateOrBlockedHost(currentUrl.hostname) || currentUrl.hostname === reqUrl.hostname) {
       return jsonError('Host target tidak diizinkan.', 403);
+    }
+    if (!CLOUDFLARE_PROXIED_PORTS.has(currentUrl.port || '')) {
+      return jsonError(
+        `Cloudflare tidak mem-proxy port ${currentUrl.port}. Gunakan relay Vercel untuk sumber ini.`,
+        403,
+      );
     }
 
     const decodedH = decodeHeadersParam(reqUrl.searchParams.get('h') || '');
