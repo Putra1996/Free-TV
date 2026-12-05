@@ -10,7 +10,7 @@ import { hasCapableStreamRelay, isEncryptedOxygenStream } from '../lib/https-rel
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
 import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
 
-const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v1';
+const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v2';
 // The player opens edge-to-edge by default; the header button still shrinks it
 // back to the compact card, and the choice is remembered per device.
 function readExpandedPlayer() {
