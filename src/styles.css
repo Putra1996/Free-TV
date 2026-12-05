@@ -3229,21 +3229,20 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   .programme-scope select { max-width: 100%; }
 }
 
-/* Bentangkan panel pemutar (bukan hanya video) ke seluruh layar. */
-.player-modal.player-modal-expanded { padding: 0; }
+/* Kartu pemutar lebar: mengikuti ukuran jendela tanpa menempel ke tepi. */
+.player-modal.player-modal-expanded { padding: 12px; }
 .player-modal-expanded .modal-panel {
-  width: 100vw;
+  width: min(calc(100vw - 24px), 1680px);
   max-width: none;
-  height: 100dvh;
+  height: calc(100dvh - 24px);
   max-height: none;
-  border: 0;
-  border-radius: 0;
+  border-radius: 13px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 .player-modal-expanded .player-header { flex: 0 0 auto; }
-.player-modal-expanded .player-layout { flex: 1 1 auto; min-height: 0; }
+.player-modal-expanded .player-layout { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) 300px; }
 .player-modal-expanded .player-main { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
 .player-modal-expanded .video-stage { flex: 1 1 auto; min-height: 240px; aspect-ratio: auto; }
 .player-modal-expanded .video-stage.aspect-16-9 > video,
@@ -3257,7 +3256,17 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .player-modal-expanded .player-channel-sidebar > header,
 .player-modal-expanded .player-search { flex: 0 0 auto; }
 
+/* Panel kualitas melayang di atas video agar tidak perlu menggulir. */
+.player-modal-expanded .quality-panel.floating {
+  right: 14px;
+  bottom: 66px;
+  width: 360px;
+  max-height: calc(100% - 90px);
+  z-index: 20;
+}
+
 @media (max-width: 900px) {
+  .player-modal-expanded .player-layout { grid-template-columns: minmax(0, 1fr); }
   .player-modal-expanded .player-main { overflow-y: auto; }
   .player-modal-expanded .video-stage { flex: 0 0 auto; min-height: 0; aspect-ratio: 16 / 9; }
   .player-modal-expanded .player-channel-sidebar { display: block; }
