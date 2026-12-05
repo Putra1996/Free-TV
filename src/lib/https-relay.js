@@ -184,15 +184,41 @@ export function setCloudflareRelayUrl(url) {
   return cloudflareRelayUrlInMemory;
 }
 
-export function getPlaybackEdgeRelayUrl() {
-  // Cloudflare Workers comes first so the free Workers quota absorbs playback
-  // traffic and the Vercel deployment stays available as a last resort.
+// Cloudflare only proxies a fixed list of ports. Upstreams on any other port
+// (e.g. IPTV servers listening on :8000) make a Worker subrequest fail with
+// Cloudflare's "Error code: 1003", so those targets must keep using the Vercel
+// relay instead of the Worker.
+const CLOUDFLARE_PROXIED_PORTS = new Set([
+  '', '80', '8080', '8880', '2052', '2082', '2086', '2095',
+  '443', '2053', '2083', '2087', '2096', '8443',
+]);
+
+export function isCloudflareRelayableUrl(rawUrl = '') {
+  try {
+    const parsed = new URL(String(rawUrl || ''));
+    if (!['http:', 'https:'].includes(parsed.protocol)) return false;
+    return CLOUDFLARE_PROXIED_PORTS.has(parsed.port || '');
+  } catch {
+    return false;
+  }
+}
+
+// Picks the edge relay that can actually reach `targetUrl`: the Worker when the
+// target port is supported, otherwise the Vercel relay (same-origin on Vercel,
+// the published Pages relay on GitHub Pages).
+export function resolveEdgeRelayUrl(targetUrl = '') {
   const cloudflare = getCloudflareRelayUrl();
-  if (cloudflare) return cloudflare;
+  if (cloudflare && (!targetUrl || isCloudflareRelayableUrl(targetUrl))) return cloudflare;
   const sameOrigin = getSameOriginEdgeRelayUrl();
   if (sameOrigin) return sameOrigin;
   // A viewer's explicit custom relay takes precedence over the Pages fallback.
   return getCustomRelayUrl() ? '' : getPagesPlaybackRelayUrl();
+}
+
+export function getPlaybackEdgeRelayUrl(targetUrl = '') {
+  // Cloudflare Workers comes first so the free Workers quota absorbs playback
+  // traffic and the Vercel deployment stays available as a last resort.
+  return resolveEdgeRelayUrl(targetUrl);
 }
 
 export function hasCapableStreamRelay() {
@@ -274,9 +300,9 @@ function appendCustomRelayHeaders(baseBuiltUrl, upstreamHeaders, { rewrite = fal
   return `${baseBuiltUrl}${baseBuiltUrl.includes('?') ? '&' : '?'}${extras.join('&')}`;
 }
 
-export function orderedGateways({ binary = false, upstreamHeaders = null, targetProtocol = '', rewrite = false, includePublicGateways = true } = {}) {
+export function orderedGateways({ binary = false, upstreamHeaders = null, targetProtocol = '', targetUrl = '', rewrite = false, includePublicGateways = true } = {}) {
   const custom = getCustomRelayUrl();
-  const edgeRelay = getPlaybackEdgeRelayUrl();
+  const edgeRelay = resolveEdgeRelayUrl(targetUrl);
   const capableEntries = [];
   if (custom && /^https?:\/\//i.test(custom)) {
     capableEntries.push({
@@ -319,7 +345,7 @@ export function wrapUrlForHttpsPlayback(rawUrl, { binary = false, forceRelay = f
   const tryPagesDirect = preferPagesDirect && usesPagesFallbackRelay() && !hasLockedHeaders && parsed.protocol === 'https:';
   const needsCapableRelay = hasCapableStreamRelay() && (hasLockedHeaders || (!tryPagesDirect && requiresRelayAutoHeaders(parsed.href)));
   if (!forceRelay && !needsCapableRelay && (!isHttpsPage() || parsed.protocol === 'https:')) return parsed.href;
-  const gateways = orderedGateways({ binary, upstreamHeaders, targetProtocol: parsed.protocol, rewrite });
+  const gateways = orderedGateways({ binary, upstreamHeaders, targetProtocol: parsed.protocol, targetUrl: parsed.href, rewrite });
   return gateways[0] ? gateways[0].buildUrl(parsed.href, { binary }) : (opportunisticHttpsUrl(parsed.href) || parsed.href);
 }
 
@@ -394,6 +420,7 @@ export async function fetchResourceViaBridge(rawUrl, {
       binary,
       upstreamHeaders,
       targetProtocol: parsed.protocol,
+      targetUrl: parsed.href,
       rewrite: false,
       includePublicGateways: !strictRelayStream,
     });
@@ -441,7 +468,7 @@ export async function fetchResourceViaBridge(rawUrl, {
           throw Object.assign(new Error(message), { status: 422 });
         }
         if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && [401, 402, 403, 429].includes(response.status)) {
-          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol }).some(gw => gw.id !== candidate.id);
+          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol, targetUrl: parsed.href }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
         }
         lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status });
@@ -492,7 +519,7 @@ export async function fetchResourceViaBridge(rawUrl, {
 
       if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade') {
         if (/text\/html|application\/json/.test(contentType)) {
-          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol }).some(gw => gw.id !== candidate.id);
+          const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol, targetUrl: parsed.href }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
           lastError = new Error('Relay mengembalikan halaman non-media.');
           continue;
@@ -588,7 +615,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
     // source: do not replace it with a proxy's potentially stale copy or try
     // other gateways when the source denies access.
     if (!communityFeed) {
-      const baseGateways = orderedGateways({ binary: false, targetProtocol: parsed.protocol });
+      const baseGateways = orderedGateways({ binary: false, targetProtocol: parsed.protocol, targetUrl: parsed.href });
       for (const gw of baseGateways) {
         candidates.push({
           id: gw.id,
@@ -736,7 +763,7 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
 
   // An explicit scan can also use the Pages playback relay; background
   // probes stay direct-only on Pages to avoid repeated Vercel invocations.
-  const edgeRelay = !passiveBrowserProbe && !getCustomRelayUrl() ? getPlaybackEdgeRelayUrl() : '';
+  const edgeRelay = !passiveBrowserProbe && !getCustomRelayUrl() ? getPlaybackEdgeRelayUrl(url) : '';
   if (edgeRelay) {
     const timed = createTimedSignal(signal, 8500);
     try {
