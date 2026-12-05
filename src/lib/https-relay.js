@@ -349,11 +349,14 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
     });
   }
   if (edgeRelay && !segmentBlockedGateways.has('edge-relay')) {
+    // Di deployment Vercel, relay same-origin hanyalah cadangan: beri proxy=1 agar
+    // fungsi edge tidak mengalihkan permintaan balik ke Worker yang sedang gagal.
+    const standby = edgeRelay === getSameOriginEdgeRelayUrl() ? '&proxy=1' : '';
     capableEntries.push({
       id: 'edge-relay',
       textOnly: false,
       httpsCapable: true,
-      buildUrl: target => appendCustomRelayHeaders(`${edgeRelay}?url=${encodeURIComponent(target)}`, upstreamHeaders, { rewrite }),
+      buildUrl: target => appendCustomRelayHeaders(`${edgeRelay}?url=${encodeURIComponent(target)}${standby}`, upstreamHeaders, { rewrite }),
     });
   }
   if (!includePublicGateways) return capableEntries;
