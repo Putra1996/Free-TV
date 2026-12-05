@@ -3327,3 +3327,9 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 }
 .stream-diagnostics .diagnostics-actions { display: flex; align-items: center; gap: 8px; }
 .panel-auto-hint { display: block; margin-top: 10px; font-size: 9px; line-height: 1.7; letter-spacing: .03em; color: #7e9369; }
+
+/* Bilah kontrol pemutar menyembunyi sendiri saat menonton (auto-hide). */
+.video-controls { transition: opacity .26s ease, transform .26s ease; }
+.video-stage.controls-idle .video-controls { opacity: 0; transform: translateY(10px); pointer-events: none; }
+.video-live-label { transition: opacity .26s ease; }
+.video-stage.controls-idle .video-live-label { opacity: 0; }
