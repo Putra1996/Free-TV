@@ -91,12 +91,29 @@ let preferredSegmentGatewayId = 'allorigins';
 let pagesRelayEnabledInMemory = true;
 const segmentBlockedGateways = new Set();
 const corsBlockedOrigins = new Set();
+// Origins where a direct (tanpa relay) fetch already succeeded — dipakai untuk
+// melewati relay pada host yang sebenarnya bisa diputar langsung.
+const directOkOrigins = new Set();
+// Relay yang sedang gagal (kuota/timeout/5xx) untuk host tertentu. Cloudflare
+// adalah relay utama dan Vercel cadangan; entri ini membuat pemilihan otomatis
+// memakai cadangan tanpa mencoba relay yang sedang bermasalah.
+const relayDownUntil = {};
+const markRelayDown = id => { if (id) relayDownUntil[id] = Date.now() + 300000; };
+const isRelayDown = id => relayDownUntil[id] > Date.now();
+
+function noteDirectOrigin(origin = '') {
+  if (!origin) return;
+  if (directOkOrigins.size >= 200) directOkOrigins.clear();
+  directOkOrigins.add(origin);
+}
 
 function resetRelayState() {
   preferredManifestGatewayId = 'allorigins';
   preferredSegmentGatewayId = 'allorigins';
   segmentBlockedGateways.clear();
   corsBlockedOrigins.clear();
+  directOkOrigins.clear();
+  for (const id of Object.keys(relayDownUntil)) delete relayDownUntil[id];
 }
 
 export function resetRelayStateForTests() {
@@ -188,16 +205,13 @@ export function setCloudflareRelayUrl(url) {
 // (e.g. IPTV servers listening on :8000) make a Worker subrequest fail with
 // Cloudflare's "Error code: 1003", so those targets must keep using the Vercel
 // relay instead of the Worker.
-const CLOUDFLARE_PROXIED_PORTS = new Set([
-  '', '80', '8080', '8880', '2052', '2082', '2086', '2095',
-  '443', '2053', '2083', '2087', '2096', '8443',
-]);
+const CLOUDFLARE_PORT_RE = /^(?:80|8080|8880|2052|2082|2086|2095|443|2053|2083|2087|2096|8443)?$/;
 
 export function isCloudflareRelayableUrl(rawUrl = '') {
   try {
     const parsed = new URL(String(rawUrl || ''));
     if (!['http:', 'https:'].includes(parsed.protocol)) return false;
-    return CLOUDFLARE_PROXIED_PORTS.has(parsed.port || '');
+    return CLOUDFLARE_PORT_RE.test(parsed.port || '');
   } catch {
     return false;
   }
@@ -208,11 +222,26 @@ export function isCloudflareRelayableUrl(rawUrl = '') {
 // the published Pages relay on GitHub Pages).
 export function resolveEdgeRelayUrl(targetUrl = '') {
   const cloudflare = getCloudflareRelayUrl();
-  if (cloudflare && (!targetUrl || isCloudflareRelayableUrl(targetUrl))) return cloudflare;
+  if (cloudflare && !isRelayDown('edge-relay') && (!targetUrl || isCloudflareRelayableUrl(targetUrl))) return cloudflare;
   const sameOrigin = getSameOriginEdgeRelayUrl();
   if (sameOrigin) return sameOrigin;
   // A viewer's explicit custom relay takes precedence over the Pages fallback.
-  return getCustomRelayUrl() ? '' : getPagesPlaybackRelayUrl();
+  if (getCustomRelayUrl()) return '';
+  return getPagesPlaybackRelayUrl();
+}
+
+// Relay cadangan: Worker Cloudflare adalah utama, Vercel (atau relay Pages yang
+// juga Vercel) menjadi cadangan. Dikembalikan hanya bila berbeda dari yang utama
+// dan memang bisa menjangkau target (port yang tidak diproksi Cloudflare tidak
+// akan dicoba lewat Worker).
+export function getBackupEdgeRelayUrl(targetUrl = '') {
+  if (isRelayDown('edge-relay-backup')) return '';
+  const cloudflare = getCloudflareRelayUrl();
+  const vercel = getSameOriginEdgeRelayUrl() || getPagesPlaybackRelayUrl();
+  if (!cloudflare || !vercel || cloudflare === vercel) return '';
+  const primary = resolveEdgeRelayUrl(targetUrl);
+  return primary === cloudflare ? vercel
+    : primary === vercel && isCloudflareRelayableUrl(targetUrl) ? cloudflare : '';
 }
 
 export function getPlaybackEdgeRelayUrl(targetUrl = '') {
@@ -343,7 +372,14 @@ export function wrapUrlForHttpsPlayback(rawUrl, { binary = false, forceRelay = f
   try { parsed = new URL(rawUrl); } catch { return rawUrl; }
   const hasLockedHeaders = Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin || upstreamHeaders['user-agent']));
   const tryPagesDirect = preferPagesDirect && usesPagesFallbackRelay() && !hasLockedHeaders && parsed.protocol === 'https:';
-  const needsCapableRelay = hasCapableStreamRelay() && (hasLockedHeaders || (!tryPagesDirect && requiresRelayAutoHeaders(parsed.href)));
+  const directKnownGood = directOkOrigins.has(parsed.origin);
+  const originNeedsRelay = corsBlockedOrigins.has(parsed.origin);
+  // Host yang biasanya butuh relay tetap dicoba langsung bila sebelumnya sudah
+  // terbukti bisa diputar tanpa relay pada sesi ini.
+  const keepDirect = directKnownGood && !hasLockedHeaders;
+  const needsCapableRelay = hasCapableStreamRelay() && !keepDirect && (hasLockedHeaders
+    || originNeedsRelay
+    || (!tryPagesDirect && requiresRelayAutoHeaders(parsed.href)));
   if (!forceRelay && !needsCapableRelay && (!isHttpsPage() || parsed.protocol === 'https:')) return parsed.href;
   const gateways = orderedGateways({ binary, upstreamHeaders, targetProtocol: parsed.protocol, targetUrl: parsed.href, rewrite });
   return gateways[0] ? gateways[0].buildUrl(parsed.href, { binary }) : (opportunisticHttpsUrl(parsed.href) || parsed.href);
@@ -398,7 +434,9 @@ export async function fetchResourceViaBridge(rawUrl, {
   const httpsPage = isHttpsPage();
   const candidates = [];
   const hasLockedHeaders = Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin || upstreamHeaders['user-agent']));
-  const strictRelayStream = allowGateways && hasCapableStreamRelay() && (hasLockedHeaders || requiresRelayAutoHeaders(parsed.href) || isEncryptedOxygenStream(parsed.href));
+  const directKnownGood = directOkOrigins.has(parsed.origin);
+  const strictRelayStream = allowGateways && hasCapableStreamRelay()
+    && (hasLockedHeaders || (requiresRelayAutoHeaders(parsed.href) && !directKnownGood) || isEncryptedOxygenStream(parsed.href));
   // On Pages, try an ordinary CORS-accessible source directly before using
   // the cross-origin relay. Explicit playlist headers still require the relay.
   const preferRelayFirst = strictRelayStream && !(usesPagesFallbackRelay() && !hasLockedHeaders);
@@ -424,7 +462,10 @@ export async function fetchResourceViaBridge(rawUrl, {
       rewrite: false,
       includePublicGateways: !strictRelayStream,
     });
+    const backupRelayUrl = getBackupEdgeRelayUrl(parsed.href);
     for (const gateway of gateways) {
+      // Relay yang sedang bermasalah untuk host ini dilewati; cadangan dipakai.
+      if (gateway.id === 'edge-relay' && isRelayDown('edge-relay')) continue;
       const isCapableRelay = gateway.id === 'edge-relay' || gateway.id === 'custom';
       const gatewayTimeout = isCapableRelay
         ? Math.min(Math.max(timeoutMs, binary ? 14000 : 9000), 20000)
@@ -435,6 +476,14 @@ export async function fetchResourceViaBridge(rawUrl, {
         upstreamUrl: parsed.href,
         timeout: gatewayTimeout,
       });
+      if (gateway.id === 'edge-relay' && backupRelayUrl && !isRelayDown('edge-relay-backup')) {
+        candidates.push({
+          id: 'edge-relay-backup',
+          requestUrl: appendCustomRelayHeaders(`${backupRelayUrl}?url=${encodeURIComponent(parsed.href)}`, upstreamHeaders, { rewrite: false }),
+          upstreamUrl: parsed.href,
+          timeout: Math.min(Math.max(timeoutMs, binary ? 14000 : 9000), 20000),
+        });
+      }
     }
   }
 
@@ -472,6 +521,9 @@ export async function fetchResourceViaBridge(rawUrl, {
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
         }
         lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status });
+        if ((candidate.id === 'edge-relay' || candidate.id === 'edge-relay-backup') && (response.status === 429 || response.status >= 500)) {
+          markRelayDown(candidate.id);
+        }
         continue;
       }
 
@@ -511,8 +563,12 @@ export async function fetchResourceViaBridge(rawUrl, {
           if (corsBlockedOrigins.size >= 200) corsBlockedOrigins.clear();
           corsBlockedOrigins.add(parsed.origin);
         }
+        if (candidate.id === 'direct' || candidate.id === 'https-upgrade') {
+          // Terbukti bisa langsung: jangan buang kuota relay untuk host ini.
+          noteDirectOrigin(parsed.origin);
+        }
         if (candidate.id !== 'direct' && candidate.id !== 'https-upgrade') {
-          preferredManifestGatewayId = candidate.id;
+          if (candidate.id !== 'edge-relay-backup') preferredManifestGatewayId = candidate.id;
         }
         return { response, preloadedText: trimmed, upstreamUrl: resolvedUpstreamUrl, via: candidate.id };
       }
@@ -524,18 +580,26 @@ export async function fetchResourceViaBridge(rawUrl, {
           lastError = new Error('Relay mengembalikan halaman non-media.');
           continue;
         }
-        preferredSegmentGatewayId = candidate.id;
+        if (candidate.id !== 'edge-relay-backup') preferredSegmentGatewayId = candidate.id;
       }
 
       if (directFailedNetworkOrCors && candidate.id !== 'direct') {
         if (corsBlockedOrigins.size >= 200) corsBlockedOrigins.clear();
         corsBlockedOrigins.add(parsed.origin);
       }
+      if (candidate.id === 'direct' || candidate.id === 'https-upgrade') {
+        noteDirectOrigin(parsed.origin);
+      }
 
       return { response, upstreamUrl: resolvedUpstreamUrl, via: candidate.id };
     } catch (error) {
       if (error?.status === 422) throw error;
       lastError = error;
+      if ((candidate.id === 'edge-relay' || candidate.id === 'edge-relay-backup') && !signal?.aborted
+        && ['TypeError', 'AbortError'].includes(String(error?.name || ''))) {
+        // Jaringan/kuota/CORS relay gagal: pakai relay cadangan pada permintaan berikutnya.
+        markRelayDown(candidate.id);
+      }
       if (candidate.id === 'direct' && !signal?.aborted) {
         directFailedNetworkOrCors = true;
         if (typeof onDirectCorsBlocked === 'function' && parsed.protocol === 'https:') {

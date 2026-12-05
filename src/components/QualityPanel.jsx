@@ -6,7 +6,7 @@ export function SettingSwitch({ checked, onChange, label }) {
   return <button type="button" className={`toggle ${checked ? 'on' : ''}`} role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}><span /></button>;
 }
 
-export default function QualityPanel({ channel, settings, channelQuality, overrideCount, playback, onChannelQuality, onGlobalQuality, onSettings, onClose, notify, floating = false }) {
+export default function QualityPanel({ channel, settings, channelQuality, overrideCount, playback, onChannelQuality, onGlobalQuality, onSettings, onClose, notify, floating = false, autoHideSeconds = 0 }) {
   const [scope, setScope] = useState('channel');
   const [draft, setDraft] = useState(channelQuality || 'inherit');
   const panel = useRef(null);
@@ -34,6 +34,6 @@ export default function QualityPanel({ channel, settings, channelQuality, overri
     {requested > (limit || 2160) && <p className="quality-info"><Info size={14} />4K/QHD asli dapat diputar langsung. Jika konversi video diperlukan, server ini dibatasi {limit}p.</p>}
     <div className="quality-panel-options"><div><span><strong>Adaptif saat jaringan/perangkat melambat</strong><small>Menyesuaikan jaringan dan frame video, hingga kualitas pilihan. Nonaktifkan untuk pilihan tetap.</small></span><SettingSwitch label="Adaptif di pemutar" checked={settings.adaptive} onChange={value => onSettings(previous => ({ ...previous, adaptive: value }))} /></div><label><span><strong>Profil buffer</strong><small>Lebih stabil menambah jeda dari siaran langsung.</small></span><select aria-label="Profil buffer di pemutar" className="form-select" value={settings.bufferProfile} onChange={event => onSettings(previous => ({ ...previous, bufferProfile: event.target.value }))}>{BUFFER_PROFILES.map(profile => <option key={profile.value} value={profile.value}>{profile.label}</option>)}</select></label></div>
     <footer><p>{scope === 'global' ? `Berlaku untuk semua channel${overrideCount ? ` dan mereset ${overrideCount} pengaturan khusus` : ''}.` : `Disimpan untuk ${channel.name}.`}</p><button className="button button-primary" onClick={save}><Check size={15} />{scope === 'global' ? 'Terapkan ke semua' : 'Terapkan ke channel'}</button></footer>
-    {floating && <small className="panel-auto-hint">Panel menutup otomatis setelah beberapa detik · klik video untuk membuka lagi.</small>}
+    {floating && <small className="panel-auto-hint">Panel menutup otomatis{autoHideSeconds > 0 ? ` dalam ${autoHideSeconds} detik` : ''} · klik video untuk membuka lagi.</small>}
   </section>;
 }
