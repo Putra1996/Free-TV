@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, ClipboardPaste, Clock3, EyeOff, FileUp, Flame, FolderGit2, Globe2, Heart, History, House, Keyboard, Layers, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, Monitor, MonitorPlay, Moon, Mountain, Music2, Newspaper, Play, Plus, Radar, Radio, RefreshCw, Search, Settings2, ShieldCheck, Shuffle, Smile, Sparkles, Square, Sun, Trash2, Trophy, Upload, Volleyball, X } from 'lucide-react';
+import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, ClipboardPaste, Clock3, EyeOff, FileUp, Flame, FolderGit2, Globe2, Heart, History, House, Keyboard, Layers, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, Monitor, MonitorPlay, Moon, Mountain, Music2, Newspaper, Play, Plus, Radar, Radio, RefreshCw, Search, Settings2, ShieldCheck, Shuffle, Smile, Sparkles, Square, Sun, Trash2, Trophy, Tv, Upload, Volleyball, X } from 'lucide-react';
 import ChannelCard, { ChannelSkeleton, navigateChannelGrid } from './components/ChannelCard.jsx';
 import ImportDialog from './components/ImportDialog.jsx';
 import Modal from './components/Modal.jsx';
