@@ -119,6 +119,13 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Pages tetap dapat menampilkan aplikasi bila Vercel bermasalah, tetapi sumber yang memerlukan relay Vercel **tidak** menjadi cadangan server yang independen; gunakan sumber langsung yang kompatibel atau relay/server kustom yang terpisah. Pembatasan penyedia, DRM, dan codec tetap berlaku di kedua situs. Pada pemutaran HLS bawaan perangkat, manifest yang tidak dapat dibaca aplikasi secara langsung atau lewat relay tidak selalu dapat diperiksa; identitas semua siaran tidak dapat dijamin.
 - Vercel meneruskan segmen video sebagai stream, bukan menyimpannya permanen dalam memori, tetapi tiap penonton menambah permintaan dan transfer. Perhatikan terutama **Fast Origin Transfer** dan **Fast Data Transfer**, serta batas fungsi paket Anda; gunakan bitrate lebih rendah untuk mengurangi pemakaian. Angka penggunaan dapat mencakup seluruh proyek dalam tim.
 
+### Relay Cloudflare Workers (didahulukan)
+
+- `worker/index.js` adalah relay setara `api/relay.js` untuk Cloudflare Workers: meneruskan CORS/HTTP, menyalin header penyedia, mengikuti redirect, membuka manifest Oxygen, dan menulis ulang URI playlist HLS agar segmen tetap lewat relay.
+- Deploy: `npx wrangler deploy` dengan `wrangler.toml`, atau tempel isi `worker/index.js` di editor Worker pada dashboard Cloudflare lalu **Deploy**. Uji cepat: `https://<worker>/?ping=1` harus menjawab `{"ok":true,"relay":"tivora-workers"}`.
+- Urutan relay pada build milik proyek ini: **Cloudflare Workers → relay same-origin Vercel → relay kustom pengguna → relay Pages Vercel**. Build Pages memasang `__TIVORA_CLOUDFLARE_RELAY__`; instance di luar `putra1996.github.io/Free-TV` dan `free-tv*.vercel.app` tidak memakai Worker ini agar kuota gratis tidak terpakai proyek lain. URL dapat diganti lewat `localStorage['tivora.cloudflare-relay-url.v1']` atau konstanta `CLOUDFLARE_RELAY_DEFAULT` di `src/lib/https-relay.js`.
+- Worker menolak `Origin` situs lain (kecuali ditambahkan lewat variabel `ALLOWED_ORIGINS`), host privat/loopback, dan URL yang menunjuk ke dirinya sendiri. Permintaan tanpa `Origin` (pemutar native/IPK) tetap dilayani, sehingga relay ini **bukan** autentikasi — siapa pun yang tahu URL-nya secara langsung masih dapat memakainya. Pantau kuota 100.000 permintaan/hari di dashboard Cloudflare.
+
 ## Keamanan dan privasi
 
 - Hanya sumber HTTP/HTTPS publik; tidak menerima alamat LAN, loopback, link-local, embedded credentials, atau protokol file.

@@ -5,6 +5,14 @@ import { unplayableHlsManifest, unplayableHlsUrl } from '../../lib/hls-validatio
 const RELAY_STORAGE_KEY = 'tivora.relay-url.v1';
 const PAGES_RELAY_ENABLED_KEY = 'tivora.pages-relay-enabled.v1';
 const PAGES_PLAYBACK_RELAY = 'https://free-tv-seven.vercel.app/api/relay';
+// Cloudflare Workers relay — primary. Set via localStorage key below or edit
+// this constant after deploying your Worker at workers.yourdomain.com.
+const CLOUDFLARE_RELAY_STORAGE_KEY = 'tivora.cloudflare-relay-url.v1';
+// Deployed Worker for this project. Only the owner's published builds opt in
+// (via the __TIVORA_CLOUDFLARE_RELAY__ build flag) so forks do not silently
+// spend this account's free Workers quota.
+const CLOUDFLARE_RELAY_DEFAULT = 'https://lively-meadow-c248.puraputra04.workers.dev';
+let cloudflareRelayUrlInMemory = '';
 const AUTO_RELAY_HOST_RE = /(?:^|\.)(?:dens\.tv|rctiplus\.id|mncnow\.id|visionplus\.id|mm\.oxygen\.id|oxygen\.id|cnnindonesia\.com|cnbcindonesia\.com|detik\.com)$/i;
 const OXYGEN_HOST_RE = /(?:^|\.)(?:mm\.oxygen\.id|oxygen\.id)$/i;
 const OXYGEN_AES_KEY_BYTES = new TextEncoder().encode('oxygenmultimedia');
@@ -145,7 +153,42 @@ export function getPagesPlaybackRelayUrl() {
   return hasPagesRelayOption() && isPagesRelayEnabled() ? PAGES_PLAYBACK_RELAY : '';
 }
 
+export function hasDefaultCloudflareRelay() {
+  if (globalThis.__TIVORA_CLOUDFLARE_RELAY__ !== true || typeof globalThis.location === 'undefined') return false;
+  const { protocol, hostname, pathname } = globalThis.location;
+  if (protocol !== 'https:') return false;
+  const host = String(hostname || '').toLowerCase();
+  if (host === 'putra1996.github.io' && /^\/Free-TV(?:\/|$)/.test(String(pathname || ''))) return true;
+  return /^free-tv[a-z0-9-]*\.vercel\.app$/.test(host);
+}
+
+export function getCloudflareRelayUrl() {
+  try {
+    const stored = globalThis.localStorage?.getItem(CLOUDFLARE_RELAY_STORAGE_KEY);
+    if (stored) return stored.trim();
+  } catch {}
+  if (cloudflareRelayUrlInMemory) return cloudflareRelayUrlInMemory;
+  return hasDefaultCloudflareRelay() ? CLOUDFLARE_RELAY_DEFAULT : '';
+}
+
+export function setCloudflareRelayUrl(url) {
+  cloudflareRelayUrlInMemory = String(url || '').trim();
+  try {
+    if (cloudflareRelayUrlInMemory) {
+      globalThis.localStorage?.setItem(CLOUDFLARE_RELAY_STORAGE_KEY, cloudflareRelayUrlInMemory);
+    } else {
+      globalThis.localStorage?.removeItem(CLOUDFLARE_RELAY_STORAGE_KEY);
+    }
+  } catch {}
+  resetRelayState();
+  return cloudflareRelayUrlInMemory;
+}
+
 export function getPlaybackEdgeRelayUrl() {
+  // Cloudflare Workers comes first so the free Workers quota absorbs playback
+  // traffic and the Vercel deployment stays available as a last resort.
+  const cloudflare = getCloudflareRelayUrl();
+  if (cloudflare) return cloudflare;
   const sameOrigin = getSameOriginEdgeRelayUrl();
   if (sameOrigin) return sameOrigin;
   // A viewer's explicit custom relay takes precedence over the Pages fallback.
@@ -156,14 +199,14 @@ export function hasCapableStreamRelay() {
   return Boolean(getCustomRelayUrl() || getPlaybackEdgeRelayUrl());
 }
 
-// Avoid generating Vercel traffic for Pages' periodic background status checks.
-// A manual scan or an actual playback may still use the Pages fallback.
+// Cloudflare Workers is cheap enough for periodic status checks; the Vercel
+// fallbacks stay reserved for actual playback.
 export function hasBackgroundProbeRelay() {
-  return Boolean(getCustomRelayUrl() || getSameOriginEdgeRelayUrl());
+  return Boolean(getCustomRelayUrl() || getCloudflareRelayUrl() || getSameOriginEdgeRelayUrl());
 }
 
 export function usesPagesFallbackRelay() {
-  return Boolean(getPagesPlaybackRelayUrl() && !getCustomRelayUrl() && !getSameOriginEdgeRelayUrl());
+  return Boolean(getPagesPlaybackRelayUrl() && !getCloudflareRelayUrl() && !getCustomRelayUrl() && !getSameOriginEdgeRelayUrl());
 }
 
 export function requiresRelayAutoHeaders(rawUrl = '') {

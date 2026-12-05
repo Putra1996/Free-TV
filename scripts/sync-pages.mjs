@@ -23,6 +23,7 @@ fs.copyFileSync(path.join(distDir, cssMatch[1]), path.join(pagesDir, 'app.css'))
 const bootCode = [
   'globalThis.__TIVORA_STATIC_HOST__ = true;',
   'globalThis.__TIVORA_PAGES_RELAY__ = true;',
+  'globalThis.__TIVORA_CLOUDFLARE_RELAY__ = true;',
   "globalThis.__TIVORA_ASSET_BASE__ = new URL('../public/', import.meta.url).href;",
   `import('./${jsMatch[1]}');`,
   '',
