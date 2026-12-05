@@ -3256,12 +3256,13 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .player-modal-expanded .player-channel-sidebar > header,
 .player-modal-expanded .player-search { flex: 0 0 auto; }
 
-/* Panel kualitas melayang di atas video agar tidak perlu menggulir. */
-.player-modal-expanded .quality-panel.floating {
+/* Panel kualitas melayang di atas video agar tidak perlu menggulir (kedua mode kartu). */
+.video-stage .quality-panel.floating {
   right: 14px;
   bottom: 66px;
   width: 360px;
-  max-height: calc(100% - 90px);
+  max-width: calc(100% - 28px);
+  max-height: calc(100% - 92px);
   z-index: 20;
 }
 
