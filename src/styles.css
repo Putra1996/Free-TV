@@ -3276,3 +3276,23 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   .player-modal-expanded .player-channel-sidebar { display: block; }
   .player-modal-expanded .player-channel-list { max-height: 46dvh; }
 }
+
+/* Panel melayang di atas video: kualitas & statistik streaming.
+   Keduanya menutup otomatis dan muncul lagi ketika area video diklik. */
+.video-stage .stream-diagnostics.floating {
+  position: absolute;
+  right: 14px;
+  bottom: 66px;
+  z-index: 19;
+  width: 360px;
+  max-width: calc(100% - 28px);
+  max-height: calc(100% - 92px);
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  background: #172114;
+  border-radius: 9px;
+  box-shadow: 0 18px 50px #000a;
+}
+.stream-diagnostics .diagnostics-actions { display: flex; align-items: center; gap: 8px; }
+.panel-auto-hint { display: block; margin-top: 10px; font-size: 9px; line-height: 1.7; letter-spacing: .03em; color: #7e9369; }
