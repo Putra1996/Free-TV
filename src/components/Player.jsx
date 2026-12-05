@@ -12,6 +12,7 @@ import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, ext
 
 const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v2';
 const PANEL_AUTO_HIDE_MS = 5000;
+const CONTROLS_AUTO_HIDE_MS = 4000;
 // The player opens edge-to-edge by default; the header button still shrinks it
 // back to the compact card, and the choice is remembered per device.
 function readExpandedPlayer() {
@@ -121,7 +122,7 @@ function Diagnostics({ state, onDownload, onClose, floating = false, autoHideSec
         {entries.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
       </div>
       <p>Diukur pada pemutar ini. Estimasi bandwidth bukan hasil tes kecepatan internet. Ekspor tidak menyertakan URL, token playlist, atau identitas sesi.</p>
-      {floating && <small className="panel-auto-hint">Panel menutup otomatis{autoHideSeconds > 0 ? ` dalam ${autoHideSeconds} detik` : ''} · klik video untuk membuka lagi.</small>}
+      {floating && <small className="panel-auto-hint">Panel menutup otomatis{autoHideSeconds > 0 ? ` dalam ${autoHideSeconds} detik` : ''} · klik di layar untuk menutup.</small>}
     </section>
   );
 }
@@ -178,6 +179,9 @@ export default function Player({ channel, communityListingStale = false, channel
   const [zapDigits, setZapDigits] = useState('');
   const [panelActivity, setPanelActivity] = useState(0);
   const [panelCountdown, setPanelCountdown] = useState(0);
+  const [controlsVisible, setControlsVisible] = useState(true);
+  const controlsTimerRef = useRef(null);
+  const lastActivityRef = useRef(0);
   const panelGuardUntilRef = useRef(0);
 
   // Google Cast / Chromecast state
@@ -713,6 +717,36 @@ export default function Player({ channel, communityListingStale = false, channel
 
   const keepPanelsAlive = () => setPanelActivity(count => count + 1);
 
+  // Bilah kontrol (putar, volume, kualitas, layar penuh) menyembunyikan diri
+  // setelah beberapa detik menonton, dan muncul lagi saat layar disentuh atau
+  // kursor digerakkan — seperti pemutar video pada umumnya.
+  const idleHideEligible = status === 'playing' && !playback.paused && !isBusy && !qualityOpen && !statsOpen;
+
+  const armControlsTimer = useCallback(() => {
+    clearTimeout(controlsTimerRef.current);
+    if (!idleHideEligible) { setControlsVisible(true); return; }
+    controlsTimerRef.current = setTimeout(() => setControlsVisible(false), CONTROLS_AUTO_HIDE_MS);
+  }, [idleHideEligible]);
+
+  const wakeControls = useCallback(() => {
+    setControlsVisible(true);
+    const now = Date.now();
+    if (now - lastActivityRef.current < 400) return;
+    lastActivityRef.current = now;
+    armControlsTimer();
+  }, [armControlsTimer]);
+
+  useEffect(() => {
+    armControlsTimer();
+    return () => { clearTimeout(controlsTimerRef.current); };
+  }, [armControlsTimer]);
+
+  useEffect(() => {
+    const onKey = () => wakeControls();
+    globalThis.addEventListener?.('keydown', onKey);
+    return () => globalThis.removeEventListener?.('keydown', onKey);
+  }, [wakeControls]);
+
   // Klik pada video: buka panel, klik berikutnya menutupnya lagi. Selama ~350 ms
   // setelah panel terbuka, klik di dalam panel diabaikan agar klik kedua yang
   // dimaksudkan untuk menutup tidak ikut memilih kualitas.
@@ -728,16 +762,12 @@ export default function Player({ channel, communityListingStale = false, channel
     if (!target?.closest) return;
     // Interaksi di dalam panel menjaga panel tetap terbuka (timer diulang).
     if (target.closest('.quality-panel, .stream-diagnostics')) { keepPanelsAlive(); return; }
-    if (target.closest('button, a, input, select, textarea, label, .video-controls')) return;
+    if (target.closest('button, a, input, select, textarea, label, .video-controls')) { wakeControls(); return; }
+    wakeControls();
     if (qualityOpen || statsOpen) {
       setQualityOpen(false);
       setStatsOpen(false);
-      return;
     }
-    setStatsOpen(false);
-    setQualityOpen(true);
-    panelGuardUntilRef.current = Date.now() + 350;
-    keepPanelsAlive();
   };
 
   const statsPanel = floating => (
@@ -864,7 +894,7 @@ export default function Player({ channel, communityListingStale = false, channel
 
       <div className="player-layout">
         <div className="player-main">
-          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''}`} ref={stageRef} role="region" aria-label="Area video" onClick={onStageClick} onClickCapture={onStageClickCapture}>
+          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''} ${controlsVisible ? '' : 'controls-idle'}`} ref={stageRef} role="region" aria-label="Area video" onClick={onStageClick} onClickCapture={onStageClickCapture} onPointerMove={wakeControls} onPointerDown={wakeControls}>
             <video ref={videoRef} playsInline referrerPolicy="no-referrer" />
 
             {zapDigits && (

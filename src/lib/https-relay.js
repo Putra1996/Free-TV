@@ -13,7 +13,13 @@ const CLOUDFLARE_RELAY_STORAGE_KEY = 'tivora.cloudflare-relay-url.v1';
 // spend this account's free Workers quota.
 const CLOUDFLARE_RELAY_DEFAULT = 'https://lively-meadow-c248.puraputra04.workers.dev';
 let cloudflareRelayUrlInMemory = '';
-const AUTO_RELAY_HOST_RE = /(?:^|\.)(?:dens\.tv|rctiplus\.id|mncnow\.id|visionplus\.id|mm\.oxygen\.id|oxygen\.id|cnnindonesia\.com|cnbcindonesia\.com|detik\.com)$/i;
+// Host yang WAJIB lewat relay karena menolak permintaan tanpa Referer/Origin.
+// live.cnnindonesia.com & live.cnbcindonesia.com (CNN Indonesia, CNBC Indonesia,
+// Trans TV, Trans7) sengaja TIDAK dipaksa relay: keduanya menerima permintaan
+// langsung, sehingga pemutar mencoba direct dulu dan hanya memakai relay bila
+// direct gagal (CORS/403) — menghemat kuota sekaligus menghindari Referer relay
+// yang membuat siaran Trans ditolak.
+const AUTO_RELAY_HOST_RE = /(?:^|\.)(?:dens\.tv|rctiplus\.id|mncnow\.id|visionplus\.id|mm\.oxygen\.id|oxygen\.id|detik\.com)$/i;
 const OXYGEN_HOST_RE = /(?:^|\.)(?:mm\.oxygen\.id|oxygen\.id)$/i;
 const OXYGEN_AES_KEY_BYTES = new TextEncoder().encode('oxygenmultimedia');
 const OXYGEN_ENCRYPTED_RE = /^([A-Za-z0-9+/=\r\n_-]{24,}):([A-Za-z0-9+/=\r\n_-]{16,32})$/;
