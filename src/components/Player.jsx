@@ -24,7 +24,7 @@ function writeExpandedPlayer(value) {
   try { globalThis.localStorage?.setItem(EXPANDED_PLAYER_KEY, value ? '1' : '0'); } catch {}
 }
 function readCompactViewport() {
-  try { return Boolean(globalThis.matchMedia?.('(max-width: 900px)')?.matches); } catch { return false; }
+  try { return Boolean(globalThis.matchMedia?.('(max-width: 640px)')?.matches); } catch { return false; }
 }
 
 const ASPECT_MODES = [
@@ -576,7 +576,7 @@ export default function Player({ channel, communityListingStale = false, channel
   }, [notify, viewportFullscreen]);
 
   useEffect(() => {
-    const query = globalThis.matchMedia?.('(max-width: 900px)');
+    const query = globalThis.matchMedia?.('(max-width: 640px)');
     if (!query) return undefined;
     const update = event => setCompactViewport(event.matches);
     query.addEventListener?.('change', update);
@@ -666,21 +666,18 @@ export default function Player({ channel, communityListingStale = false, channel
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  // In the wide card the quality panel floats over the video, so it is visible
-  // without scrolling; small screens keep the inline panel.
-  const floatingQuality = fullscreen || (expanded && !compactViewport);
+  // The quality panel always floats over the video so it never requires a scroll
+  // — in both the wide card and the compact card. Only genuinely narrow screens
+  // (phones, or a docked DevTools panel) fall back to the inline panel.
+  const floatingQuality = fullscreen || !compactViewport;
 
   const openQualityPanel = useCallback(() => {
     setQualityOpen(previous => {
       const next = !previous;
       if (next && floatingQuality) {
-        const stage = stageRef.current;
-        const scroller = stage?.closest('.player-main');
-        if (scroller && stage) {
-          const rect = stage.getBoundingClientRect();
-          const view = globalThis.innerHeight || rect.bottom;
-          if (rect.bottom < 140 || rect.top > view - 140) stage.scrollIntoView?.({ block: 'nearest' });
-        }
+        // The popover is anchored inside the video, so make sure the video itself
+        // is on screen when the panel is opened from below (compact card).
+        stageRef.current?.scrollIntoView?.({ block: 'nearest' });
       }
       return next;
     });
@@ -889,7 +886,7 @@ export default function Player({ channel, communityListingStale = false, channel
                 <span />{playback.isLive ? 'LIVE' : 'VIDEO'}
               </button>
               <div className="control-spacer" />
-              <button className={`player-quality-button ${qualityOpen ? 'active' : ''}`} ref={qualityButtonRef} aria-label="Kualitas streaming" aria-expanded={qualityOpen} onClick={() => setQualityOpen(previous => !previous)}>
+              <button className={`player-quality-button ${qualityOpen ? 'active' : ''}`} ref={qualityButtonRef} aria-label="Kualitas streaming" aria-expanded={qualityOpen} onClick={openQualityPanel}>
                 <SlidersHorizontal size={16} />
                 <span>{playback.height && aligned ? `${playback.height}p` : 'Kualitas'}</span>
                 <ChevronDown size={12} />
