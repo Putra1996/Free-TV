@@ -22,7 +22,7 @@ try {
   const health = await (await fetch(`${base}/api/health`)).json();
   assert.equal(health.ok, true);
   const html = await (await fetch(base)).text();
-  assert.match(html, /Tivora/);
+  assert.match(html, /Putra|Tivora/);
   const asset = /src="([^"]+\.js)"/.exec(html)?.[1];
   assert.ok(asset, 'Built JavaScript entry exists');
   assert.equal((await fetch(base + asset)).status, 200);

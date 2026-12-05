@@ -89,7 +89,7 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
       enabled: true,
     });
   }
-  throw new Error('Fitur ini memerlukan mode server Tivora.');
+  throw new Error('Fitur ini memerlukan mode server Putra.');
 }
 
 export async function api(path, data, signal, fetchImpl = globalThis.fetch) {

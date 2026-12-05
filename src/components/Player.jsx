@@ -171,6 +171,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const [sleepMinutes, setSleepMinutes] = useState(0);
   const [sleepRemainingMin, setSleepRemainingMin] = useState(0);
   const [zapDigits, setZapDigits] = useState('');
+  const [qualityActivity, setQualityActivity] = useState(0);
 
   // Google Cast / Chromecast state
   const [castAvailable, setCastAvailable] = useState(false);
@@ -683,6 +684,23 @@ export default function Player({ channel, communityListingStale = false, channel
     });
   }, [floatingQuality]);
 
+  // Panel kualitas menutup diri setelah beberapa detik agar tidak menutupi video,
+  // dan muncul kembali saat area video diklik.
+  useEffect(() => {
+    if (!qualityOpen) return undefined;
+    const timer = setTimeout(() => setQualityOpen(false), 7000);
+    return () => clearTimeout(timer);
+  }, [qualityOpen, qualityActivity]);
+
+  const onStagePointerDown = event => {
+    const target = event.target;
+    if (!target?.closest) return;
+    // Interaksi di dalam panel menjaga panel tetap terbuka (timer diulang).
+    if (target.closest('.quality-panel')) { setQualityActivity(count => count + 1); return; }
+    if (target.closest('button, a, input, select, textarea, label, .video-controls')) return;
+    setQualityOpen(previous => !previous);
+  };
+
   const qualityPanel = floating => (
     <QualityPanel
       key={channel.id}
@@ -718,7 +736,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const playerEyebrowDetail = communityEvent ? 'ACARA KOMUNITAS · XOILAC'
     : isLiveEventChannel(channel) && playerLiveMeta.repoSources.length > 0
       ? playerLiveMeta.repoSources.join(' / ').toUpperCase()
-      : 'PEMUTAR TIVORA';
+      : 'PEMUTAR PUTRA';
 
   return (
     <Modal title={`Pemutar ${channel.name}`} onClose={onClose} onBack={handleBack} closeOnBackdrop={false} hideHeader className={`player-modal ${expanded ? 'player-modal-expanded' : ''} ${viewportFullscreen ? 'player-modal-viewport' : ''}`}>
@@ -796,7 +814,7 @@ export default function Player({ channel, communityListingStale = false, channel
 
       <div className="player-layout">
         <div className="player-main">
-          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''}`} ref={stageRef} role="region" aria-label="Area video">
+          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''}`} ref={stageRef} role="region" aria-label="Area video" onPointerDown={onStagePointerDown}>
             <video ref={videoRef} playsInline referrerPolicy="no-referrer" />
 
             {zapDigits && (

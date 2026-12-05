@@ -160,7 +160,7 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
           </div>
         </div>
       )}
-      <div className="import-note"><ShieldCheck size={16} /><p>Gunakan playlist yang Anda miliki izin untuk akses. Tivora tidak menyediakan atau menjual siaran TV.</p></div>
+      <div className="import-note"><ShieldCheck size={16} /><p>Gunakan playlist yang Anda miliki izin untuk akses. Putra tidak menyediakan atau menjual siaran TV.</p></div>
       <div className="modal-actions"><button type="button" className="button button-ghost" onClick={onClose} disabled={busy}>Batal</button><button type="submit" className="button button-primary" disabled={busy}>{busy ? <LoaderCircle size={17} className="spin" /> : <Plus size={17} />}{busy ? 'Membaca playlist…' : 'Tambahkan playlist'}</button></div>
     </form>
   </Modal>;
