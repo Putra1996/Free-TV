@@ -3557,3 +3557,65 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   content-visibility: auto;
   contain-intrinsic-size: 208px;
 }
+
+/* Layar penuh perangkat: pastikan video dan bilah kontrol selalu memenuhi
+   layar tanpa bergantung pada flex/overflow induknya (penyebab bilah kontrol
+   terdorong keluar layar di sebagian browser TV). */
+.player-layout:fullscreen,
+.player-layout:-webkit-full-screen {
+  position: relative;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000;
+}
+.player-layout:fullscreen .player-main,
+.player-layout:-webkit-full-screen .player-main,
+.player-layout:fullscreen .player-main > .video-stage,
+.player-layout:-webkit-full-screen .player-main > .video-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: auto;
+}
+.player-layout:fullscreen .player-main,
+.player-layout:-webkit-full-screen .player-main { display: block; }
+.player-layout:fullscreen .video-controls,
+.player-layout:-webkit-full-screen .video-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 12;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+.player-layout:fullscreen .video-live-label,
+.player-layout:-webkit-full-screen .video-live-label { z-index: 11; }
+
+/* Tombol kecil pemuncul bilah kontrol ketika sedang tersembunyi di layar penuh. */
+.controls-restore {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 13;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 30px;
+  border: 1px solid #4d6338;
+  border-radius: 7px;
+  background: #1d281ac9;
+  color: #dfeccc;
+  cursor: pointer;
+}
+.controls-restore:hover,
+.controls-restore:focus-visible { background: #33452a; color: var(--accent); }
