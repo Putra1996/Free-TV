@@ -916,15 +916,16 @@ export default function Player({ channel, communityListingStale = false, channel
     });
   }
 
-  // Di layar penuh daftar hanya muncul lewat tombol "Daftar" (gerakan kursor
-  // akan terus membukanya kalau dibiarkan, menutupi tayangan).
-  const wakeChannels = useCallback(() => {
-    if (viewportFullscreenRef.current) return;
-    channelsHiderRef.current?.wake();
-  }, []);
+  // Daftar muncul saat ada interaksi (kursor/sentuhan/tombol) lalu menyembunyi
+  // sendiri — termasuk di layar penuh, seperti bilah kontrol.
+  const wakeChannels = useCallback(() => { channelsHiderRef.current?.wake(); }, []);
   const revealChannels = useCallback(() => { channelsHiderRef.current?.wake(); }, []);
   const keepChannelsAlive = useCallback(() => { channelsHiderRef.current?.wake(); }, []);
   const hideChannels = useCallback(() => { channelsHiderRef.current?.hideNow(); }, []);
+  const pickChannel = useCallback(next => {
+    onPlay(next);
+    if (viewportFullscreenRef.current) channelsHiderRef.current?.hideNow();
+  }, [onPlay]);
   const holdChannels = useCallback(held => { channelsHiderRef.current?.hold(held); }, []);
 
   useEffect(() => {
@@ -933,11 +934,10 @@ export default function Player({ channel, communityListingStale = false, channel
 
   useEffect(() => { channelsVisibleRef.current = channelsVisible; }, [channelsVisible]);
 
-  // Masuk layar penuh: daftar langsung disembunyikan (layar bersih), keluar: tampil lagi.
+  // Masuk layar penuh: daftar tampil sebentar lalu menyembunyi sendiri.
   useEffect(() => {
     viewportFullscreenRef.current = viewportFullscreen;
-    if (viewportFullscreen) channelsHiderRef.current?.hideNow();
-    else channelsHiderRef.current?.showNow();
+    channelsHiderRef.current?.showNow();
   }, [viewportFullscreen]);
 
   useEffect(() => () => { channelsHiderRef.current?.dispose(); }, []);
@@ -961,8 +961,6 @@ export default function Player({ channel, communityListingStale = false, channel
   const onStageClick = event => {
     const target = event.target;
     if (!target?.closest) return;
-    // Di layar penuh, sentuhan di video menutup daftar saluran yang sedang terbuka.
-    if (viewportFullscreenRef.current && channelsVisibleRef.current) { hideChannels(); return; }
     // Interaksi di dalam panel menjaga panel tetap terbuka (timer diulang).
     if (target.closest('.quality-panel, .stream-diagnostics')) { keepPanelsAlive(); return; }
     if (target.closest('button, a, input, select, textarea, label, .video-controls')) { wakeControls(); return; }
@@ -1286,7 +1284,7 @@ export default function Player({ channel, communityListingStale = false, channel
             <span>Daftar</span>
           </button>
         )}
-        <PlayerChannels channels={channels} selectedId={channel.id} healthStatuses={healthStatuses} onPlay={onPlay} onWarm={warmChannel} onInteract={keepChannelsAlive} onHoldChange={holdChannels} overlay={viewportFullscreen} onClose={hideChannels} />
+        <PlayerChannels channels={channels} selectedId={channel.id} healthStatuses={healthStatuses} onPlay={pickChannel} onWarm={warmChannel} onInteract={keepChannelsAlive} onHoldChange={holdChannels} overlay={viewportFullscreen} onClose={hideChannels} />
       </div>
     </Modal>
   );
