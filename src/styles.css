@@ -3619,3 +3619,30 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 }
 .controls-restore:hover,
 .controls-restore:focus-visible { background: #33452a; color: var(--accent); }
+
+/* Di layar penuh, panel Daftar Saluran tidak boleh menutupi bilah kontrol
+   (kualitas, statistik, PiP, rasio, layar penuh) — bilah kontrol dinaikkan
+   di atas panel, dan panel berhenti di atas bilah supaya tombol tetap bisa
+   diklik. */
+.player-layout:fullscreen .video-controls,
+.player-layout:-webkit-full-screen .video-controls,
+.player-modal-viewport .video-controls {
+  z-index: 52;
+}
+.player-layout:fullscreen .player-channel-sidebar,
+.player-layout:-webkit-full-screen .player-channel-sidebar,
+.player-modal-viewport .player-channel-sidebar {
+  bottom: 66px;
+  max-height: calc(100% - 66px);
+  z-index: 45;
+}
+.player-layout:fullscreen .player-channel-sidebar > header .sidebar-close,
+.player-modal-viewport .player-channel-sidebar > header .sidebar-close { display: inline-flex; }
+
+/* Panel kualitas & statistik harus di atas panel daftar saat dibuka. */
+.player-layout:fullscreen .video-stage .quality-panel.floating,
+.player-layout:fullscreen .video-stage .stream-diagnostics.floating,
+.player-modal-viewport .video-stage .quality-panel.floating,
+.player-modal-viewport .video-stage .stream-diagnostics.floating {
+  z-index: 60;
+}
