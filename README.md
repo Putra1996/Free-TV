@@ -119,6 +119,15 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Pages tetap dapat menampilkan aplikasi bila Vercel bermasalah, tetapi sumber yang memerlukan relay Vercel **tidak** menjadi cadangan server yang independen; gunakan sumber langsung yang kompatibel atau relay/server kustom yang terpisah. Pembatasan penyedia, DRM, dan codec tetap berlaku di kedua situs. Pada pemutaran HLS bawaan perangkat, manifest yang tidak dapat dibaca aplikasi secara langsung atau lewat relay tidak selalu dapat diperiksa; identitas semua siaran tidak dapat dijamin.
 - Vercel meneruskan segmen video sebagai stream, bukan menyimpannya permanen dalam memori, tetapi tiap penonton menambah permintaan dan transfer. Perhatikan terutama **Fast Origin Transfer** dan **Fast Data Transfer**, serta batas fungsi paket Anda; gunakan bitrate lebih rendah untuk mengurangi pemakaian. Angka penggunaan dapat mencakup seluruh proyek dalam tim.
 
+### Chromecast / Google Cast
+
+- Tombol **Cast** di header pemutar mengirim siaran ke TV lewat Default Media Receiver (`CC1AD845`).
+- Perangkat Cast mengambil alamat siaran **sendiri, tanpa header dari aplikasi**. Karena itu URL dibungkus relay https absolut (`…/api/relay?url=…&rewrite=1`) beserta `referer`/`origin`/`ua` bila kanal membutuhkannya. Relay yang menyuntikkan header ke CDN, dan Worker/Vercel menulis ulang playlist serta segmen agar seluruh tarikan melewati relay — tanpa ini TV hanya menampilkan logo di layar hitam.
+- Kanal yang memang bisa diputar langsung (https tanpa header) dikirim apa adanya supaya hemat kuota relay.
+- **Failover berlapis**: tiap kanal dicoba pada relay utama (Worker Cloudflare) lalu relay cadangan (Vercel), kemudian server kanal berikutnya. Kegagalan yang muncul *setelah* load (layar hitam) dideteksi dari status media pemutar dan langsung dialihkan ke percobaan berikutnya.
+- Kanal ber-DRM (Widevine) dan kanal Oxygen terenkripsi tidak mungkin diputar TV; pemutar menampilkan alasannya, bukan layar hitam.
+- Penyusunan URL ada di `src/lib/cast-media.js`, diuji di `tests/unit/cast-media.test.mjs`. Syarat di sisi pengguna: TV dan relay harus terjangkau dari internet (bukan localhost).
+
 ### Auto-hide bilah kontrol & daftar saluran
 
 - Saat siaran berjalan, **bilah kontrol** (putar, volume, LIVE, kualitas, statistik, layar penuh) memudar setelah **4 detik** dan muncul lagi saat kursor bergerak, layar disentuh, atau keyboard ditekan.
