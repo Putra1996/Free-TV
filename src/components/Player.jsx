@@ -106,7 +106,7 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
   );
 });
 
-function Diagnostics({ state, onDownload, onClose, floating = false, autoHideSeconds = 0 }) {
+function Diagnostics({ state, cast = null, onDownload, onClose, floating = false, autoHideSeconds = 0 }) {
   const metrics = state.metrics;
   const entries = [
     ['Resolusi aktual', state.height ? `${state.width} × ${state.height}` : 'Belum tersedia'],
@@ -132,6 +132,26 @@ function Diagnostics({ state, onDownload, onClose, floating = false, autoHideSec
       <div className="diagnostic-grid">
         {entries.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
       </div>
+      {cast?.phase && (
+        <div className="diagnostic-cast">
+          <span>Chromecast</span>
+          <strong>
+            {cast.phase === 'playing' ? 'Diputar di TV'
+              : cast.phase === 'loading' ? `Mengirim ke TV (${cast.attempt}/${cast.total})`
+                : cast.phase === 'timeout' ? 'TV tidak mulai memutar'
+                  : cast.phase === 'connect' ? 'Menyiapkan percobaan'
+                    : 'Gagal di TV'}
+            {cast.reason ? ` · ${cast.reason}` : ''}
+            {cast.viaRelay === true ? ' · lewat relay' : cast.viaRelay === false ? ' · langsung' : ''}
+          </strong>
+          {cast.url && (
+            <div className="diagnostic-cast-url">
+              <code title={cast.url}>{cast.url}</code>
+              <button type="button" className="text-button" onClick={() => { try { navigator.clipboard?.writeText(cast.url); } catch {} }}>Salin URL</button>
+            </div>
+          )}
+        </div>
+      )}
       <p>Diukur pada pemutar ini. Estimasi bandwidth bukan hasil tes kecepatan internet. Ekspor tidak menyertakan URL, token playlist, atau identitas sesi.</p>
       {floating && <small className="panel-auto-hint">Panel menutup otomatis{autoHideSeconds > 0 ? ` dalam ${autoHideSeconds} detik` : ''} · klik di layar untuk menutup.</small>}
     </section>
@@ -206,6 +226,9 @@ export default function Player({ channel, communityListingStale = false, channel
   const castSdkLoadedRef = useRef(false);
   const castLoaderRef = useRef(null);
   const castLoadedChannelRef = useRef(null);
+  const castWatchdogRef = useRef(null);
+  const castReportRef = useRef(null);
+  const [castReport, setCastReport] = useState(null);
 
   const RECEIVER_APP_ID = 'CC1AD845'; // Default media receiver app ID
 
@@ -335,6 +358,21 @@ export default function Player({ channel, communityListingStale = false, channel
     }
   }, [channel, notify]);
 
+  const reportCast = useCallback(patch => {
+    const next = { ...(castReportRef.current || {}), ...patch, at: new Date().toISOString() };
+    castReportRef.current = next;
+    setCastReport(next);
+  }, []);
+
+  const clearCastWatchdog = useCallback(() => {
+    if (castWatchdogRef.current) {
+      clearTimeout(castWatchdogRef.current);
+      castWatchdogRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => { clearTimeout(castWatchdogRef.current); }, []);
+
   // Kirim satu percobaan (kanal + relay) ke TV. URL selalu absolut & https
   // karena perangkat Cast mengambilnya sendiri tanpa header dari aplikasi.
   const loadCastCandidate = useCallback((session, attempt, attempts, index) => {
@@ -345,12 +383,24 @@ export default function Player({ channel, communityListingStale = false, channel
       headers: candidate.headers,
       relays: attempt.relays,
       sameOriginRelay: attempt.sameOriginRelay,
+      forceDirect: Boolean(attempt.direct),
     });
     if (!media.ok) {
       notify(media.reason, 'error');
+      reportCast({ phase: 'error', reason: media.reason, channel: candidate.name });
       return Promise.resolve(false);
     }
+    reportCast({
+      phase: 'loading',
+      channel: candidate.name,
+      url: media.url,
+      viaRelay: media.viaRelay,
+      attempt: index + 1,
+      total: attempts.length,
+      reason: '',
+    });
     const tryNext = reason => {
+      clearCastWatchdog();
       const nextIndex = index + 1;
       if (nextIndex < attempts.length) {
         const next = attempts[nextIndex];
@@ -372,26 +422,47 @@ export default function Player({ channel, communityListingStale = false, channel
       const request = new chrome.cast.media.LoadRequest(mediaInfo);
       return session.load(request).then(castMedia => {
         castLoadedChannelRef.current = candidate.id;
+        clearCastWatchdog();
         // Pantau kegagalan pemutaran di TV (bukan hanya kegagalan load) agar
         // layar hitam dialihkan ke server/relay lain alih-alih diam saja.
         if (castMedia?.addUpdateListener) {
           const onUpdate = updated => {
             if (!updated) return;
+            const playing = updated.playerState === chrome.cast.media.PlayerState.PLAYING
+              || Number(updated.currentTime || 0) > 0.4;
+            if (playing) {
+              clearCastWatchdog();
+              if (castReportRef.current?.phase !== 'playing') {
+                reportCast({ phase: 'playing', reason: '', channel: candidate.name });
+              }
+            }
             const failed = updated.playerState === chrome.cast.media.PlayerState.IDLE
               && updated.idleReason === chrome.cast.media.IdleReason.ERROR;
             if (!failed) return;
             try { updated.removeUpdateListener?.(onUpdate); } catch {}
+            reportCast({ phase: 'error', reason: `idle:${updated.idleReason || 'ERROR'}`, channel: candidate.name });
             tryNext(`TV gagal memutar ${candidate.name}.`);
           };
           castMedia.addUpdateListener(onUpdate);
         }
+        // Gejala "hanya logo": receiver menerima media tetapi tidak pernah
+        // mulai memutar dan tidak melaporkan error. Setelah 12 detik, coba
+        // percobaan berikutnya (relay lain / server lain / URL langsung).
+        clearCastWatchdog();
+        castWatchdogRef.current = setTimeout(() => {
+          if (castReportRef.current?.phase === 'playing') return;
+          reportCast({ phase: 'timeout', reason: 'TV tidak mulai memutar dalam 12 detik', channel: candidate.name });
+          tryNext('TV tidak mulai memutar (layar hanya logo).');
+        }, 12000);
         notify(media.viaRelay
           ? `Siaran ${candidate.name} dikirim ke TV lewat relay agar header sumber ikut terkirim.`
           : `Siaran ${candidate.name} diputar langsung di TV.`, 'info');
         return true;
       }).catch(error => {
         console.warn('Cast load failed:', error);
-        return tryNext(`TV menolak sumber ${candidate.name}.`);
+        const detail = [error?.code, error?.description].filter(Boolean).join(' · ') || String(error?.message || 'load gagal');
+        reportCast({ phase: 'error', reason: detail, channel: candidate.name });
+        return tryNext(`TV menolak sumber ${candidate.name} (${detail}).`);
       });
     } catch (error) {
       console.warn('Cast load error:', error);
@@ -414,8 +485,9 @@ export default function Player({ channel, communityListingStale = false, channel
         : preview.reason, 'error');
       return;
     }
+    reportCast({ phase: 'connect', channel: ch.name, url: '', reason: `${attempts.length} percobaan disiapkan` });
     loadCastCandidate(session, attempts[0], attempts, 0);
-  }, [channels, loadCastCandidate, notify]);
+  }, [channels, loadCastCandidate, notify, reportCast]);
 
   // Loader terbaru selalu tersedia untuk listener sesi Cast tanpa membuat
   // CastContext diinisialisasi ulang setiap kali daftar channel berubah.
@@ -757,6 +829,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const downloadDiagnostics = () => {
     const data = engineRef.current?.diagnostics();
     if (!data) return;
+    if (castReportRef.current) data.chromecast = castReportRef.current;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -879,6 +952,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const statsPanel = floating => (
     <Diagnostics
       state={playback}
+      cast={castReport}
       onDownload={downloadDiagnostics}
       onClose={() => setStatsOpen(false)}
       floating={floating}

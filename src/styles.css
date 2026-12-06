@@ -3371,3 +3371,79 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .channels-reveal-handle:hover,
 .channels-reveal-handle:focus-visible { background: #33452a; color: var(--accent); }
 .player-modal-viewport .channels-reveal-handle { display: none; }
+
+/* Mode ringan untuk TV / perangkat lambat: blur, bayangan, dan animasi
+   berkelanjutan adalah biaya GPU terbesar pada browser Smart TV, jadi
+   dimatikan. Spinner tetap berputar agar status memuat masih terbaca. */
+:root[data-perf="lite"] .topbar,
+:root[data-perf="lite"] .channel-card,
+:root[data-perf="lite"] .modal-panel,
+:root[data-perf="lite"] .toast,
+:root[data-perf="lite"] .channels-reveal-handle,
+:root[data-perf="lite"] .player-quality-button {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-perf="lite"] *,
+:root[data-perf="lite"] *::before,
+:root[data-perf="lite"] *::after {
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  transition-delay: 0s !important;
+}
+:root[data-perf="lite"] .spin,
+:root[data-perf="lite"] .spinner {
+  animation-duration: 1s !important;
+  animation-iteration-count: infinite !important;
+}
+:root[data-perf="lite"] .channel-card,
+:root[data-perf="lite"] .modal-panel,
+:root[data-perf="lite"] .settings-card,
+:root[data-perf="lite"] .quality-panel,
+:root[data-perf="lite"] .stream-diagnostics,
+:root[data-perf="lite"] .player-search {
+  box-shadow: none !important;
+}
+:root[data-perf="lite"] .channel-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 208px;
+}
+:root[data-perf="lite"] .sidebar,
+:root[data-perf="lite"] .topbar {
+  scroll-behavior: auto;
+}
+
+/* Hormati preferensi sistem "kurangi gerak" pada perangkat apa pun. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+  .spin, .spinner { animation-duration: 1s !important; animation-iteration-count: infinite !important; }
+}
+
+/* Laporan Chromecast di panel statistik: URL yang dikirim ke TV bisa disalin
+   untuk diuji manual saat TV hanya menampilkan logo. */
+.diagnostic-cast {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #354b26;
+}
+.diagnostic-cast > span { color: #8ea375; font-size: 8px; }
+.diagnostic-cast > strong { color: #d9e6c6; font-size: 10px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; }
+.diagnostic-cast-url { display: flex; align-items: flex-start; gap: 10px; }
+.diagnostic-cast-url code {
+  flex: 1;
+  min-width: 0;
+  color: #b8caa2;
+  font-size: 8px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.diagnostic-cast-url .text-button { flex-shrink: 0; font-size: 8px; }

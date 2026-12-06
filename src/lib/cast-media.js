@@ -71,7 +71,7 @@ export function castNeedsRelay(rawUrl = '', headers = null) {
 }
 
 // URL yang bisa diambil sendiri oleh perangkat Cast (selalu absolut & https).
-export function buildCastStreamUrl(rawUrl, { headers = null, relays = [], sameOriginRelay = '' } = {}) {
+export function buildCastStreamUrl(rawUrl, { headers = null, relays = [], sameOriginRelay = '', forceDirect = false } = {}) {
   let parsed;
   try {
     parsed = new URL(String(rawUrl || ''));
@@ -79,6 +79,7 @@ export function buildCastStreamUrl(rawUrl, { headers = null, relays = [], sameOr
     return '';
   }
   if (!['http:', 'https:'].includes(parsed.protocol)) return '';
+  if (forceDirect && parsed.protocol === 'https:') return parsed.href;
   if (!castNeedsRelay(parsed.href, headers)) return parsed.href;
   const relay = (relays || []).find(item => /^https:\/\//i.test(String(item || '')));
   if (!relay) return '';
@@ -111,16 +112,22 @@ export function buildCastMedia(channel, options = {}) {
 
 // Rencana percobaan untuk TV: setiap kanal yang butuh relay dicoba pada tiap
 // relay (Worker lalu cadangan), lalu kanal berikutnya dari daftar server.
-export function planCastAttempts(candidates = [], relays = [], sameOriginRelay = '') {
+export function planCastAttempts(candidates = [], relays = [], sameOriginRelay = '', { includeDirectLast = true } = {}) {
   const usableRelays = (relays || []).filter(relay => /^https:\/\//i.test(String(relay || '')));
   const attempts = [];
   for (const channel of candidates || []) {
     if (castUnsupportedReason(channel)) continue;
     if (!castNeedsRelay(channel.url, channel.headers)) {
-      attempts.push({ channel, relays: [], sameOriginRelay });
+      attempts.push({ channel, relays: [], sameOriginRelay, direct: false });
       continue;
     }
-    for (const relay of usableRelays) attempts.push({ channel, relays: [relay], sameOriginRelay });
+    for (const relay of usableRelays) attempts.push({ channel, relays: [relay], sameOriginRelay, direct: false });
+    // Usaha terakhir: sumber https apa adanya, kalau-kalau CDN-nya ternyata
+    // tidak benar-benar memeriksa header (hemat relay, sekaligus jalan keluar
+    // bila relay justru diblokir jaringan TV).
+    if (includeDirectLast && /^https:/i.test(String(channel.url))) {
+      attempts.push({ channel, relays: [], sameOriginRelay, direct: true });
+    }
   }
   return attempts;
 }
