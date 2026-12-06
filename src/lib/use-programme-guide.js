@@ -101,13 +101,24 @@ export function useProgrammeGuide() {
   }, []);
   useEffect(() => {
     mountedRef.current = true;
-    refresh();
+    // Jadwal (EPG) bisa berupa payload besar; muat setelah halaman sempat
+    // tampil supaya pembukaan pertama ringan dan RAM tidak melonjak.
+    const idleHandle = typeof globalThis.requestIdleCallback === 'function'
+      ? globalThis.requestIdleCallback(() => refresh(), { timeout: 2500 })
+      : setTimeout(() => refresh(), 1200);
     const interval = setInterval(() => { if (document.visibilityState !== 'hidden') refresh(); }, REFRESH_MS);
     const onVisible = () => {
       if (document.visibilityState === 'visible' && Date.now() - lastFetchRef.current > REFRESH_MS) refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { mountedRef.current = false; clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); controllerRef.current?.abort(); };
+    return () => {
+      mountedRef.current = false;
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      if (typeof globalThis.cancelIdleCallback === 'function' && typeof idleHandle === 'number') globalThis.cancelIdleCallback(idleHandle);
+      else clearTimeout(idleHandle);
+      controllerRef.current?.abort();
+    };
   }, [refresh]);
   return { ...state, refresh };
 }

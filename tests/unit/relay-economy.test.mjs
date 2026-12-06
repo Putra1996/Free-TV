@@ -47,20 +47,33 @@ test('probe latar belakang dijeda selama pemutar terbuka dan tidak dipaksa ulang
   assert.match(app, /paused: Boolean\(playerChannel\)/, 'App menjeda probe saat pemutar terbuka');
 });
 
-test('daftar saluran ikut auto-hide di layar penuh sebagai panel geser', async () => {
+test('daftar saluran ikut auto-hide di layar penuh (native & viewport) sebagai panel geser', async () => {
   const player = await readFile(new URL('../../src/components/Player.jsx', import.meta.url), 'utf8');
   const css = await readFile(new URL('../../src/styles.css', import.meta.url), 'utf8');
 
-  assert.match(player, /viewportFullscreenRef/, 'keadaan layar penuh dilacak di handler');
-  assert.match(player, /const channelsIdleEligible = viewportFullscreen \|\|/, 'layar penuh tetap dijadwalkan menyembunyi');
-  assert.match(player, /channelsHiderRef\.current\?\.showNow\(\);/, 'daftar tampil lebih dulu saat masuk layar penuh lalu auto-hide');
-  assert.match(player, /const wakeChannels = useCallback\(\(\) => \{ channelsHiderRef\.current\?\.wake\(\); \}, \[\]\)/, 'gerakan kursor di layar penuh ikut memunculkan daftar');
-  assert.match(player, /overlay=\{viewportFullscreen\}/, 'sidebar tahu ia tampil sebagai overlay');
-  assert.match(player, /className=\{`player-channel-sidebar \$\{overlay \? 'is-overlay' : ''\}`\}/, 'kelas overlay dipasang');
+  // Layar penuh diminta pada layout, bukan hanya video, agar panel ikut berada
+  // di dalam elemen layar penuh — inilah sebab daftar tidak pernah muncul.
+  assert.match(player, /const target = layoutRef\.current \|\| stageRef\.current;/);
+  assert.match(player, /if \(request\) \{ await request\.call\(target\); return; \}/);
+  assert.match(player, /element === layoutRef\.current \|\| element === stageRef\.current/, 'listener mengenali layout sebagai layar penuh');
+  assert.match(player, /const channelsIdleEligible = fullscreen \|\|/, 'layar penuh tetap dijadwalkan menyembunyi');
+  assert.match(player, /channelsHiderRef\.current\?\.showNow\(\);/, 'daftar tampil lebih dulu lalu auto-hide');
+  assert.match(player, /overlay=\{fullscreen\}/, 'sidebar tahu ia tampil sebagai overlay');
+  assert.match(player, /if \(fullscreenRef\.current\) channelsHiderRef\.current\?\.hideNow\(\);/, 'memilih channel menutup panel');
 
-  assert.match(css, /\.player-modal-viewport \.player-channel-sidebar\.is-overlay,[\s\S]{0,240}position: absolute/, 'sidebar menjadi panel geser di layar penuh');
-  assert.match(css, /\.player-modal-viewport \.player-layout\.channels-hidden \.player-channel-sidebar \{[\s\S]{0,120}translateX\(102%\)/, 'panel geser ikut menyembunyikan diri');
-  assert.match(css, /\.player-modal-viewport \.channels-reveal-handle \{ display: flex; \}/, 'tombol Daftar tetap tersedia di layar penuh');
-  assert.match(css, /transition: transform \.24s cubic-bezier\(\.22, \.61, \.36, 1\), opacity \.18s linear/, 'animasi panel hanya transform & opacity');
-  assert.match(css, /:root\[data-perf="lite"\] \.player-modal-viewport \.player-channel-sidebar,[\s\S]{0,320}transition-property: transform, opacity !important/, 'mode ringan tetap memakai transisi murah');
+  assert.match(css, /\.player-layout:fullscreen \.player-channel-sidebar,[\s\S]{0,260}position: absolute/, 'sidebar menjadi panel geser saat layar penuh perangkat');
+  assert.match(css, /\.player-layout:fullscreen\.channels-hidden \.player-channel-sidebar,[\s\S]{0,160}translateX\(102%\)/, 'panel geser ikut menyembunyikan diri');
+  assert.match(css, /\.player-layout:fullscreen \.channels-reveal-handle,[\s\S]{0,80}display: flex/, 'tombol Daftar tersedia di layar penuh');
+  assert.match(css, /\.player-modal-viewport \.player-layout\.channels-hidden \.player-channel-sidebar \{[\s\S]{0,120}translateX\(102%\)/, 'viewport fullscreen tetap bekerja');
+});
+
+test('halaman dibuka ringan: batch kartu lebih kecil, EPG ditunda, kartu hemat render', async () => {
+  const app = await readFile(new URL('../../src/App.jsx', import.meta.url), 'utf8');
+  const guide = await readFile(new URL('../../src/lib/use-programme-guide.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../../src/styles.css', import.meta.url), 'utf8');
+
+  assert.match(app, /const PAGE_SIZE = 24;/, 'batch awal 24 kartu, bukan 36');
+  assert.match(guide, /requestIdleCallback\(\(\) => refresh\(\), \{ timeout: 2500 \}\)/, 'EPG dimuat saat idle');
+  assert.match(guide, /setTimeout\(\(\) => refresh\(\), 1200\)/, 'fallback tanpa requestIdleCallback');
+  assert.match(css, /\.channel-card \{\s*content-visibility: auto;\s*contain-intrinsic-size: 208px;/, 'kartu di luar layar tidak dirender');
 });

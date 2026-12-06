@@ -229,7 +229,8 @@ export default function Player({ channel, communityListingStale = false, channel
   const castSdkLoadedRef = useRef(false);
   const castLoaderRef = useRef(null);
   const castLoadedChannelRef = useRef(null);
-  const viewportFullscreenRef = useRef(false);
+  const layoutRef = useRef(null);
+  const fullscreenRef = useRef(false);
   const channelsVisibleRef = useRef(true);
   const castWatchdogRef = useRef(null);
   const castReportRef = useRef(null);
@@ -669,7 +670,10 @@ export default function Player({ channel, communityListingStale = false, channel
   useEffect(() => { engineRef.current?.setPreferences(preferences); }, [preferences]);
 
   useEffect(() => {
-    const change = () => setNativeFullscreen((document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement) === stageRef.current);
+    const change = () => {
+      const element = document.fullscreenElement || document.webkitFullscreenElement || document.webkitCurrentFullScreenElement;
+      setNativeFullscreen(Boolean(element) && (element === layoutRef.current || element === stageRef.current));
+    };
     document.addEventListener('fullscreenchange', change);
     document.addEventListener('webkitfullscreenchange', change);
     return () => {
@@ -738,9 +742,11 @@ export default function Player({ channel, communityListingStale = false, channel
       return;
     }
     try {
-      const stage = stageRef.current;
-      const request = stage?.requestFullscreen || stage?.webkitRequestFullscreen || stage?.webkitRequestFullScreen;
-      if (request) { await request.call(stage); return; }
+      // Layar penuh diminta pada layout (bukan hanya video) supaya panel daftar
+      // saluran ikut berada di dalam elemen layar penuh dan bisa muncul di TV.
+      const target = layoutRef.current || stageRef.current;
+      const request = target?.requestFullscreen || target?.webkitRequestFullscreen || target?.webkitRequestFullScreen;
+      if (request) { await request.call(target); return; }
     } catch {
       // Some mobile/TV browsers or embedded previews deny the Fullscreen API.
       // Keep the custom controls and fill the available browser viewport instead.
@@ -907,7 +913,7 @@ export default function Player({ channel, communityListingStale = false, channel
   // Daftar saluran memakai pola yang sama: menyembunyikan diri setelah 6 detik
   // menonton lalu muncul lagi saat kursor, sentuhan, atau keyboard aktif.
   // Saat pengguna berfokus/mengetik di dalam daftar, daftar ditahan tetap tampil.
-  const channelsIdleEligible = viewportFullscreen || (status === 'playing' && !isBusy);
+  const channelsIdleEligible = fullscreen || (status === 'playing' && !isBusy);
 
   if (!channelsHiderRef.current) {
     channelsHiderRef.current = createIdleHider({
@@ -924,7 +930,7 @@ export default function Player({ channel, communityListingStale = false, channel
   const hideChannels = useCallback(() => { channelsHiderRef.current?.hideNow(); }, []);
   const pickChannel = useCallback(next => {
     onPlay(next);
-    if (viewportFullscreenRef.current) channelsHiderRef.current?.hideNow();
+    if (fullscreenRef.current) channelsHiderRef.current?.hideNow();
   }, [onPlay]);
   const holdChannels = useCallback(held => { channelsHiderRef.current?.hold(held); }, []);
 
@@ -934,11 +940,12 @@ export default function Player({ channel, communityListingStale = false, channel
 
   useEffect(() => { channelsVisibleRef.current = channelsVisible; }, [channelsVisible]);
 
-  // Masuk layar penuh: daftar tampil sebentar lalu menyembunyi sendiri.
+  // Masuk layar penuh (native maupun viewport): daftar tampil dulu lalu
+  // menyembunyi sendiri setelah hitungan auto-hide.
   useEffect(() => {
-    viewportFullscreenRef.current = viewportFullscreen;
+    fullscreenRef.current = fullscreen;
     channelsHiderRef.current?.showNow();
-  }, [viewportFullscreen]);
+  }, [fullscreen]);
 
   useEffect(() => () => { channelsHiderRef.current?.dispose(); }, []);
 
@@ -1095,6 +1102,7 @@ export default function Player({ channel, communityListingStale = false, channel
       </div>
 
       <div
+        ref={layoutRef}
         className={`player-layout ${channelsVisible ? '' : 'channels-hidden'}`}
         onPointerMove={wakeChannels}
         onPointerDown={wakeChannels}
@@ -1284,7 +1292,7 @@ export default function Player({ channel, communityListingStale = false, channel
             <span>Daftar</span>
           </button>
         )}
-        <PlayerChannels channels={channels} selectedId={channel.id} healthStatuses={healthStatuses} onPlay={pickChannel} onWarm={warmChannel} onInteract={keepChannelsAlive} onHoldChange={holdChannels} overlay={viewportFullscreen} onClose={hideChannels} />
+        <PlayerChannels channels={channels} selectedId={channel.id} healthStatuses={healthStatuses} onPlay={pickChannel} onWarm={warmChannel} onInteract={keepChannelsAlive} onHoldChange={holdChannels} overlay={fullscreen} onClose={hideChannels} />
       </div>
     </Modal>
   );

@@ -119,6 +119,14 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Pages tetap dapat menampilkan aplikasi bila Vercel bermasalah, tetapi sumber yang memerlukan relay Vercel **tidak** menjadi cadangan server yang independen; gunakan sumber langsung yang kompatibel atau relay/server kustom yang terpisah. Pembatasan penyedia, DRM, dan codec tetap berlaku di kedua situs. Pada pemutaran HLS bawaan perangkat, manifest yang tidak dapat dibaca aplikasi secara langsung atau lewat relay tidak selalu dapat diperiksa; identitas semua siaran tidak dapat dijamin.
 - Vercel meneruskan segmen video sebagai stream, bukan menyimpannya permanen dalam memori, tetapi tiap penonton menambah permintaan dan transfer. Perhatikan terutama **Fast Origin Transfer** dan **Fast Data Transfer**, serta batas fungsi paket Anda; gunakan bitrate lebih rendah untuk mengurangi pemakaian. Angka penggunaan dapat mencakup seluruh proyek dalam tim.
 
+### Ringan saat dibuka (RAM & CPU)
+
+- Batch kartu pertama **24** (dari 36) dan mode ringan memakai 18; sisanya dimuat saat digulir.
+- Kartu channel memakai `content-visibility: auto` — kartu di luar layar **tidak dirender** sampai mendekat, jadi DOM aktif tetap kecil meski daftar panjang.
+- Panduan jadwal (EPG) yang payload-nya besar **ditunda ke `requestIdleCallback`** (fallback 1,2 detik) supaya pembukaan pertama tidak menunggu dan RAM tidak melonjak.
+- Logo channel sudah `loading="lazy" decoding="async"`; mesin pemutar (hls.js, shaka, mpegts) tetap dimuat malas.
+- Satu build yang sama dipakai GitHub Pages dan Vercel, jadi keduanya menerima optimasi ini.
+
 ### Hemat relay & kelancaran streaming
 
 - **Status channel di-cache** 4 menit (Online) / 2,5 menit (Offline). Setiap probe memakai satu permintaan relay, jadi memperpanjang cache adalah penghematan terbesar pada kuota.
