@@ -256,6 +256,24 @@ export function getPlaybackEdgeRelayUrl(targetUrl = '') {
   return resolveEdgeRelayUrl(targetUrl);
 }
 
+// Relay yang bisa dipakai perangkat Cast (Chromecast): harus absolut dan https
+// karena TV mengambil URL sendiri, tanpa header dan tanpa origin aplikasi.
+export function getCastRelayCandidates() {
+  const list = [];
+  const custom = getCustomRelayUrl();
+  if (/^https:\/\//i.test(custom)) list.push(custom);
+  const worker = getCloudflareRelayUrl();
+  if (/^https:\/\//i.test(worker)) list.push(worker);
+  const sameOrigin = getSameOriginEdgeRelayUrl();
+  if (/^https:\/\//i.test(sameOrigin)) list.push(sameOrigin);
+  const pagesRelay = getPagesPlaybackRelayUrl();
+  if (/^https:\/\//i.test(pagesRelay)) list.push(pagesRelay);
+  // Worker sebagai cadangan bila relay utama sedang dianggap mati.
+  const backup = getBackupEdgeRelayUrl();
+  if (/^https:\/\//i.test(backup)) list.push(backup);
+  return [...new Set(list)];
+}
+
 export function hasCapableStreamRelay() {
   return Boolean(getCustomRelayUrl() || getPlaybackEdgeRelayUrl());
 }
