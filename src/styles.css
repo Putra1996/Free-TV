@@ -3646,3 +3646,15 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .player-modal-viewport .video-stage .stream-diagnostics.floating {
   z-index: 60;
 }
+
+/* Kolom relay cadangan tambahan (satu URL per baris). */
+.relay-extra-input {
+  width: 100%;
+  min-height: 74px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.6;
+  resize: vertical;
+}

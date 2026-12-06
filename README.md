@@ -127,6 +127,13 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Logo channel sudah `loading="lazy" decoding="async"`; mesin pemutar (hls.js, shaka, mpegts) tetap dimuat malas.
 - Satu build yang sama dipakai GitHub Pages dan Vercel, jadi keduanya menerima optimasi ini.
 
+### Relay cadangan tambahan
+
+- **Pengaturan → Jembatan HTTPS & Relay Stream → Relay cadangan tambahan**: isi hingga **3 URL https** (satu per baris). Urutan percobaan: Worker Cloudflare → relay bawaan Vercel → **relay cadangan Anda** → gateway publik.
+- Mendukung URL biasa (`https://relay.contoh.com`) maupun template (`https://relay.contoh.com/play/{url}`). Header sumber (`referer`, `origin`, `ua`) tetap diteruskan.
+- `deploy/relay-server.mjs` menyediakan relay mandiri berbasis Node untuk VPS/Always Free (memakai ulang `api/relay.js`, sadar `X-Forwarded-Proto`/`PUBLIC_ORIGIN`).
+- Perbandingan layanan gratis Desember 2026 (termasuk layanan yang **sedang ditutup**: Deno Deploy ± April 2027, Val Town Jan 2027, Koyeb tanpa paket gratis) ada di **[`docs/relay-cadangan.md`](docs/relay-cadangan.md)**.
+
 ### Hemat relay & kelancaran streaming
 
 - **Status channel di-cache** 4 menit (Online) / 2,5 menit (Offline). Setiap probe memakai satu permintaan relay, jadi memperpanjang cache adalah penghematan terbesar pada kuota.

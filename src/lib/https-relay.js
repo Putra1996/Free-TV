@@ -139,6 +139,47 @@ export function getCustomRelayUrl() {
   }
 }
 
+const EXTRA_RELAY_KEY = 'tivora.relay-extra.v1';
+const MAX_EXTRA_RELAYS = 3;
+
+function normalizeRelayUrl(value = '') {
+  const raw = String(value || '').trim();
+  if (!/^https:\/\//i.test(raw)) return '';
+  if (raw.includes('{url}')) return raw;
+  return raw.replace(/[?#].*$/, '').replace(/\/+$/, '');
+}
+
+// Relay cadangan tambahan (mis. Worker Cloudflare kedua, VPS Oracle Always Free,
+// atau Netlify Function). Semuanya harus https dan absolut karena dipakai
+// langsung oleh halaman tanpa server sendiri.
+export function getExtraRelayUrls() {
+  try {
+    const raw = globalThis.localStorage?.getItem(EXTRA_RELAY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return [...new Set(parsed.map(normalizeRelayUrl).filter(Boolean))].slice(0, MAX_EXTRA_RELAYS);
+  } catch {
+    return [];
+  }
+}
+
+export function setExtraRelayUrls(list = []) {
+  const items = Array.isArray(list) ? list : String(list || '').split(/[\n,]+/);
+  const cleaned = [...new Set(items.map(normalizeRelayUrl).filter(Boolean))].slice(0, MAX_EXTRA_RELAYS);
+  try {
+    if (cleaned.length) globalThis.localStorage?.setItem(EXTRA_RELAY_KEY, JSON.stringify(cleaned));
+    else globalThis.localStorage?.removeItem(EXTRA_RELAY_KEY);
+  } catch {}
+  resetRelayState();
+  return cleaned;
+}
+
+function buildExtraRelayUrl(relay, target) {
+  if (relay.includes('{url}')) return relay.replace('{url}', encodeURIComponent(target));
+  return `${relay}${relay.includes('?') ? '&' : '?'}url=${encodeURIComponent(target)}`;
+}
+
 export function getSameOriginEdgeRelayUrl() {
   if (!hasEdgeRelay()) return '';
   if (typeof globalThis.location !== 'undefined' && globalThis.location.origin && /^https?:\/\//i.test(globalThis.location.origin)) {
@@ -266,6 +307,7 @@ export function getCastRelayCandidates() {
   if (/^https:\/\//i.test(worker)) list.push(worker);
   const sameOrigin = getSameOriginEdgeRelayUrl();
   if (/^https:\/\//i.test(sameOrigin)) list.push(sameOrigin);
+  for (const extra of getExtraRelayUrls()) list.push(extra);
   const pagesRelay = getPagesPlaybackRelayUrl();
   if (/^https:\/\//i.test(pagesRelay)) list.push(pagesRelay);
   // Worker sebagai cadangan bila relay utama sedang dianggap mati.
@@ -275,7 +317,7 @@ export function getCastRelayCandidates() {
 }
 
 export function hasCapableStreamRelay() {
-  return Boolean(getCustomRelayUrl() || getPlaybackEdgeRelayUrl());
+  return Boolean(getCustomRelayUrl() || getExtraRelayUrls().length || getPlaybackEdgeRelayUrl());
 }
 
 // Cloudflare Workers is cheap enough for periodic status checks; the Vercel
@@ -381,6 +423,16 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
       textOnly: false,
       httpsCapable: true,
       buildUrl: target => appendCustomRelayHeaders(`${edgeRelay}?url=${encodeURIComponent(target)}${standby}`, upstreamHeaders, { rewrite }),
+    });
+  }
+  for (const [index, relay] of getExtraRelayUrls().entries()) {
+    const id = `extra-relay-${index}`;
+    if (isRelayDown(id)) continue;
+    capableEntries.push({
+      id,
+      textOnly: false,
+      httpsCapable: true,
+      buildUrl: target => appendCustomRelayHeaders(buildExtraRelayUrl(relay, target), upstreamHeaders, { rewrite }),
     });
   }
   if (!includePublicGateways) return capableEntries;
