@@ -122,6 +122,7 @@ function Diagnostics({ state, cast = null, onDownload, onClose, floating = false
     ['Upaya pemulihan', `${metrics.recoveries}`],
     ['Penyesuaian kualitas', `${metrics.adaptiveChanges || 0} kali`],
     ['Sesi siap pakai', metrics.reused ? 'Digunakan kembali' : 'Sesi baru / langsung'],
+    ...(state.fullscreenMode ? [['Layar penuh', state.fullscreenMode]] : []),
   ];
   return (
     <section className={`stream-diagnostics ${floating ? 'floating' : ''}`} data-player-panel aria-label="Statistik streaming">
@@ -854,6 +855,8 @@ export default function Player({ channel, communityListingStale = false, channel
   const floatingPanels = fullscreen || !compactViewport;
 
   const openQualityPanel = useCallback(() => {
+    // Di layar penuh panel daftar bisa menutupi tombol/menu; tutup dulu.
+    if (fullscreenRef.current) channelsHiderRef.current?.hideNow();
     setQualityOpen(previous => {
       const next = !previous;
       if (next && floatingPanels) {
@@ -984,7 +987,7 @@ export default function Player({ channel, communityListingStale = false, channel
 
   const statsPanel = floating => (
     <Diagnostics
-      state={playback}
+      state={{ ...playback, fullscreenMode: fullscreen ? (nativeFullscreen ? 'native (Fullscreen API)' : 'viewport (fallback)') : '' }}
       cast={castReport}
       onDownload={downloadDiagnostics}
       onClose={() => setStatsOpen(false)}
@@ -1207,7 +1210,7 @@ export default function Player({ channel, communityListingStale = false, channel
                 <span>{playback.height && aligned ? `${playback.height}p` : 'Kualitas'}</span>
                 <ChevronDown size={12} />
               </button>
-              <button className={`player-control ${statsOpen ? 'active' : ''}`} aria-label="Statistik streaming" aria-expanded={statsOpen} onClick={() => { setQualityOpen(false); setStatsOpen(previous => !previous); keepPanelsAlive(); }} title="Statistik streaming">
+              <button className={`player-control ${statsOpen ? 'active' : ''}`} aria-label="Statistik streaming" aria-expanded={statsOpen} onClick={() => { setQualityOpen(false); if (fullscreenRef.current) channelsHiderRef.current?.hideNow(); setStatsOpen(previous => !previous); keepPanelsAlive(); }} title="Statistik streaming">
                 <Activity size={18} />
               </button>
               <button className="player-control secondary-control" onClick={pictureInPicture} aria-label="Picture-in-picture"><PictureInPicture2 size={19} /></button>

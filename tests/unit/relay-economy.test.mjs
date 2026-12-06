@@ -73,6 +73,12 @@ test('daftar saluran ikut auto-hide di layar penuh (native & viewport) sebagai p
   assert.match(player, /onMouseMove=\{wakeControls\} onTouchStart=\{wakeControls\} onWheel=\{wakeControls\}/, 'bilah kontrol bangun dari sentuhan/kursor/roda');
   assert.match(player, /className="controls-restore"/, 'ada tombol pemuncul bilah kontrol');
   assert.match(player, /setControlsVisible\(true\);\s*\n\s*armControlsTimer\(\);/, 'bilah kontrol tampil saat masuk layar penuh');
+
+  // Panel daftar tidak boleh menutupi tombol kualitas/statistik/PiP/rasio.
+  assert.match(css, /\.player-layout:fullscreen \.video-controls,[\s\S]{0,180}z-index: 52/, 'bilah kontrol di atas panel daftar');
+  assert.match(css, /\.player-layout:fullscreen \.player-channel-sidebar,[\s\S]{0,220}bottom: 66px/, 'panel daftar berhenti di atas bilah kontrol');
+  assert.match(css, /\.quality-panel\.floating,[\s\S]{0,220}z-index: 60/, 'panel kualitas di atas panel daftar');
+  assert.match(player, /if \(fullscreenRef\.current\) channelsHiderRef\.current\?\.hideNow\(\);\s*\n\s*setQualityOpen/, 'membuka panel kualitas menutup panel daftar');
 });
 
 test('halaman dibuka ringan: batch kartu lebih kecil, EPG ditunda, kartu hemat render', async () => {
