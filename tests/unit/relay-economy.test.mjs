@@ -53,11 +53,14 @@ test('daftar saluran ikut auto-hide di layar penuh sebagai panel geser', async (
 
   assert.match(player, /viewportFullscreenRef/, 'keadaan layar penuh dilacak di handler');
   assert.match(player, /const channelsIdleEligible = viewportFullscreen \|\|/, 'layar penuh tetap dijadwalkan menyembunyi');
-  assert.match(player, /if \(viewportFullscreen\) channelsHiderRef\.current\?\.hideNow\(\);/, 'daftar disembunyikan saat masuk layar penuh');
+  assert.match(player, /channelsHiderRef\.current\?\.showNow\(\);/, 'daftar tampil lebih dulu saat masuk layar penuh lalu auto-hide');
+  assert.match(player, /const wakeChannels = useCallback\(\(\) => \{ channelsHiderRef\.current\?\.wake\(\); \}, \[\]\)/, 'gerakan kursor di layar penuh ikut memunculkan daftar');
   assert.match(player, /overlay=\{viewportFullscreen\}/, 'sidebar tahu ia tampil sebagai overlay');
   assert.match(player, /className=\{`player-channel-sidebar \$\{overlay \? 'is-overlay' : ''\}`\}/, 'kelas overlay dipasang');
 
   assert.match(css, /\.player-modal-viewport \.player-channel-sidebar\.is-overlay,[\s\S]{0,240}position: absolute/, 'sidebar menjadi panel geser di layar penuh');
   assert.match(css, /\.player-modal-viewport \.player-layout\.channels-hidden \.player-channel-sidebar \{[\s\S]{0,120}translateX\(102%\)/, 'panel geser ikut menyembunyikan diri');
   assert.match(css, /\.player-modal-viewport \.channels-reveal-handle \{ display: flex; \}/, 'tombol Daftar tetap tersedia di layar penuh');
+  assert.match(css, /transition: transform \.24s cubic-bezier\(\.22, \.61, \.36, 1\), opacity \.18s linear/, 'animasi panel hanya transform & opacity');
+  assert.match(css, /:root\[data-perf="lite"\] \.player-modal-viewport \.player-channel-sidebar,[\s\S]{0,320}transition-property: transform, opacity !important/, 'mode ringan tetap memakai transisi murah');
 });

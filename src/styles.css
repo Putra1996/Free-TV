@@ -3475,3 +3475,29 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .player-modal-viewport .channels-reveal-handle { display: flex; }
 .player-modal-viewport .player-channel-list { flex: 1 1 auto; overflow-y: auto; }
 .sidebar-close { flex-shrink: 0; }
+
+/* Animasi panel daftar di layar penuh: hanya transform & opacity (dikerjakan
+   GPU) supaya halus di TV sekalipun, tanpa memicu layout ulang. */
+.player-modal-viewport .player-channel-sidebar {
+  transition: transform .24s cubic-bezier(.22, .61, .36, 1), opacity .18s linear;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+.player-modal-viewport .player-layout.channels-hidden .player-channel-sidebar {
+  transition: transform .22s cubic-bezier(.4, .1, .7, .4), opacity .16s linear;
+}
+
+/* Mode ringan tetap mengizinkan transisi transform/opacity karena murah,
+   sementara animasi mahal (blur, shadow, layout) tetap dimatikan. */
+:root[data-perf="lite"] .player-modal-viewport .player-channel-sidebar,
+:root[data-perf="lite"] .video-controls,
+:root[data-perf="lite"] .channels-reveal-handle,
+:root[data-perf="lite"] .video-live-label,
+:root[data-perf="lite"] .toast {
+  transition-property: transform, opacity !important;
+  transition-duration: .2s !important;
+  transition-timing-function: cubic-bezier(.22, .61, .36, 1) !important;
+}
+:root[data-perf="lite"] .player-modal-viewport .player-channel-sidebar {
+  box-shadow: none !important;
+}
