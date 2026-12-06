@@ -3,6 +3,11 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
 import './streaming.css';
+import { applyPerfMode, currentPerfMode } from './lib/device-profile.js';
+
+// Perangkat TV / kelas bawah langsung dibuka dalam mode ringan supaya paint
+// pertama tidak tersendat animasi, blur, dan bayangan berat.
+applyPerfMode(currentPerfMode());
 
 try {
   const rawTheme = JSON.parse(localStorage.getItem('tivora.theme.v1') || '"dark"');

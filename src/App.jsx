@@ -9,6 +9,7 @@ import { useChannelHealth } from './lib/channel-health.js';
 import { categoryOrder, sortRecommended, timeAgo, useLibrary } from './lib/library.js';
 import { PlaybackClient } from './lib/playback-client.js';
 import { installTvNavigation, isRemoteBack } from './lib/tv-navigation.js';
+import { applyPerfMode, currentPerfMode, detectDeviceClass, PERF_MODE_OPTIONS, readPerfPreference, resolvePerfMode, writePerfPreference } from './lib/device-profile.js';
 import { guideCoverage, useProgrammeGuide } from './lib/use-programme-guide.js';
 import { normalizeProgrammeSearch, programmeMatchesQuery, programmesForChannel, programmeStatus } from '../lib/programme-guide.mjs';
 import { EXAMPLE_SOURCES, canFailoverBetweenChannels, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isCommunityEventSource, isLiveEventChannel, isUnverifiableEventListing, redactSource } from '../lib/playlist.mjs';
@@ -94,7 +95,15 @@ export default function App() {
   const [sourceFilter, setSourceFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sort, setSort] = useState('recommended');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [perfPreference, setPerfPreference] = useState(readPerfPreference);
+  const deviceClass = useMemo(() => detectDeviceClass(), []);
+  const perfMode = resolvePerfMode(perfPreference, deviceClass);
+  const liteMode = perfMode === 'lite';
+  // Perangkat lambat (TV) memakai batch kartu lebih kecil agar gulir tetap
+  // mulus dan memori DOM tetap rendah.
+  const cardBatch = liteMode ? 18 : PAGE_SIZE;
+  const capCards = useCallback(limit => (liteMode ? Math.min(limit, 18) : limit), [liteMode]);
+  const [visibleCount, setVisibleCount] = useState(cardBatch);
   const [showAllSidebarCategories, setShowAllSidebarCategories] = useState(false);
   const [importState, setImportState] = useState(null);
   const [activeChannel, setActiveChannel] = useState(null);
@@ -176,7 +185,7 @@ export default function App() {
     setLiveRepoFilter('all');
     setSourceFilter('all');
     setStatusFilter('all');
-    setVisibleCount(PAGE_SIZE);
+    setVisibleCount(cardBatch);
     setSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -206,7 +215,13 @@ export default function App() {
     return () => { document.removeEventListener('keydown', listener); document.removeEventListener('mousedown', closeDropdown); };
   }, [hasModal, page, query, sidebarOpen, addMenuOpen, navigate]);
 
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [category, liveDiscipline, liveRepoFilter, scheduleFilter, searchScope, query, sourceFilter, statusFilter, hideOffline, page]);
+  useEffect(() => { setVisibleCount(cardBatch); }, [cardBatch, category, liveDiscipline, liveRepoFilter, scheduleFilter, searchScope, query, sourceFilter, statusFilter, hideOffline, page]);
+
+  // Terapkan mode tampilan (ringan/penuh) dan simpan pilihan pengguna.
+  useEffect(() => {
+    applyPerfMode(perfMode);
+    writePerfPreference(perfPreference);
+  }, [perfMode, perfPreference]);
 
   const liveRepoTabs = useMemo(() => {
     const buckets = {
@@ -397,12 +412,12 @@ export default function App() {
     if (page === 'home' || filtered.length <= visibleCount) return undefined;
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
-        setVisibleCount(previous => Math.min(filtered.length, previous + PAGE_SIZE));
+        setVisibleCount(previous => Math.min(filtered.length, previous + cardBatch));
       }
     }, { rootMargin: '260px 0px' });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [page, filtered.length, visibleCount]);
+  }, [page, filtered.length, visibleCount, cardBatch]);
 
   const toggleFavorite = useCallback(id => {
     const wasFavorite = favoriteSet.has(id);
@@ -605,7 +620,7 @@ export default function App() {
             {health.scanProgress.active ? <Square size={12} /> : <Radar size={13} />}
             <span>{health.scanProgress.active ? `Hentikan (${health.scanProgress.scanned}/${health.scanProgress.total})` : 'Pindai Saluran'}</span>
           </button>
-          <button type="button" className="status-recheck-button" disabled={health.probing || health.scanProgress.active} onClick={() => health.recheckChannels(categoryMatched.slice(0, Math.min(visibleCount, 28)))} title="Periksa ulang status Online / Offline channel yang tampil">
+          <button type="button" className="status-recheck-button" disabled={health.probing || health.scanProgress.active} onClick={() => health.recheckChannels(categoryMatched.slice(0, Math.min(visibleCount, liteMode ? 12 : 28)))} title="Periksa ulang status Online / Offline channel yang tampil">
             <RefreshCw size={13} className={health.probing ? 'spin' : ''} />
             <span>{health.probing ? 'Memverifikasi…' : 'Cek Ulang'}</span>
           </button>
@@ -700,6 +715,12 @@ export default function App() {
         <div className="setting-row"><div><strong>Putar otomatis</strong><p>Langsung putar setelah Anda memilih channel Online.</p></div><Toggle label="Putar otomatis" checked={library.settings.autoplay} onChange={value => library.setSettings(previous => ({ ...previous, autoplay: value }))} /></div>
         <div className="setting-row"><div><strong>Mulai tanpa suara</strong><p>Aktifkan suara kapan pun Anda siap.</p></div><Toggle label="Mulai tanpa suara" checked={library.settings.muted} onChange={value => library.setSettings(previous => ({ ...previous, muted: value }))} /></div>
         <div className="setting-row"><div><strong>Mode kompatibel otomatis</strong><p>Konversi audio MP2/AC3 ke AAC saat browser memerlukannya.</p></div><Toggle label="Mode kompatibel otomatis" checked={library.settings.compatibility} onChange={value => library.setSettings(previous => ({ ...previous, compatibility: value }))} /></div>
+        <div className="setting-row">
+          <div><strong>Mode tampilan</strong><p>Mode ringan mematikan blur, animasi, dan bayangan berat — untuk TV atau perangkat lambat. Terdeteksi: <em>{deviceClass === 'standard' ? 'perangkat biasa' : 'TV / perangkat lambat'}</em>.</p></div>
+          <select className="form-select" value={perfPreference} onChange={event => { const next = event.target.value; setPerfPreference(next); notify(next === 'auto' ? `Mode tampilan otomatis: ${resolvePerfMode('auto', deviceClass) === 'lite' ? 'ringan' : 'penuh'}.` : `Mode tampilan: ${next === 'lite' ? 'ringan' : 'penuh'}.`); }}>
+            {PERF_MODE_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </select>
+        </div>
         <div className="setting-row"><div><strong>Tampilkan label kualitas</strong><p>Tampilkan HD, FHD, dan 4K dari nama channel.</p></div><Toggle label="Tampilkan label kualitas" checked={library.settings.showQuality} onChange={value => library.setSettings(previous => ({ ...previous, showQuality: value }))} /></div>
       </section>
       <section className="settings-card"><div className="settings-card-heading"><span><ShieldCheck size={21} /></span><div><h2>Perangkat & privasi</h2><p>Koleksi Anda disimpan di browser ini, bukan akun online.</p></div></div>
@@ -1101,11 +1122,11 @@ export default function App() {
                 </div>
               )}
             </div>
-            {filtered.length || library.loading ? renderCards(page === 'home' ? HOME_CARD_LIMIT : visibleCount, page === 'home') : renderEmpty()}
+            {filtered.length || library.loading ? renderCards(capCards(page === 'home' ? HOME_CARD_LIMIT : visibleCount), page === 'home') : renderEmpty()}
             {page !== 'home' && filtered.length > visibleCount && (
               <div className="load-more" ref={loadMoreRef}>
                 <p>Menampilkan {visibleCount} dari {filtered.length} channel</p>
-                <button className="button button-secondary" onClick={() => setVisibleCount(previous => previous + PAGE_SIZE)}>Tampilkan lebih banyak<ChevronDown size={16} /></button>
+                <button className="button button-secondary" onClick={() => setVisibleCount(previous => previous + cardBatch)}>Tampilkan lebih banyak<ChevronDown size={16} /></button>
               </div>
             )}
             {page === 'history' && historyChannels.length > 0 && (

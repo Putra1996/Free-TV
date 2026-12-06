@@ -118,10 +118,10 @@ test('setiap server dicoba dulu pada relay utama, lalu relay cadangan', () => {
   const attempts = planCastAttempts(candidates, [RELAY, VERCEL_RELAY], VERCEL_RELAY);
 
   assert.deepEqual(
-    attempts.map(item => `${item.channel.id}:${item.relays[0] || 'direct'}`),
+    attempts.map(item => `${item.channel.id}:${item.direct ? 'langsung' : (item.relays[0] || 'direct')}`),
     [
-      `a:${RELAY}`, `a:${VERCEL_RELAY}`,
-      `b:${RELAY}`, `b:${VERCEL_RELAY}`,
+      `a:${RELAY}`, `a:${VERCEL_RELAY}`, `a:langsung`,
+      `b:${RELAY}`, `b:${VERCEL_RELAY}`, `b:langsung`,
       `direct:direct`,
     ],
   );
@@ -129,10 +129,24 @@ test('setiap server dicoba dulu pada relay utama, lalu relay cadangan', () => {
   assert.ok(attempts.every(item => item.sameOriginRelay === VERCEL_RELAY));
 });
 
-test('rencana kosong bila tidak ada relay untuk kanal yang membutuhkannya', () => {
+test('relay non-https ditolak; yang tersisa hanya percobaan langsung sebagai usaha terakhir', () => {
   const attempts = planCastAttempts(
     [{ id: 'a', url: 'https://live.dens.tv/a/index.m3u8' }],
     ['http://relay-tidak-aman.example.com'],
   );
-  assert.equal(attempts.length, 0);
+  assert.equal(attempts.length, 1, 'tidak memakai relay non-https');
+  assert.equal(attempts[0].direct, true);
+  assert.equal(planCastAttempts([{ id: 'a', url: 'https://live.dens.tv/a/index.m3u8' }], ['http://relay-tidak-aman.example.com'], '', { includeDirectLast: false }).length, 0);
+});
+
+test('percobaan "langsung" mengirim URL sumber apa adanya walau butuh header', () => {
+  const attempt = planCastAttempts(
+    [{ id: 'a', url: 'https://live.dens.tv/a/index.m3u8', headers: { referer: 'https://www.dens.tv/' } }],
+    [RELAY],
+  ).find(item => item.direct);
+  assert.ok(attempt, 'ada percobaan langsung');
+  const media = buildCastMedia(attempt.channel, { relays: [], forceDirect: true });
+  assert.equal(media.ok, true);
+  assert.equal(media.url, 'https://live.dens.tv/a/index.m3u8');
+  assert.equal(media.viaRelay, false);
 });

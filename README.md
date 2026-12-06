@@ -119,6 +119,14 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Pages tetap dapat menampilkan aplikasi bila Vercel bermasalah, tetapi sumber yang memerlukan relay Vercel **tidak** menjadi cadangan server yang independen; gunakan sumber langsung yang kompatibel atau relay/server kustom yang terpisah. Pembatasan penyedia, DRM, dan codec tetap berlaku di kedua situs. Pada pemutaran HLS bawaan perangkat, manifest yang tidak dapat dibaca aplikasi secara langsung atau lewat relay tidak selalu dapat diperiksa; identitas semua siaran tidak dapat dijamin.
 - Vercel meneruskan segmen video sebagai stream, bukan menyimpannya permanen dalam memori, tetapi tiap penonton menambah permintaan dan transfer. Perhatikan terutama **Fast Origin Transfer** dan **Fast Data Transfer**, serta batas fungsi paket Anda; gunakan bitrate lebih rendah untuk mengurangi pemakaian. Angka penggunaan dapat mencakup seluruh proyek dalam tim.
 
+### Mode ringan untuk TV / perangkat lambat
+
+- Aplikasi mendeteksi TV (Tizen, webOS, Android TV, Bravia, Fire TV, Chromecast/CRKey, Hisense, Polytron, …), layar sentuh lebar, atau perangkat RAM ≤ 2 GB, lalu memasang `data-perf="lite"` pada `<html>` **sebelum render pertama**.
+- Mode ringan mematikan `backdrop-filter` (blur), bayangan berat, dan seluruh animasi/transisi — biaya GPU terbesar di browser Smart TV. Spinner tetap berputar agar status memuat terbaca. Batch kartu turun dari 36 → 18 dan pemeriksaan status dari 28 → 12 channel per putaran.
+- Pilihan **Pengaturan → Pemutaran → Mode tampilan**: Otomatis / Ringan / Penuh, tersimpan di `localStorage['tivora.perf-mode.v1']`.
+- Preferensi sistem *kurangi gerak* (`prefers-reduced-motion`) juga dihormati tanpa perlu mengubah pengaturan.
+- Logika deteksi ada di `src/lib/device-profile.js`, diuji di `tests/unit/device-profile.test.mjs`.
+
 ### Chromecast / Google Cast
 
 - Tombol **Cast** di header pemutar mengirim siaran ke TV lewat Default Media Receiver (`CC1AD845`).
@@ -126,6 +134,7 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Kanal yang memang bisa diputar langsung (https tanpa header) dikirim apa adanya supaya hemat kuota relay.
 - **Failover berlapis**: tiap kanal dicoba pada relay utama (Worker Cloudflare) lalu relay cadangan (Vercel), kemudian server kanal berikutnya. Kegagalan yang muncul *setelah* load (layar hitam) dideteksi dari status media pemutar dan langsung dialihkan ke percobaan berikutnya.
 - Kanal ber-DRM (Widevine) dan kanal Oxygen terenkripsi tidak mungkin diputar TV; pemutar menampilkan alasannya, bukan layar hitam.
+- Bila TV hanya menampilkan logo, pemutar menunggu **12 detik** lalu menganggapnya gagal dan mencoba percobaan berikutnya (relay lain → server lain → URL langsung tanpa relay). URL yang benar-benar dikirim serta kode kesalahan receiver tampil di **Statistik streaming → Chromecast** dan bisa disalin untuk diuji manual di browser.
 - Penyusunan URL ada di `src/lib/cast-media.js`, diuji di `tests/unit/cast-media.test.mjs`. Syarat di sisi pengguna: TV dan relay harus terjangkau dari internet (bukan localhost).
 
 ### Auto-hide bilah kontrol & daftar saluran
