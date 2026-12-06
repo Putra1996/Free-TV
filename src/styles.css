@@ -3447,3 +3447,31 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   word-break: break-all;
 }
 .diagnostic-cast-url .text-button { flex-shrink: 0; font-size: 8px; }
+
+/* Layar penuh: Daftar Saluran menjadi panel geser di tepi kanan yang ikut
+   menyembunyikan diri (auto-hide) dan muncul lagi lewat tombol "Daftar". */
+.player-modal-viewport .player-channel-sidebar.is-overlay,
+.player-modal-viewport .player-channel-sidebar {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(330px, 88vw);
+  z-index: 45;
+  border-left: 1px solid #3b522b;
+  background: #10170ef7;
+  box-shadow: -18px 0 40px #0008;
+  transition: transform .22s ease, opacity .22s ease;
+  transform: translateX(0);
+  opacity: 1;
+}
+.player-modal-viewport .player-layout.channels-hidden .player-channel-sidebar {
+  transform: translateX(102%);
+  opacity: 0;
+  pointer-events: none;
+}
+.player-modal-viewport .channels-reveal-handle { display: flex; }
+.player-modal-viewport .player-channel-list { flex: 1 1 auto; overflow-y: auto; }
+.sidebar-close { flex-shrink: 0; }

@@ -42,7 +42,7 @@ const ASPECT_MODES = [
 
 const SLEEP_PRESETS = [0, 15, 30, 60, 90];
 
-const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, healthStatuses = {}, onPlay, onWarm, onInteract, onHoldChange }) {
+const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, healthStatuses = {}, onPlay, onWarm, onInteract, onHoldChange, overlay = false, onClose }) {
   const [search, setSearch] = useState('');
   const [onlyOnline, setOnlyOnline] = useState(false);
   const [visible, setVisible] = useState(48);
@@ -55,7 +55,7 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
   useEffect(() => setVisible(48), [search, onlyOnline]);
   return (
     <aside
-      className="player-channel-sidebar"
+      className={`player-channel-sidebar ${overlay ? 'is-overlay' : ''}`}
       onPointerMove={onInteract}
       onPointerDown={onInteract}
       onScrollCapture={onInteract}
@@ -68,6 +68,9 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
           <button type="button" className={`sidebar-online-toggle ${onlyOnline ? 'active' : ''}`} onClick={() => setOnlyOnline(prev => !prev)} aria-pressed={onlyOnline}>Online</button>
           <span>{filtered.length}</span>
         </div>
+        {overlay && onClose && (
+          <button type="button" className="icon-button sidebar-close" onClick={onClose} aria-label="Tutup daftar saluran" title="Tutup daftar saluran"><X size={15} /></button>
+        )}
       </header>
       <div className="player-search">
         <Search size={16} />
@@ -226,6 +229,8 @@ export default function Player({ channel, communityListingStale = false, channel
   const castSdkLoadedRef = useRef(false);
   const castLoaderRef = useRef(null);
   const castLoadedChannelRef = useRef(null);
+  const viewportFullscreenRef = useRef(false);
+  const channelsVisibleRef = useRef(true);
   const castWatchdogRef = useRef(null);
   const castReportRef = useRef(null);
   const [castReport, setCastReport] = useState(null);
@@ -902,7 +907,7 @@ export default function Player({ channel, communityListingStale = false, channel
   // Daftar saluran memakai pola yang sama: menyembunyikan diri setelah 6 detik
   // menonton lalu muncul lagi saat kursor, sentuhan, atau keyboard aktif.
   // Saat pengguna berfokus/mengetik di dalam daftar, daftar ditahan tetap tampil.
-  const channelsIdleEligible = status === 'playing' && !isBusy;
+  const channelsIdleEligible = viewportFullscreen || (status === 'playing' && !isBusy);
 
   if (!channelsHiderRef.current) {
     channelsHiderRef.current = createIdleHider({
@@ -911,12 +916,29 @@ export default function Player({ channel, communityListingStale = false, channel
     });
   }
 
-  const wakeChannels = useCallback(() => { channelsHiderRef.current?.wake(); }, []);
+  // Di layar penuh daftar hanya muncul lewat tombol "Daftar" (gerakan kursor
+  // akan terus membukanya kalau dibiarkan, menutupi tayangan).
+  const wakeChannels = useCallback(() => {
+    if (viewportFullscreenRef.current) return;
+    channelsHiderRef.current?.wake();
+  }, []);
+  const revealChannels = useCallback(() => { channelsHiderRef.current?.wake(); }, []);
+  const keepChannelsAlive = useCallback(() => { channelsHiderRef.current?.wake(); }, []);
+  const hideChannels = useCallback(() => { channelsHiderRef.current?.hideNow(); }, []);
   const holdChannels = useCallback(held => { channelsHiderRef.current?.hold(held); }, []);
 
   useEffect(() => {
     channelsHiderRef.current?.setEligible(channelsIdleEligible);
   }, [channelsIdleEligible, channel.id]);
+
+  useEffect(() => { channelsVisibleRef.current = channelsVisible; }, [channelsVisible]);
+
+  // Masuk layar penuh: daftar langsung disembunyikan (layar bersih), keluar: tampil lagi.
+  useEffect(() => {
+    viewportFullscreenRef.current = viewportFullscreen;
+    if (viewportFullscreen) channelsHiderRef.current?.hideNow();
+    else channelsHiderRef.current?.showNow();
+  }, [viewportFullscreen]);
 
   useEffect(() => () => { channelsHiderRef.current?.dispose(); }, []);
 
@@ -939,6 +961,8 @@ export default function Player({ channel, communityListingStale = false, channel
   const onStageClick = event => {
     const target = event.target;
     if (!target?.closest) return;
+    // Di layar penuh, sentuhan di video menutup daftar saluran yang sedang terbuka.
+    if (viewportFullscreenRef.current && channelsVisibleRef.current) { hideChannels(); return; }
     // Interaksi di dalam panel menjaga panel tetap terbuka (timer diulang).
     if (target.closest('.quality-panel, .stream-diagnostics')) { keepPanelsAlive(); return; }
     if (target.closest('button, a, input, select, textarea, label, .video-controls')) { wakeControls(); return; }
@@ -1257,12 +1281,12 @@ export default function Player({ channel, communityListingStale = false, channel
           </div>
         </div>
         {!channelsVisible && (
-          <button type="button" className="channels-reveal-handle" onClick={wakeChannels} aria-label="Tampilkan daftar saluran" title="Tampilkan daftar saluran">
+          <button type="button" className="channels-reveal-handle" onClick={revealChannels} aria-label="Tampilkan daftar saluran" title="Tampilkan daftar saluran">
             <ListVideo size={15} />
             <span>Daftar</span>
           </button>
         )}
-        <PlayerChannels channels={channels} selectedId={channel.id} healthStatuses={healthStatuses} onPlay={onPlay} onWarm={warmChannel} onInteract={wakeChannels} onHoldChange={holdChannels} />
+        <PlayerChannels channels={channels} selectedId={channel.id} healthStatuses={healthStatuses} onPlay={onPlay} onWarm={warmChannel} onInteract={keepChannelsAlive} onHoldChange={holdChannels} overlay={viewportFullscreen} onClose={hideChannels} />
       </div>
     </Modal>
   );
