@@ -65,6 +65,14 @@ test('daftar saluran ikut auto-hide di layar penuh (native & viewport) sebagai p
   assert.match(css, /\.player-layout:fullscreen\.channels-hidden \.player-channel-sidebar,[\s\S]{0,160}translateX\(102%\)/, 'panel geser ikut menyembunyikan diri');
   assert.match(css, /\.player-layout:fullscreen \.channels-reveal-handle,[\s\S]{0,80}display: flex/, 'tombol Daftar tersedia di layar penuh');
   assert.match(css, /\.player-modal-viewport \.player-layout\.channels-hidden \.player-channel-sidebar \{[\s\S]{0,120}translateX\(102%\)/, 'viewport fullscreen tetap bekerja');
+
+  // Bilah kontrol (kualitas, statistik, PiP, rasio, layar penuh) tidak boleh
+  // terdorong keluar layar saat layar penuh: stage & kontrol diposisikan absolut.
+  assert.match(css, /\.player-layout:fullscreen \.player-main > \.video-stage,[\s\S]{0,260}position: absolute/, 'video mengisi layar secara absolut');
+  assert.match(css, /\.player-layout:fullscreen \.video-controls,[\s\S]{0,200}bottom: 0/, 'bilah kontrol dipatok ke bawah layar');
+  assert.match(player, /onMouseMove=\{wakeControls\} onTouchStart=\{wakeControls\} onWheel=\{wakeControls\}/, 'bilah kontrol bangun dari sentuhan/kursor/roda');
+  assert.match(player, /className="controls-restore"/, 'ada tombol pemuncul bilah kontrol');
+  assert.match(player, /setControlsVisible\(true\);\s*\n\s*armControlsTimer\(\);/, 'bilah kontrol tampil saat masuk layar penuh');
 });
 
 test('halaman dibuka ringan: batch kartu lebih kecil, EPG ditunda, kartu hemat render', async () => {

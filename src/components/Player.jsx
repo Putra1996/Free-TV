@@ -945,7 +945,11 @@ export default function Player({ channel, communityListingStale = false, channel
   useEffect(() => {
     fullscreenRef.current = fullscreen;
     channelsHiderRef.current?.showNow();
-  }, [fullscreen]);
+    // Bilah kontrol (kualitas, statistik, PiP, rasio, layar penuh) langsung
+    // muncul saat masuk/keluar layar penuh, jangan menunggu gerakan kursor.
+    setControlsVisible(true);
+    armControlsTimer();
+  }, [fullscreen, armControlsTimer]);
 
   useEffect(() => () => { channelsHiderRef.current?.dispose(); }, []);
 
@@ -1108,7 +1112,7 @@ export default function Player({ channel, communityListingStale = false, channel
         onPointerDown={wakeChannels}
       >
         <div className="player-main">
-          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''} ${controlsVisible ? '' : 'controls-idle'}`} ref={stageRef} role="region" aria-label="Area video" onClick={onStageClick} onClickCapture={onStageClickCapture} onPointerMove={wakeControls} onPointerDown={wakeControls}>
+          <div className={`video-stage aspect-${aspectMode.id} ${audioOnly ? 'is-audio-only' : ''} ${status === 'error' ? 'has-error' : ''} ${viewportFullscreen ? 'is-viewport-fullscreen' : ''} ${controlsVisible ? '' : 'controls-idle'}`} ref={stageRef} role="region" aria-label="Area video" onClick={onStageClick} onClickCapture={onStageClickCapture} onPointerMove={wakeControls} onPointerDown={wakeControls} onMouseMove={wakeControls} onTouchStart={wakeControls} onWheel={wakeControls}>
             <video ref={videoRef} playsInline referrerPolicy="no-referrer" />
 
             {zapDigits && (
@@ -1212,6 +1216,17 @@ export default function Player({ channel, communityListingStale = false, channel
                 {fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
               </button>
             </div>
+            {fullscreen && !controlsVisible && (
+              <button
+                type="button"
+                className="controls-restore"
+                onClick={wakeControls}
+                aria-label="Tampilkan kontrol"
+                title="Tampilkan kontrol"
+              >
+                <ChevronDown size={16} style={{ transform: 'rotate(180deg)' }} />
+              </button>
+            )}
             {qualityOpen && floatingPanels && qualityPanel(true)}
             {statsOpen && floatingPanels && statsPanel(true)}
           </div>
