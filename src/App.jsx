@@ -360,7 +360,9 @@ export default function App() {
     return categoryMatched.slice(0, cap);
   }, [page, categoryMatched, liveHubChannels, visibleCount]);
 
-  const health = useChannelHealth(probeTargets, { realtimeFast: page === 'live' });
+  // Saat pemutar terbuka, probe latar belakang dijeda supaya bandwidth dan
+  // kuota relay sepenuhnya dipakai untuk streaming.
+  const health = useChannelHealth(probeTargets, { realtimeFast: page === 'live', paused: Boolean(playerChannel) });
 
   const recommended = useMemo(() => sortRecommended(catalogChannels, health.statuses), [catalogChannels, health.statuses]);
   const featured = recommended.find(channel => health.statuses[channel.id] === 'online')

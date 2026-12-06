@@ -3,8 +3,11 @@ import { isCleanStaticStreamUrl } from '../../lib/playlist.mjs';
 import { hasBackgroundProbeRelay, hasCapableStreamRelay, isEncryptedOxygenStream, probeStreamViaBridge } from './https-relay.js';
 import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
-const ONLINE_TTL_MS = 90 * 1000;
-const OFFLINE_TTL_MS = 75 * 1000;
+// Cache status lebih panjang: setiap probe memakai kuota relay, dan status
+// sebuah channel jarang berubah dalam hitungan menit. Tombol "Periksa ulang"
+// tetap memaksa pemeriksaan segar saat pengguna memintanya.
+const ONLINE_TTL_MS = 4 * 60 * 1000;
+const OFFLINE_TTL_MS = 150 * 1000;
 const MAX_CACHE_ENTRIES = 800;
 const healthCache = new Map();
 
@@ -32,10 +35,14 @@ export function evaluateChannelPlayability(channel) {
   return null;
 }
 
+export function healthCacheTtl(status = 'offline') {
+  return status === 'online' ? ONLINE_TTL_MS : OFFLINE_TTL_MS;
+}
+
 export function getCachedChannelHealth(channelId, now = Date.now()) {
   const entry = healthCache.get(channelId);
   if (!entry) return null;
-  const ttl = entry.status === 'online' ? ONLINE_TTL_MS : OFFLINE_TTL_MS;
+  const ttl = healthCacheTtl(entry.status);
   if (now - entry.checkedAt > ttl) {
     healthCache.delete(channelId);
     return null;
@@ -142,7 +149,7 @@ export async function probeChannelBatch(channels, { signal, fetchImpl = globalTh
   return results;
 }
 
-export function useChannelHealth(visibleChannels = [], { realtimeFast = false } = {}) {
+export function useChannelHealth(visibleChannels = [], { realtimeFast = false, paused = false } = {}) {
   const [statuses, setStatuses] = useState({});
   const [probing, setProbing] = useState(false);
   const [scanProgress, setScanProgress] = useState({ active: false, scanned: 0, total: 0, online: 0, offline: 0 });
@@ -246,24 +253,26 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false } 
 
   // Idle-deferred real-time network probe for visible channels
   useEffect(() => {
-    if (!bootReady) return undefined;
+    if (!bootReady || paused) return undefined;
     const cleanup = runProbeForList((visibleChannels || []).slice(0, 28));
     return () => cleanup?.();
-  }, [bootReady, visibleSignature, runProbeForList]);
+  }, [bootReady, paused, visibleSignature, runProbeForList]);
 
   // Real-time periodic re-verification while page is visible + on reconnect
   useEffect(() => {
-    if (!bootReady) return undefined;
+    if (!bootReady || paused) return undefined;
     const intervalMs = realtimeFast ? 45 * 1000 : 65 * 1000;
+    // Tanpa `force`: hanya channel yang cache-nya kedaluwarsa yang diprobe,
+    // sehingga ribuan channel tidak membanjiri relay setiap menit.
     const refreshIfVisible = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      runProbeForList((visibleChannels || []).slice(0, 24), { force: true });
+      runProbeForList((visibleChannels || []).slice(0, 16));
     };
     const intervalId = setInterval(refreshIfVisible, intervalMs);
     const onOnline = () => refreshIfVisible();
     const onVisibility = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        runProbeForList((visibleChannels || []).slice(0, 24));
+        runProbeForList((visibleChannels || []).slice(0, 16));
       }
     };
     globalThis.addEventListener?.('online', onOnline);

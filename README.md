@@ -119,6 +119,13 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Pages tetap dapat menampilkan aplikasi bila Vercel bermasalah, tetapi sumber yang memerlukan relay Vercel **tidak** menjadi cadangan server yang independen; gunakan sumber langsung yang kompatibel atau relay/server kustom yang terpisah. Pembatasan penyedia, DRM, dan codec tetap berlaku di kedua situs. Pada pemutaran HLS bawaan perangkat, manifest yang tidak dapat dibaca aplikasi secara langsung atau lewat relay tidak selalu dapat diperiksa; identitas semua siaran tidak dapat dijamin.
 - Vercel meneruskan segmen video sebagai stream, bukan menyimpannya permanen dalam memori, tetapi tiap penonton menambah permintaan dan transfer. Perhatikan terutama **Fast Origin Transfer** dan **Fast Data Transfer**, serta batas fungsi paket Anda; gunakan bitrate lebih rendah untuk mengurangi pemakaian. Angka penggunaan dapat mencakup seluruh proyek dalam tim.
 
+### Hemat relay & kelancaran streaming
+
+- **Status channel di-cache** 4 menit (Online) / 2,5 menit (Offline). Setiap probe memakai satu permintaan relay, jadi memperpanjang cache adalah penghematan terbesar pada kuota.
+- Penyegaran berkala **tidak lagi memaksa** semua channel: hanya entri yang cache-nya kedaluwarsa yang diperiksa, maksimal **16 channel** per putaran (sebelumnya 24 dengan `force`).
+- **Probe latar belakang dijeda selama pemutar terbuka** sehingga bandwidth dan kuota relay sepenuhnya untuk streaming; tombol *Periksa ulang* tetap memeriksa segar saat diminta.
+- Pemutaran tetap memakai jalur tercepat: langsung (tanpa relay) bila host mengizinkannya, relay Cloudflare bila perlu, Vercel sebagai cadangan.
+
 ### Mode ringan untuk TV / perangkat lambat
 
 - Aplikasi mendeteksi TV (Tizen, webOS, Android TV, Bravia, Fire TV, Chromecast/CRKey, Hisense, Polytron, …), layar sentuh lebar, atau perangkat RAM ≤ 2 GB, lalu memasang `data-perf="lite"` pada `<html>` **sebelum render pertama**.
