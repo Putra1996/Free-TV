@@ -14,7 +14,8 @@ import { guideCoverage, useProgrammeGuide } from './lib/use-programme-guide.js';
 import { normalizeProgrammeSearch, programmeMatchesQuery, programmesForChannel, programmeStatus } from '../lib/programme-guide.mjs';
 import { EXAMPLE_SOURCES, canFailoverBetweenChannels, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isCommunityEventSource, isLiveEventChannel, isUnverifiableEventListing, redactSource } from '../lib/playlist.mjs';
 
-const PAGE_SIZE = 36;
+// Batch kartu lebih kecil agar DOM & RAM tetap ringan saat halaman dibuka.
+const PAGE_SIZE = 24;
 const HOME_CARD_LIMIT = 18;
 const sharedPrefetchClient = new PlaybackClient();
 let playerPreloaded = false;

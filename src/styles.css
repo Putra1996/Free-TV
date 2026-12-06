@@ -3501,3 +3501,59 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 :root[data-perf="lite"] .player-modal-viewport .player-channel-sidebar {
   box-shadow: none !important;
 }
+
+/* Layar penuh perangkat (Fullscreen API): yang masuk layar penuh adalah
+   .player-layout, bukan hanya video, sehingga panel Daftar Saluran ikut ada
+   di dalamnya dan bisa muncul lalu menyembunyi sendiri. */
+.player-layout:fullscreen,
+.player-layout:-webkit-full-screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+.player-layout:fullscreen .player-main,
+.player-layout:-webkit-full-screen .player-main { height: 100%; }
+.player-layout:fullscreen .player-main > :not(.video-stage),
+.player-layout:-webkit-full-screen .player-main > :not(.video-stage) { display: none; }
+.player-layout:fullscreen .video-stage,
+.player-layout:-webkit-full-screen .video-stage {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.player-layout:fullscreen .player-channel-sidebar,
+.player-layout:-webkit-full-screen .player-channel-sidebar {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(330px, 88vw);
+  z-index: 45;
+  border-left: 1px solid #3b522b;
+  background: #10170ef7;
+  transition: transform .24s cubic-bezier(.22, .61, .36, 1), opacity .18s linear;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transform: translateX(0);
+  opacity: 1;
+}
+.player-layout:fullscreen.channels-hidden .player-channel-sidebar,
+.player-layout:-webkit-full-screen.channels-hidden .player-channel-sidebar {
+  transform: translateX(102%);
+  opacity: 0;
+  pointer-events: none;
+}
+.player-layout:fullscreen .player-channel-list,
+.player-layout:-webkit-full-screen .player-channel-list { flex: 1 1 auto; overflow-y: auto; }
+.player-layout:fullscreen .channels-reveal-handle,
+.player-layout:-webkit-full-screen .channels-reveal-handle { display: flex; }
+
+/* Ringan saat dibuka: kartu di luar layar tidak dirender sampai mendekat. */
+.channel-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 208px;
+}
