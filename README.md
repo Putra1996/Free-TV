@@ -205,6 +205,7 @@ Default Media Receiver bawaan Google memakai pemutar HLS warisan (MPL) yang seri
 
 - Pada **kartu pemutar penuh** dan **layar penuh berbasis viewport**, tinggi video tidak lagi dibatasi oleh `max-height: calc(100dvh - 16px - 65px)`. Batas itu berasal dari kartu biasa (yang perlu menyisakan ruang header) dan dulu ikut menempel di mode penuh sehingga menyisakan ±65 px ruang hitam di bawah gambar.
 - Elemen `<video>` diposisikan **absolut dengan `inset: 0`** di kedua mode tersebut, jadi tinggi 100% selalu pasti (persentase terhadap induk bertinggi otomatis pernah gagal dan membuat gambar menempel di atas). Panggung layar penuh juga dipatok `100dvh`.
+- **Layar penuh perangkat (`Fullscreen API`) tidak memakai status kartu.** Batas tinggi kartu biasa (`.player-modal:not(.player-modal-expanded):not(.player-modal-viewport) .video-stage`, spesifisitas 0,4,0) dulu tetap menang saat layar penuh diminta pada `.player-layout`, sehingga panggung hanya `100dvh − 81px` — itulah pita hitam besar di bawah video meskipun mode "penuh" lain sudah benar. Blok `layar penuh` di akhir `src/styles.css` membatalkan `max-height` dengan spesifisitas setara, dan menambatkan akar layar penuh dengan `position: fixed; inset: 0` (bukan `vh`/`dvh`, yang di sebagian browser TV dihitung sebelum layar penuh aktif).
 - Gambar tetap **tidak dipotong**: mode `Sesuaikan`/`16:9` memakai `object-fit: contain` di kartu penuh, sisa ruang dibagi rata sebagai letterbox, dan pemotongan hanya terjadi bila Anda memilih **Isi layar**.
 
 ### Relay Cloudflare Workers (didahulukan)

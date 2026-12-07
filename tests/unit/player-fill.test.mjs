@@ -40,3 +40,19 @@ test('Player merender panggung video tanpa elemen pengisi tambahan di bawahnya',
   assert.match(player, /<video ref=\{videoRef\} playsInline referrerPolicy="no-referrer" \/>/, 'video ada di dalam panggung');
   assert.equal(/<div className="video-spacer"/.test(player), false, 'tidak ada elemen pengisi ruang');
 });
+
+test('layar penuh selalu seukuran layar — batas tinggi kartu tidak boleh ikut', () => {
+  const capIndex = css.indexOf('.player-modal:not(.player-modal-expanded):not(.player-modal-viewport) .video-stage { max-height: calc(100dvh - 16px - 65px); }');
+  assert.ok(capIndex > 0, 'batas tinggi kartu biasa ada');
+
+  // Aturan pembatal harus datang SESUDAH batas tinggi, dengan spesifisitas setara:
+  // dulu panggung layar penuh menjadi 100dvh - 81px dan menyisakan pita hitam.
+  const unset = /\.player-modal \.video-stage:fullscreen,\s*\n\.player-modal \.video-stage:-webkit-full-screen,\s*\n\.player-modal \.player-layout:fullscreen \.video-stage,\s*\n\.player-modal \.player-layout:-webkit-full-screen \.video-stage \{\s*max-height: none;/;
+  const unsetIndex = css.search(unset);
+  assert.ok(unsetIndex > capIndex, 'pembatal batas tinggi berada sesudahnya');
+
+  assert.match(css, /\.player-modal \.player-layout:fullscreen,\s*\n\.player-modal \.player-layout:-webkit-full-screen,\s*\n\.player-modal \.video-stage:fullscreen,\s*\n\.player-modal \.video-stage:-webkit-full-screen \{\s*position: fixed;\s*inset: 0;\s*width: 100%;\s*height: 100%;\s*max-width: none;\s*max-height: none;/,
+    'akar layar penuh memakai inset 0, bukan vh/dvh');
+  assert.match(css, /\.player-modal \.player-layout:fullscreen \.video-stage > video,[\s\S]{0,220}position: absolute;\s*inset: 0;\s*width: 100%;\s*height: 100%;\s*margin: auto;/,
+    'video mengisi panggung layar penuh dan letterbox terbagi rata');
+});

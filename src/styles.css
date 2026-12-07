@@ -3716,6 +3716,8 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   .player-modal { padding: 8px; }
   /* Kartu biasa: tinggi video dibatasi supaya header + info di bawahnya tidak
      terpotong di dalam panel yang tingginya mengikuti isi. */
+  /* Kartu biasa saja. Mode layar penuh dikecualikan terpisah di akhir berkas
+     karena selektornya harus lebih spesifik (lihat blok "layar penuh"). */
   .player-modal:not(.player-modal-expanded):not(.player-modal-viewport) .video-stage { max-height: calc(100dvh - 16px - 65px); }
   /* Mode penuh/kartu lebar: header & info sudah ikut dihitung oleh flex kolom
      panel, jadi batas tinggi ini TIDAK boleh berlaku lagi — dulu batas ini
@@ -3754,3 +3756,52 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
    tidak bergantung pada rantai persentase induk dan video tidak pernah
    menyusut/ menyisakan ruang kosong. */
 .player-modal-viewport .video-stage { height: 100vh; height: 100dvh; }
+
+/* Layar penuh: panggung HARUS seukuran layar. Aturan batas tinggi kartu biasa
+   (.player-modal:not(...) .video-stage, spesifisitas 0,4,0) dulu ikut berlaku
+   saat Fullscreen API dipakai tanpa mengubah status kartu — panggung jadi
+   `100dvh - 81px`, yaitu 81 px lebih pendek dari layar, dan sisa itu tampil
+   sebagai pita hitam besar di bawah video. Blok ini spesifisitasnya setara
+   tetapi berada paling akhir, jadi selalu menang. */
+.player-modal .video-stage:fullscreen,
+.player-modal .video-stage:-webkit-full-screen,
+.player-modal .player-layout:fullscreen .video-stage,
+.player-modal .player-layout:-webkit-full-screen .video-stage {
+  max-height: none;
+  min-height: 0;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.player-modal .video-stage:fullscreen,
+.player-modal .video-stage:-webkit-full-screen {
+  width: 100%;
+  max-width: none;
+}
+/* Gambar selalu diisi ulang ke panggung; `inset: 0` membuat tinggi tidak lagi
+   bergantung pada rantai persentase induk, dan letterbox apa pun terbagi rata
+   atas-bawah (tidak pernah menumpuk di bawah). */
+.player-modal .video-stage:fullscreen > video,
+.player-modal .video-stage:-webkit-full-screen > video,
+.player-modal .player-layout:fullscreen .video-stage > video,
+.player-modal .player-layout:-webkit-full-screen .video-stage > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: auto;
+}
+
+/* Ukuran akar layar penuh memakai offset (`inset: 0`), bukan satuan vh/dvh:
+   di sebagian browser TV, `dvh` di dalam elemen fullscreen sudah dihitung
+   sebelum layar penuh aktif sehingga elemen 40-80 px lebih pendek dari layar. */
+.player-modal .player-layout:fullscreen,
+.player-modal .player-layout:-webkit-full-screen,
+.player-modal .video-stage:fullscreen,
+.player-modal .video-stage:-webkit-full-screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
