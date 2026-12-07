@@ -186,6 +186,12 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - **Daftar Saluran** memakai pola sama dengan durasi **6 detik**: kolomnya melipat sehingga video memakai seluruh lebar kartu, lalu muncul lagi saat ada interaksi. Selama pengguna berfokus atau mengetik di kolom pencarian, daftar **tidak** disembunyikan. Tombol kecil **Daftar** di tepi kanan video memunculkannya kembali secara manual.
 - Keduanya hanya menyembunyi saat siaran benar-benar berjalan; ketika pause, memuat, atau error, panel tetap tampil. Logika penjadwalannya ada di `src/lib/idle-hide.js` dan diuji di `tests/unit/idle-hide.test.mjs`.
 
+### Video mengisi penuh (tanpa sisa hitam di bawah)
+
+- Pada **kartu pemutar penuh** dan **layar penuh berbasis viewport**, tinggi video tidak lagi dibatasi oleh `max-height: calc(100dvh - 16px - 65px)`. Batas itu berasal dari kartu biasa (yang perlu menyisakan ruang header) dan dulu ikut menempel di mode penuh sehingga menyisakan ±65 px ruang hitam di bawah gambar.
+- Elemen `<video>` diposisikan **absolut dengan `inset: 0`** di kedua mode tersebut, jadi tinggi 100% selalu pasti (persentase terhadap induk bertinggi otomatis pernah gagal dan membuat gambar menempel di atas). Panggung layar penuh juga dipatok `100dvh`.
+- Gambar tetap **tidak dipotong**: mode `Sesuaikan`/`16:9` memakai `object-fit: contain` di kartu penuh, sisa ruang dibagi rata sebagai letterbox, dan pemotongan hanya terjadi bila Anda memilih **Isi layar**.
+
 ### Relay Cloudflare Workers (didahulukan)
 
 - `worker/index.js` adalah relay setara `api/relay.js` untuk Cloudflare Workers: meneruskan CORS/HTTP, menyalin header penyedia, mengikuti redirect, membuka manifest Oxygen, dan menulis ulang URI playlist HLS agar segmen tetap lewat relay.
