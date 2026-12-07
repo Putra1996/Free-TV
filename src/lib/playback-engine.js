@@ -42,7 +42,8 @@ export function applyHlsQuality(hls, preferences, initial = false, estimate = 80
   const pinned = Boolean((explicit || !plan.automatic) && plan.index >= 0);
   const manual = pinned ? plan.index : -1;
   const bitrate = hls.levels?.[plan.index]?.bitrate || 0;
-  Object.assign(hls.config, bufferConfig(preferences.bufferProfile, bitrate));
+  // Pertahankan keputusan prefetch fragmen (dimatikan saat lewat relay bersama).
+  Object.assign(hls.config, bufferConfig(preferences.bufferProfile, bitrate, { prefetch: hls.config?.startFragPrefetch !== false }));
   hls.autoLevelCapping = plan.capping;
   // `nextLoadLevel` alone does not pin the variant: while no manual level is
   // set, hls.js keeps ABR in charge and rewrites the choice on the next segment
@@ -64,7 +65,7 @@ export function effectivePlaybackQuality(preferences, context = {}) {
   if (!preferences.adaptive || !context.performanceCap) return preferences.quality;
   return String(Math.min(context.performanceCap, qualityHeight(preferences.quality) || context.performanceCap));
 }
-const freshMetrics = () => ({ startupMs: null, bufferSeconds: 0, bandwidth: null, rebufferCount: 0, rebufferMs: 0, recoveries: 0, adaptiveChanges: 0, droppedFrames: 0, totalFrames: 0, fps: 0, reused: false, cachedCodec: false });
+const freshMetrics = () => ({ startupMs: null, bufferSeconds: 0, bandwidth: null, rebufferCount: 0, rebufferMs: 0, recoveries: 0, adaptiveChanges: 0, droppedFrames: 0, totalFrames: 0, fps: 0, reused: false, cachedCodec: false, liveLatency: null });
 export const INITIAL_PLAYBACK_STATE = {
   status: 'idle', channelId: null, mode: null, paused: true, error: '', notice: '',
   width: 0, height: 0, sourceHeight: 0, available: [], selectedQuality: 'auto', adaptive: true,
@@ -658,7 +659,7 @@ export class PlaybackEngine {
     const earlyPlan = qualityPlan(this.client.levels(channel), earlyQuality, pipeline.preferences.adaptive);
     const earlyStartLevel = isExplicitQuality(earlyQuality) && earlyPlan.index >= 0 ? earlyPlan.index : -1;
     const hlsOptions = {
-      ...bufferConfig(pipeline.preferences.bufferProfile),
+      ...bufferConfig(pipeline.preferences.bufferProfile, 0, { prefetch: Boolean(source.direct) }),
       startLevel: earlyStartLevel,
       abrEwmaDefaultEstimate: this.client.bandwidth(),
       manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 7000, maxLoadTimeMs: 10000, timeoutRetry: { maxNumRetry: 1, retryDelayMs: 400, maxRetryDelayMs: 800 }, errorRetry: { maxNumRetry: 0, retryDelayMs: 400, maxRetryDelayMs: 800 } } },
@@ -700,7 +701,7 @@ export class PlaybackEngine {
       const measured = (data?.frag?.stats?.loaded || 0) * 8 / (data?.frag?.duration || 1);
       if (Number.isFinite(measured) && measured > 0) {
         pipeline.observedBitrate = Math.max(measured, (pipeline.observedBitrate || 0) * 0.85);
-        Object.assign(hls.config, bufferConfig(pipeline.preferences.bufferProfile, pipeline.observedBitrate));
+        Object.assign(hls.config, bufferConfig(pipeline.preferences.bufferProfile, pipeline.observedBitrate, { prefetch: hls.config?.startFragPrefetch !== false }));
       }
     });
     hls.on(this.Hls.Events.ERROR, (_event, data) => {
@@ -957,8 +958,12 @@ export class PlaybackEngine {
     const height = Math.min(this.state.height || Infinity, context.performanceCap || Infinity);
     let next;
     if (pipeline.mode === 'full') next = height > 1080 ? 1080 : height > 720 ? 720 : height > 480 ? 480 : null;
-    else if (!pipeline.mode && decoderLimited && pipeline.hls) next = (pipeline.hls.levels || []).map(level => level.height).filter(value => value > 0 && value < height).sort((a, b) => a - b).at(-1);
+    else if (!pipeline.mode && pipeline.hls && (decoderLimited || networkLimited)) next = (pipeline.hls.levels || []).map(level => level.height).filter(value => value > 0 && value < height).sort((a, b) => a - b).at(-1);
     if (!next) return false;
+    // Turun satu tingkat hanya untuk kualitas "Otomatis". Pilihan eksplisit
+    // (mis. 720p) tetap dipertahankan; pengguna yang menentukan sendiri.
+    const automaticQuality = normalizeQuality(pipeline.preferences.quality) === 'auto';
+    if (networkLimited && !automaticQuality && !decoderLimited) return false;
     context.performanceCap = next;
     context.lastAdaptiveAt = now;
     context.metrics.adaptiveChanges++;
@@ -967,7 +972,10 @@ export class PlaybackEngine {
       return true;
     }
     applyHlsQuality(pipeline.hls, { ...pipeline.preferences, quality: String(next) });
-    this.emit({ notice: `Mode adaptif menyesuaikan hingga ${next}p agar pemutaran lebih ringan. Preferensi Anda tidak diubah.`, metrics: { ...metrics, adaptiveChanges: context.metrics.adaptiveChanges } });
+    const reason = networkLimited && !decoderLimited
+      ? `Relay padat; kualitas otomatis turun ke ${next}p agar tidak tersendat.`
+      : `Mode adaptif menyesuaikan hingga ${next}p agar pemutaran lebih ringan.`;
+    this.emit({ notice: `${reason} Preferensi Anda tidak diubah.`, metrics: { ...metrics, adaptiveChanges: context.metrics.adaptiveChanges } });
     return false;
   }
 
@@ -1001,7 +1009,9 @@ export class PlaybackEngine {
     const stats = video.getVideoPlaybackQuality?.();
     const elapsed = (now - pipeline.lastFrameAt) / 1000;
     const totalFrames = stats?.totalVideoFrames || 0;
-    const metrics = { ...pipeline.context.metrics, bufferSeconds: bufferedAhead(video), bandwidth: Number.isFinite(pipeline.hls?.bandwidthEstimate) ? pipeline.hls.bandwidthEstimate : null, totalFrames, droppedFrames: stats?.droppedVideoFrames || 0, fps: elapsed > 0 ? Math.max(0, (totalFrames - pipeline.lastFrames - ((stats?.droppedVideoFrames || 0) - (pipeline.lastDroppedFrames || 0))) / elapsed) : 0, rebufferMs: pipeline.context.metrics.rebufferMs + (pipeline.stallAt !== null ? now - pipeline.stallAt : 0) };
+    const liveEdge = pipeline.hls?.liveSyncPosition;
+    const liveLatency = Number.isFinite(liveEdge) ? Math.max(0, liveEdge - video.currentTime) : null;
+    const metrics = { ...pipeline.context.metrics, liveLatency, bufferSeconds: bufferedAhead(video), bandwidth: Number.isFinite(pipeline.hls?.bandwidthEstimate) ? pipeline.hls.bandwidthEstimate : null, totalFrames, droppedFrames: stats?.droppedVideoFrames || 0, fps: elapsed > 0 ? Math.max(0, (totalFrames - pipeline.lastFrames - ((stats?.droppedVideoFrames || 0) - (pipeline.lastDroppedFrames || 0))) / elapsed) : 0, rebufferMs: pipeline.context.metrics.rebufferMs + (pipeline.stallAt !== null ? now - pipeline.stallAt : 0) };
     pipeline.lastFrames = totalFrames;
     pipeline.lastDroppedFrames = stats?.droppedVideoFrames || 0;
     pipeline.lastFrameAt = now;
@@ -1015,7 +1025,7 @@ export class PlaybackEngine {
       }).catch(error => { if (this.active(pipeline) && error.status === 404) this.networkFailure(pipeline, { response: { code: 404 } }); });
     }
     if (!pipeline.hasPlayed || video.paused || video.ended || globalThis.document?.hidden || globalThis.navigator?.onLine === false) return;
-    if (now - pipeline.lastProgress > 8000 && now - (pipeline.lastRecovery || 0) > 8000) {
+    if (now - pipeline.lastProgress > 5000 && now - (pipeline.lastRecovery || 0) > 5000) {
       pipeline.lastRecovery = now;
       if (!this.recoveryAllowed(pipeline.context)) { this.fail(pipeline, 'Siaran terus tersendat. Coba kualitas lebih rendah atau sumber lain.'); return; }
       const live = pipeline.hls?.liveSyncPosition;
@@ -1029,6 +1039,17 @@ export class PlaybackEngine {
       }
       pipeline.lastProgress = now;
       this.emit({ status: 'recovering', notice: 'Menyesuaikan buffer dan posisi siaran langsung…' });
+      return;
+    }
+    // Tetap realtime: bila gambar tertinggal jauh dari tepi siaran (HP tertidur,
+    // tab lama, atau jaringan sempat padat), lompat ke tepi siaran sekali saja,
+    // jangan menunggu sampai buffer benar-benar habis.
+    if (Number.isFinite(liveEdge) && liveEdge - video.currentTime > 15 && now - (pipeline.lastEdgeJump || 0) > 12000) {
+      pipeline.lastEdgeJump = now;
+      pipeline.lastProgress = now;
+      video.currentTime = liveEdge;
+      video.play().catch(() => {});
+      this.emit({ notice: 'Menyusul siaran langsung agar tetap realtime.' });
     }
   }
 

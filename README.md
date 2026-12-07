@@ -145,6 +145,8 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Penyegaran berkala **tidak lagi memaksa** semua channel: hanya entri yang cache-nya kedaluwarsa yang diperiksa, maksimal **16 channel** per putaran (sebelumnya 24 dengan `force`).
 - **Probe latar belakang dijeda selama pemutar terbuka** sehingga bandwidth dan kuota relay sepenuhnya untuk streaming; tombol *Periksa ulang* tetap memeriksa segar saat diminta.
 - Pemutaran tetap memakai jalur tercepat: langsung (tanpa relay) bila host mengizinkannya, relay Cloudflare bila perlu, Vercel sebagai cadangan.
+- **Saat relay padat (banyak penonton)**: prefetch fragmen dimatikan untuk jalur relay (tidak menggandakan permintaan), segmen yang gagal dicoba ulang cepat (4×, jeda 300 ms), dan pada kualitas **Otomatis** pemutar turun satu tingkat bila bandwidth < 80% bitrate dengan buffer < 1,5 dtk. Pilihan eksplisit (mis. 720p) tidak pernah diturunkan otomatis.
+- **Tetap realtime**: bila gambar tertinggal > 15 dtk dari tepi siaran (HP tertidur, tab lama, jaringan sempat padat), pemutar melompat sekali ke tepi siaran; buffer kosong dipulihkan setelah 5 dtk (sebelumnya 8 dtk). Statistik streaming menampilkan **Jarak ke siaran langsung** untuk memverifikasi.
 
 ### Mode ringan untuk TV / perangkat lambat
 
