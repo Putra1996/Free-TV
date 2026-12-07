@@ -486,7 +486,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 .toast-info > svg { color: #ccd5a8; }
 
 /* Playback controls stay inside the fullscreen element. */
-.player-modal .modal-panel { width: min(calc(100vw - 48px), 1280px); padding: 0; border-radius: 13px; background: #1c2518; }
+.player-modal .modal-panel { width: min(calc(100vw - 16px), 1720px); max-height: calc(100dvh - 16px); padding: 0; border-radius: 13px; background: #1c2518; }
 .player-header { display: flex; align-items: center; justify-content: space-between; height: 65px; padding: 0 22px; border-bottom: 1px solid #3b4d2f; }
 .player-header > div { display: flex; align-items: center; gap: 15px; }
 .player-eyebrow { display: flex; align-items: center; gap: 7px; color: #d6bc8c; font-size: 8px; letter-spacing: 1.5px; }
@@ -3657,4 +3657,17 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   font-size: 11px;
   line-height: 1.6;
   resize: vertical;
+}
+
+/* Kartu pemutar (mode jendela, bukan layar penuh) mengisi hampir seluruh
+   jendela: sisa margin kiri/kanan hanya 8px, dan tinggi video dibatasi ruang
+   yang tersedia supaya bilah kontrol tidak terpotong di bawah. Video tetap
+   16:9 dengan object-fit: contain — gambar tidak pernah dipotong; sisa ruang
+   jendela yang lebih lebar dari 16:9 menjadi garis hitam tipis di sisi video.
+   Hanya untuk layar lebar; tata letak ponsel tidak diubah. */
+@media (min-width: 801px) {
+  .player-modal { padding: 8px; }
+  .player-modal .video-stage { max-height: calc(100dvh - 16px - 65px); }
+  .player-modal-viewport .video-stage,
+  .player-modal-viewport .modal-panel { max-height: none; }
 }
