@@ -123,6 +123,7 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 
 - Batch kartu pertama **24** (dari 36) dan mode ringan memakai 18; sisanya dimuat saat digulir.
 - Kartu channel memakai `content-visibility: auto` — kartu di luar layar **tidak dirender** sampai mendekat, jadi DOM aktif tetap kecil meski daftar panjang.
+- **Markup kartu ramping (−42% elemen)**: pil status grid, tombol putar saat hover, dan hati favorit digambar lewat pseudo-element/mask CSS, bukan `span`+`svg` per kartu — **24 → 14 elemen** per kartu dasar (1.888 → 944 B HTML). Perkiraan halaman awal 36 kartu turun **±1.406 → ±1.046 elemen**. Anggaran dijaga `npm run audit:dom` + `tests/unit/dom-budget.test.mjs`; rincian di [`docs/performa-dom-2026-12.md`](docs/performa-dom-2026-12.md).
 - Panduan jadwal (EPG) yang payload-nya besar **ditunda ke `requestIdleCallback`** (fallback 1,2 detik) supaya pembukaan pertama tidak menunggu dan RAM tidak melonjak.
 - Logo channel sudah `loading="lazy" decoding="async"`; mesin pemutar (hls.js, shaka, mpegts) tetap dimuat malas.
 - **Katalog pra-parse**: `npm run build` (lewat `npm run catalog:json`) menulis `public/katalog/<slug>.json` di samping M3U. Di hosting statis aplikasi membaca JSON itu lebih dulu, sehingga browser tidak perlu memanggil `parseM3U()` untuk ±3.300 channel preset: **±236 ms → ±8 ms** di desktop (31×) dan jauh lebih terasa di ponsel. M3U tetap dipakai sebagai fallback, dan sinkron manual (`fresh`) tetap membaca M3U terbaru. Ada tes yang gagal bila JSON lupa diperbarui.

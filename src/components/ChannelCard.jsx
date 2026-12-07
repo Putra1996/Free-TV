@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Clock3, Heart, Play, RefreshCw } from 'lucide-react';
+import { Clock3, RefreshCw } from 'lucide-react';
 import ChannelLogo, { brandFor } from './ChannelLogo.jsx';
 import { formatProgrammeWindow, programmeStatus } from '../../lib/programme-guide.mjs';
 import { extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
@@ -12,10 +12,11 @@ export function ChannelHealthBadge({ status, compact = false }) {
     : status === 'offline'
       ? 'Sumber belum merespons pemeriksaan — klik untuk mencoba atau beralih ke cadangan yang cocok'
       : 'Memeriksa respons sumber…';
+  // Titik status dibuat lewat CSS (::before) supaya tiap kartu tidak menambah
+  // elemen DOM: 36 kartu = 36 elemen lebih sedikit, tanpa perubahan tampilan.
   return (
     <span className={`channel-health-badge is-${status} ${compact ? 'is-compact' : ''}`} title={title} aria-label={`Status ${label}`}>
-      <i aria-hidden="true" />
-      <span>{label}</span>
+      {label}
     </span>
   );
 }
@@ -25,6 +26,11 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
   const [scheduleLimit, setScheduleLimit] = useState(30);
   const isOffline = healthStatus === 'offline';
   const isChecking = healthStatus === 'checking';
+  // Tooltip hanya untuk status yang butuh tindakan/keterangan; kartu Online
+  // tidak diberi tooltip agar tidak mengganggu saat kursor melintas.
+  const healthTitle = healthStatus === 'offline'
+    ? 'Status sumber: belum merespons pemeriksaan — klik untuk mencoba memutar'
+    : healthStatus === 'checking' ? 'Status sumber: sedang diperiksa…' : undefined;
   const liveMeta = extractLiveEventMeta(channel);
   const isLiveItem = isLiveEventChannel(channel);
   const communityEvent = isCommunityEventSource(channel.sourceUrl);
@@ -39,6 +45,8 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
     <article
       className={`channel-card ${programmes.length ? 'has-programmes' : ''} ${favorite ? 'is-favorite' : ''} ${isOffline ? 'is-channel-offline' : ''} ${healthStatus === 'online' ? 'is-channel-online' : ''}`}
       data-brand={brandFor(channel.name)}
+      data-health={healthStatus || 'unknown'}
+      title={healthTitle}
     >
       <button
         type="button"
@@ -50,11 +58,7 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
       >
         <div className="channel-art">
           <span className="channel-number">{String(channel.number || 1).padStart(3, '0')}</span>
-          <ChannelHealthBadge status={healthStatus} />
           <ChannelLogo channel={channel} />
-          <span className={`channel-hover-play ${isOffline ? 'is-offline-hover' : ''}`}>
-            <Play size={20} fill="currentColor" />
-          </span>
         </div>
         <div className="channel-details">
           <span className="channel-name">{channel.name}</span>
@@ -113,7 +117,6 @@ const ChannelCard = memo(function ChannelCard({ channel, favorite, healthStatus,
         aria-pressed={favorite}
         title={favorite ? 'Hapus dari favorit' : 'Tambah ke favorit'}
       >
-        <Heart size={15} fill={favorite ? 'currentColor' : 'none'} />
       </button>
     </article>
   );

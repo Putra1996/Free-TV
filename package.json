@@ -11,6 +11,7 @@
     "build": "node scripts/build-catalog-json.mjs && vite build && node scripts/sync-pages.mjs",
     "sync:playlists": "node scripts/sync-playlists.mjs && node scripts/audit-catalog.mjs --write && node scripts/prune-catalog.mjs && node scripts/audit-catalog.mjs",
     "audit:catalog": "node scripts/audit-catalog.mjs",
+    "audit:dom": "node scripts/dom-budget.mjs",
     "test": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test",
     "test:live": "playwright test --config playwright.live.config.js",
