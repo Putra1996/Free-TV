@@ -208,14 +208,18 @@ export default function App() {
     const schedule = fn => (typeof globalThis.requestIdleCallback === 'function'
       ? globalThis.requestIdleCallback(fn, { timeout: 1200 })
       : setTimeout(fn, 0));
+    const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
     const step = () => {
       if (token !== guideBuildToken.current) return;
-      const end = Math.min(index + 800, catalogChannels.length);
-      for (; index < end; index += 1) {
+      // Anggaran ~6 ms per potongan: cukup untuk ponsel kelas bawah dan iOS,
+      // yang menyisakan waktu untuk ketukan keyboard/klik (INP).
+      const started = nowMs();
+      do {
         const channel = catalogChannels[index];
         const programmes = programmesForChannel(channel, validGuide, coarseNow);
         if (programmes.length) result.set(channel.id, programmes);
-      }
+        index += 1;
+      } while (index < catalogChannels.length && nowMs() - started < 6);
       if (index < catalogChannels.length) schedule(step);
       else setGuideProgrammeMap(result);
     };

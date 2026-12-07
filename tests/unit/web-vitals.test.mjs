@@ -14,22 +14,51 @@ const card = read('src/components/ChannelCard.jsx');
 const css = read('src/styles.css');
 const fontsCss = read('public/fonts/fonts.css');
 
-const CARD_BOX_HEIGHT = 167; // 103 art + 62 details + 2 border
+const CARD_BOX_HEIGHT = 167; // 103 art + 62 details + 2 border (>= 601px)
 
-test('CLS: skeleton menempati tinggi kartu asli persis, jadi grid tidak bergeser saat data masuk', () => {
-  const skeleton = /\.skeleton-card \{\s*height: (\d+)px;/.exec(css);
-  assert.ok(skeleton, 'aturan .skeleton-card harus ada');
-  assert.equal(Number(skeleton[1]), CARD_BOX_HEIGHT, 'skeleton harus setinggi kartu asli');
-  assert.match(css, new RegExp(`\\.channel-card \\{\\s*content-visibility: auto;\\s*contain-intrinsic-size: auto ${CARD_BOX_HEIGHT}px;`),
-    'contain-intrinsic-size harus sama dengan tinggi kartu asli (bukan 208px/164px)');
+test('CLS: skeleton menempati tinggi kartu asli persis di setiap ukuran layar', () => {
+  const skeleton = /\.skeleton-card \{\s*height: var\(--card-h\);/.exec(css);
+  assert.ok(skeleton, 'skeleton memakai tinggi kartu bersama (--card-h)');
+  assert.match(css, /:root \{[^}]*--card-h: 167px;/, 'tinggi dasar kartu 167px (desktop)');
+  assert.match(css, /\.channel-card \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto var\(--card-h\);/, 'tinggi intrinsik mengikuti --card-h');
   assert.match(css, /\.list-view \.skeleton-card \{ height: 76px; \}/, 'skeleton mode daftar ikut tinggi baris daftar');
   assert.match(css, /\.list-view \.channel-card \{\s*contain-intrinsic-size: auto 76px;/, 'mode daftar memakai tinggi baris 76px');
   const intrinsicValues = [...css.matchAll(/contain-intrinsic-size:\s*([^;]+);/g)].map(match => match[1].trim());
   assert.ok(intrinsicValues.length >= 3, 'kartu memakai containment hemat RAM');
   for (const value of intrinsicValues) {
-    assert.equal(/^auto \d+px$/.test(value), true, `nilai contain-intrinsic-size harus "auto <tinggi>" agar tidak melompat: ${value}`);
+    assert.equal(/^auto (\d+px|var\(--card-h\))$/.test(value), true, `nilai contain-intrinsic-size harus "auto <tinggi>" agar tidak melompat: ${value}`);
   }
   assert.equal(/contain-intrinsic-size:\s*208px/.test(css), false, 'tinggi intrinsik 208px yang salah sudah dihapus');
+  assert.equal(/contain-intrinsic-size: auto 167px/.test(css), false, 'tidak ada lagi tinggi kartu yang dipatok (harus lewat --card-h)');
+});
+
+test('CLS: tinggi kartu mengikuti breakpoint ponsel, tablet, dan layar besar', () => {
+  const breakpoint = (query) => {
+    const start = css.indexOf(`@media (${query})`);
+    assert.notEqual(start, -1, `media query ${query} ada`);
+    const block = css.slice(start, css.indexOf('\n}', start));
+    return block;
+  };
+  const large = breakpoint('min-width: 1700px');
+  assert.match(large, /:root \{[^}]*--card-h: 189px;/, 'layar >= 1700px: art 125px -> kartu 189px');
+  const laptop = breakpoint('max-width: 1350px');
+  assert.match(laptop, /:root \{[^}]*--card-h: 162px;/, 'tablet/laptop <= 1350px: art 98px -> kartu 162px');
+  const phone = breakpoint('max-width: 600px');
+  assert.match(phone, /:root \{[^}]*--card-h: 167px;/, 'ponsel (Android & iPhone) <= 600px: art 104px -> kartu 167px');
+  assert.match(phone, /\.channel-art \{ height: 104px; \}/, 'art ponsel 104px');
+  assert.match(phone, /\.channel-details \{ padding: 12px; \}/, 'detail ponsel 12px');
+  // 104 (art) + 24 (padding) + 18 (nama) + 5 (jarak) + 14 (meta) + 2 (border) = 167
+  assert.equal(104 + 24 + 18 + 5 + 14 + 2, CARD_BOX_HEIGHT, 'aritmetika tinggi kartu ponsel konsisten');
+});
+
+test('Mobile: pengaman CLS/INP tidak ditimpa aturan media query lain', () => {
+  for (const selector of ['.home-quick-actions {', '.status-pill > em {', '.skeleton-card {']) {
+    const mediaOverrides = [...css.matchAll(/@media[^{]+\{([\s\S]*?)\n\}/g)]
+      .filter(match => match[1].includes(selector));
+    assert.equal(mediaOverrides.length, 0, `${selector} tidak boleh dideklarasikan ulang di media query`);
+  }
+  assert.match(css, /@media \(max-width: 600px\) \{\s*input:focus,\s*textarea:focus,\s*select:focus \{ font-size: 16px; \}/,
+    'iOS: input < 16px memicu auto-zoom yang menggeser tata letak, jadi dinaikkan saat fokus');
 });
 
 test('CLS: bar filter status sudah menempati ruangnya sejak paint pertama', () => {
@@ -134,8 +163,11 @@ test('INP: grid channel di-memo sehingga ganti channel tidak merender ulang semu
 
 test('INP: indeks jadwal EPG dibangun bertahap, bukan satu tugas panjang', () => {
   assert.match(app, /const \[guideProgrammeMap, setGuideProgrammeMap\] = useState\(\(\) => new Map\(\)\);/, 'indeks jadwal berupa state yang diisi bertahap');
-  assert.match(app, /const end = Math\.min\(index \+ 800, catalogChannels\.length\);/, 'diproses per 800 channel');
+  assert.match(app, /const started = nowMs\(\);/, 'setiap potongan punya anggaran waktu');
+  assert.match(app, /while \(index < catalogChannels\.length && nowMs\(\) - started < 6\)/, 'potongan berhenti setelah ~6 ms supaya aman di ponsel');
+  assert.match(app, /const nowMs = \(\) => globalThis\.performance\?\.now\?\.\(\) \?\? Date\.now\(\);/, 'anggaran memakai performance.now dengan fallback');
   assert.match(app, /globalThis\.requestIdleCallback\(fn, \{ timeout: 1200 \}\)/, 'sisa pekerjaan dijadwalkan saat idle');
+  assert.equal(app.includes('index + 800'), false, 'tidak lagi memakai jumlah channel tetap per potongan');
   assert.match(app, /if \(token !== guideBuildToken\.current\) return;/, 'pekerjaan lama dibatalkan bila input berubah');
 });
 

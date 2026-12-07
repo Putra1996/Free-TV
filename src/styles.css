@@ -15,6 +15,10 @@
   --accent: #f18b68;
   --green: #96bfa4;
   --sidebar-width: 232px;
+  /* Tinggi kartu channel sebenarnya = art + detail + border. Skeleton dan
+     contain-intrinsic-size memakai nilai ini supaya tidak ada geseran (CLS)
+     di ukuran layar mana pun, termasuk ponsel Android/iOS. */
+  --card-h: 167px;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -271,7 +275,7 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.9px; line-height: 1.35
 .logo-generic b.long-name { font-size: 14px; line-height: 1.25; letter-spacing: -.3px; }
 .channel-logo.small { transform: scale(.62); transform-origin: center; flex-shrink: 0; width: 95px; max-width: none; }
 .channel-image.small { width: 48px; height: 35px; }
-.skeleton-card { height: 167px; padding: 28px 13px 14px; }
+.skeleton-card { height: var(--card-h); padding: 28px 13px 14px; }
 .list-view .skeleton-card { height: 76px; }
 .skeleton { border-radius: 4px; background: linear-gradient(90deg, #2a3226, #343e2e, #2a3226); background-size: 200% 100%; animation: shimmer 1.5s infinite linear; }
 .skeleton-logo { width: 57%; height: 29px; margin: 13px auto 32px; }
@@ -565,7 +569,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 .player-lazy-loading { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: #e0bb8a; background: #071005df; backdrop-filter: blur(5px); font-size: 12px; }
 
 @media (min-width: 1700px) {
-  :root { --sidebar-width: 248px; }
+  :root { --sidebar-width: 248px; --card-h: 189px; }
   .main-content { padding-left: 44px; padding-right: 44px; }
   .topbar { padding-left: 44px; padding-right: 44px; }
   .feature-hero { height: 360px; }
@@ -582,7 +586,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   .sidebar-bottom { padding-top: 22px; }
 }
 @media (max-width: 1350px) {
-  :root { --sidebar-width: 216px; }
+  :root { --sidebar-width: 216px; --card-h: 162px; }
   .sidebar { padding-left: 14px; padding-right: 14px; }
   .sidebar-profile { margin-left: -14px; margin-right: -14px; padding-left: 20px; padding-right: 20px; }
   .main-content { padding-left: 28px; padding-right: 28px; }
@@ -697,6 +701,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   .sidebar-tip { display: none; }
 }
 @media (max-width: 600px) {
+  /* Ponsel: art 104px + detail 61px + border 2px = 167px (bukan 162px). */
+  :root { --card-h: 167px; }
   .topbar { height: 61px; padding: 0 16px; gap: 13px; }
   .topbar-location { gap: 0; }
   .topbar-location strong { display: none; }
@@ -1174,7 +1180,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 /* Low-RAM offscreen card containment */
 .channel-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 167px;
+  contain-intrinsic-size: auto var(--card-h);
 }
 .list-view .channel-card {
   contain-intrinsic-size: auto 76px;
@@ -3427,7 +3433,10 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   content-visibility: auto;
 }
 :root[data-perf="lite"] .channel-card {
-  contain-intrinsic-size: auto 167px;
+  contain-intrinsic-size: auto var(--card-h);
+}
+:root[data-perf="lite"] .list-view .channel-card {
+  contain-intrinsic-size: auto 76px;
 }
 :root[data-perf="lite"] .sidebar,
 :root[data-perf="lite"] .topbar {
@@ -3573,11 +3582,11 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .player-layout:-webkit-full-screen .channels-reveal-handle { display: flex; }
 
 /* Ringan saat dibuka: kartu di luar layar tidak dirender sampai mendekat.
-   Tinggi intrinsik = tinggi kartu sebenarnya supaya tidak ada lompatan
-   tata letak saat kartu mulai dirender (CLS). */
+   Tinggi intrinsik = tinggi kartu sebenarnya (lihat --card-h) supaya tidak ada
+   lompatan tata letak saat kartu mulai dirender — berlaku juga di ponsel. */
 .channel-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 167px;
+  contain-intrinsic-size: auto var(--card-h);
 }
 
 /* Layar penuh perangkat: pastikan video dan bilah kontrol selalu memenuhi
@@ -3692,4 +3701,14 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   .player-modal .video-stage { max-height: calc(100dvh - 16px - 65px); }
   .player-modal-viewport .video-stage,
   .player-modal-viewport .modal-panel { max-height: none; }
+}
+
+/* iOS Safari memperbesar (auto-zoom) kolom input yang hurufnya < 16px saat
+   difokuskan. Zoom itu menggeser tata letak (menambah CLS) dan terasa sebagai
+   jeda saat mulai mengetik di ponsel. Naikkan ukuran huruf hanya selama fokus
+   supaya tampilan ringkas tetap sama saat tidak dipakai. */
+@media (max-width: 600px) {
+  input:focus,
+  textarea:focus,
+  select:focus { font-size: 16px; }
 }

@@ -89,5 +89,5 @@ test('halaman dibuka ringan: batch kartu lebih kecil, EPG ditunda, kartu hemat r
   assert.match(app, /const PAGE_SIZE = 24;/, 'batch awal 24 kartu, bukan 36');
   assert.match(guide, /requestIdleCallback\(\(\) => refresh\(\), \{ timeout: 2500 \}\)/, 'EPG dimuat saat idle');
   assert.match(guide, /setTimeout\(\(\) => refresh\(\), 1200\)/, 'fallback tanpa requestIdleCallback');
-  assert.match(css, /\.channel-card \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto 167px;/, 'kartu di luar layar tidak dirender');
+  assert.match(css, /\.channel-card \{\s*content-visibility: auto;\s*contain-intrinsic-size: auto var\(--card-h\);/, 'kartu di luar layar tidak dirender');
 });
