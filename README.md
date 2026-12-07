@@ -125,6 +125,11 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Kartu channel memakai `content-visibility: auto` — kartu di luar layar **tidak dirender** sampai mendekat, jadi DOM aktif tetap kecil meski daftar panjang.
 - Panduan jadwal (EPG) yang payload-nya besar **ditunda ke `requestIdleCallback`** (fallback 1,2 detik) supaya pembukaan pertama tidak menunggu dan RAM tidak melonjak.
 - Logo channel sudah `loading="lazy" decoding="async"`; mesin pemutar (hls.js, shaka, mpegts) tetap dimuat malas.
+- **Katalog pra-parse**: `npm run build` (lewat `npm run catalog:json`) menulis `public/katalog/<slug>.json` di samping M3U. Di hosting statis aplikasi membaca JSON itu lebih dulu, sehingga browser tidak perlu memanggil `parseM3U()` untuk ±3.300 channel preset: **±236 ms → ±8 ms** di desktop (31×) dan jauh lebih terasa di ponsel. M3U tetap dipakai sebagai fallback, dan sinkron manual (`fresh`) tetap membaca M3U terbaru. Ada tes yang gagal bila JSON lupa diperbarui.
+- **Probe hemat di ponsel**: maksimal 14 channel (desktop 28), probe pertama ditunda 1,2 detik, dan hasil probe digabung per ±300 ms supaya tidak memicu 20+ render ulang katalog. Pada jaringan 2G / mode hemat data, probe jaringan dilewati dan status memakai cache/preflight.
+- **Jam halaman dikasar**: label "sedang tayang" memakai jam 3 menit, dan di ponsel jam halaman berdetak 60 detik (bukan 30) — katalog 5.000 channel tidak lagi dibangun ulang tiap setengah menit saat menggulir.
+- Penyimpanan playlist ke `localStorage` ditunda ~0,9 detik, jadi sinkronisasi 9 preset tidak menulis 1,6 MB berkali-kali.
+- Panduan acara (halaman Live Event) dimuat malas, sehingga tidak masuk bundel awal.
 - Satu build yang sama dipakai GitHub Pages dan Vercel, jadi keduanya menerima optimasi ini.
 
 ### Relay cadangan tambahan

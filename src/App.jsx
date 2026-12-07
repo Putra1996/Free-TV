@@ -3,7 +3,6 @@ import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, Chevr
 import ChannelCard, { ChannelSkeleton, navigateChannelGrid } from './components/ChannelCard.jsx';
 import ImportDialog from './components/ImportDialog.jsx';
 import Modal from './components/Modal.jsx';
-import ProgrammeGuide from './components/ProgrammeGuide.jsx';
 import StreamingSettings from './components/StreamingSettings.jsx';
 import { useChannelHealth } from './lib/channel-health.js';
 import { categoryOrder, sortRecommended, timeAgo, useLibrary } from './lib/library.js';
@@ -21,6 +20,9 @@ const sharedPrefetchClient = new PlaybackClient();
 let playerPreloaded = false;
 const preloadPlayer = () => { if (!playerPreloaded) { playerPreloaded = true; import('./components/Player.jsx').catch(() => {}); } };
 const Player = lazy(() => import('./components/Player.jsx'));
+// Panduan acara hanya dipakai di halaman Live Event; dimuat saat dibutuhkan
+// supaya bundel awal tetap ringan di ponsel.
+const ProgrammeGuide = lazy(() => import('./components/ProgrammeGuide.jsx'));
 
 const pageNames = {
   home: 'Beranda',
@@ -86,6 +88,18 @@ export default function App() {
     return () => media.removeEventListener('change', update);
   }, []);
 
+  // Sinyal jaringan/perangkat: ponsel dengan koneksi hemat data tidak perlu
+  // memeriksa puluhan sumber sekaligus saat aplikasi baru dibuka.
+  const networkHint = useMemo(() => {
+    const connection = globalThis.navigator?.connection || globalThis.navigator?.mozConnection || null;
+    const effectiveType = String(connection?.effectiveType || '');
+    const saveData = Boolean(connection?.saveData);
+    return {
+      saveData,
+      slow: saveData || /(^|-)2g$/i.test(effectiveType) || effectiveType === 'slow-2g',
+    };
+  }, []);
+
   const [page, setPage] = useState('home');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Semua');
@@ -124,7 +138,12 @@ export default function App() {
   const guideStatus = guideCoverage(programmeGuide, now);
   const validGuide = guideStatus === 'ready' ? programmeGuide.guide : null;
 
-  const catalogChannels = useMemo(() => library.channels.filter(channel => !isUnverifiableEventListing(channel, now)), [library.channels, now]);
+  // Jam kasar (per 3 menit): label "sedang tayang" tidak perlu presisi detik,
+  // sedangkan membangun ulang katalog 5.000 channel setiap 10–30 detik membuat
+  // ponsel tersendat saat menggulir.
+  const coarseClock = Math.floor(now / 180000);
+  const coarseNow = coarseClock * 180000;
+  const catalogChannels = useMemo(() => library.channels.filter(channel => !isUnverifiableEventListing(channel, coarseNow)), [library.channels, coarseNow]);
   const favoriteSet = useMemo(() => new Set(library.favorites), [library.favorites]);
   const channelById = useMemo(() => new Map(catalogChannels.map(channel => [channel.id, channel])), [catalogChannels]);
   const staleActiveCommunity = Boolean(activeChannel && isCommunityEventSource(activeChannel.sourceUrl) && !channelById.has(activeChannel.id));
@@ -136,11 +155,11 @@ export default function App() {
   const guideProgrammeMap = useMemo(() => {
     const result = new Map();
     for (const channel of catalogChannels) {
-      const programmes = programmesForChannel(channel, validGuide, now);
+      const programmes = programmesForChannel(channel, validGuide, coarseNow);
       if (programmes.length) result.set(channel.id, programmes);
     }
     return result;
-  }, [catalogChannels, validGuide, now]);
+  }, [catalogChannels, validGuide, coarseNow]);
   // Include every genre with a matching guide, plus sports/event channels even
   // when their schedule is unavailable. A playlist label is not itself a fixture.
   const liveHubChannels = useMemo(() => catalogChannels.filter(channel => guideProgrammeMap.has(channel.id) || isLiveEventChannel(channel) || ['Sepak Bola', 'Badminton', 'Olahraga Voli', 'Olahraga'].includes(channel.category)), [catalogChannels, guideProgrammeMap]);
@@ -158,14 +177,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const tickMs = page === 'live' ? 10000 : 30000;
+    const tickMs = page === 'live' ? (isMobile ? 20000 : 10000) : (isMobile ? 60000 : 30000);
     const updateClock = () => setNow(Date.now());
     const onVisible = () => { if (document.visibilityState === 'visible') updateClock(); };
     updateClock();
     const interval = setInterval(updateClock, tickMs);
     document.addEventListener('visibilitychange', onVisible);
     return () => { clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); };
-  }, [page]);
+  }, [page, isMobile]);
 
   useEffect(() => () => { toastTimers.current.forEach(clearTimeout); }, []);
 
@@ -350,20 +369,26 @@ export default function App() {
 
   const probeTargets = useMemo(() => {
     if (!['home', 'live', 'channels', 'favorites', 'history'].includes(page)) return [];
-    const cap = page === 'home' ? 22 : Math.min(visibleCount, 36);
+    const cap = page === 'home' ? (isMobile ? 12 : 22) : Math.min(visibleCount, isMobile ? 18 : 36);
     if (page === 'home') {
-      const homeTop = categoryMatched.slice(0, 16);
-      const liveSample = liveHubChannels.slice(0, 6);
+      const homeTop = categoryMatched.slice(0, isMobile ? 8 : 16);
+      const liveSample = liveHubChannels.slice(0, isMobile ? 4 : 6);
       const seen = new Set(homeTop.map(ch => ch.id));
       for (const ch of liveSample) if (!seen.has(ch.id)) homeTop.push(ch);
       return homeTop;
     }
     return categoryMatched.slice(0, cap);
-  }, [page, categoryMatched, liveHubChannels, visibleCount]);
+  }, [page, categoryMatched, liveHubChannels, visibleCount, isMobile]);
 
   // Saat pemutar terbuka, probe latar belakang dijeda supaya bandwidth dan
   // kuota relay sepenuhnya dipakai untuk streaming.
-  const health = useChannelHealth(probeTargets, { realtimeFast: page === 'live', paused: Boolean(playerChannel) });
+  const health = useChannelHealth(probeTargets, {
+    realtimeFast: page === 'live',
+    paused: Boolean(playerChannel),
+    probeLimit: isMobile ? 14 : 28,
+    bootDelay: isMobile ? 1200 : 850,
+    networkDisabled: networkHint.slow,
+  });
 
   const recommended = useMemo(() => sortRecommended(catalogChannels, health.statuses), [catalogChannels, health.statuses]);
   const featured = recommended.find(channel => health.statuses[channel.id] === 'online')
@@ -1080,7 +1105,7 @@ export default function App() {
 
         {['home', 'live', 'channels', 'favorites', 'history'].includes(page) && (
           <section className="channels-section">
-            <ProgrammeGuide guide={programmeGuide} status={guideStatus} scheduleFilter={scheduleFilter} searchScope={searchScope} onScheduleFilter={setScheduleFilter} onSearchScope={setSearchScope} />
+            <Suspense fallback={null}><ProgrammeGuide guide={programmeGuide} status={guideStatus} scheduleFilter={scheduleFilter} searchScope={searchScope} onScheduleFilter={setScheduleFilter} onSearchScope={setSearchScope} /></Suspense>
             {categoryTabs}
             {statusToolbar}
             <div className="section-heading">
