@@ -1,118 +1,171 @@
 <!doctype html>
-<html>
+<html lang="id">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Putra Cast Receiver</title>
-    <script src="//www.gstatic.com/cast/sdk/libs/receiver/2.0.0/cast_receiver.js"></script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Free-TV Cast Receiver</title>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+    <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
     <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 100%; height: 100%; background: #000; color: #fff; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; }
-      #container { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
-      video { width: 100%; height: 100%; object-fit: fill; background: #000; display: block; }
-      #overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 10; transition: opacity 0.3s; }
-      #overlay.hidden { opacity: 0; }
-      .logo { width: 120px; height: 120px; border-radius: 16px; background: #121313; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; border: 2px solid #333; }
-      .logo svg { width: 64px; height: 64px; color: #eef0eb; }
-      h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; letter-spacing: 0.5px; }
-      p { font-size: 14px; color: #aaa; margin-bottom: 24px; }
-      .channel-info { font-size: 16px; color: #c6e99a; margin-bottom: 8px; }
-      .status { font-size: 12px; color: #888; margin-top: 16px; }
-      .spinner { width: 40px; height: 40px; border: 3px solid #333; border-top: 3px solid #c6e99a; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 16px; }
-      @keyframes spin { to { transform: rotate(360deg); } }
+      html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+      body { color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+      cast-media-player { --splash-image: none; --watermark-image: none; --theme-hue: 92; }
+      /* Lapisan info kanal. Sengaja tanpa backdrop-filter: efek blur membuat
+         lapisan video hardware Chromecast mengecil jadi 1x1 px (gambar hitam). */
+      #banner {
+        position: absolute; top: 40px; left: 0; right: 0; margin: 0 auto;
+        width: max-content; max-width: 76vw; box-sizing: border-box;
+        display: flex; align-items: center; gap: 16px;
+        padding: 16px 26px; border-radius: 16px;
+        background: rgba(12, 20, 14, 0.95); border: 1px solid rgba(255,255,255,0.14);
+        border-left: 4px solid #c6e99a; box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+        opacity: 0; transition: opacity 260ms ease-out; pointer-events: none; z-index: 10;
+      }
+      #banner.show { opacity: 1; }
+      #banner.error { border-left-color: #ff6b6b; }
+      #logo { width: 52px; height: 52px; border-radius: 10px; object-fit: contain; display: none; background: #101410; }
+      #text { min-width: 0; }
+      #title { font-size: 26px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
+      #status { font-size: 14px; color: #c6e99a; margin-top: 4px; }
+      #banner.error #status { color: #ffb4b4; }
+      body.lite #banner { background: #0c140e; box-shadow: none; transition: none; }
+      body.lite #logo { display: none !important; }
     </style>
   </head>
   <body>
-    <div id="container">
-      <video id="player" playsinline></video>
-      <div id="overlay">
-        <div class="logo">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="3" width="20" height="14" rx="2" />
-            <rect x="8" y="21" width="8" height="2" rx="1" />
-          </svg>
-        </div>
-        <h1 id="title">PUTRA</h1>
-        <div class="channel-info" id="channel">Menyiarkan saluran...</div>
-        <p id="subtitle">TV Anda sedang menonton via Chromecast</p>
-        <div class="spinner"></div>
-        <div class="status" id="status">Tersambung ke TV</div>
+    <cast-media-player id="player"></cast-media-player>
+    <div id="banner" role="status" aria-live="polite">
+      <img id="logo" alt="" />
+      <div id="text">
+        <div id="title">Free-TV</div>
+        <div id="status">Menyiapkan siaran…</div>
       </div>
     </div>
     <script>
-      const player = document.getElementById('player');
-      const titleEl = document.getElementById('title');
-      const channelEl = document.getElementById('channel');
-      const subtitleEl = document.getElementById('subtitle');
-      const statusEl = document.getElementById('status');
-      const overlay = document.getElementById('overlay');
+      (function () {
+        'use strict';
 
-      const receiver = cast.receiver.CastReceiverManager.getInstance();
+        // Namespace pesan dua arah dengan aplikasi pemancar (src/components/Player.jsx).
+        var NAMESPACE = 'urn:x-cast:com.putra.freetv';
+        // ?nativeHls=1 memaksa pemutar HLS bawaan Cast (MPL) untuk uji banding.
+        var preferNativeHls = /[?&]nativeHls=1/.test(location.search);
+        var banner = document.getElementById('banner');
+        var bannerTitle = document.getElementById('title');
+        var bannerLogo = document.getElementById('logo');
+        var bannerStatus = document.getElementById('status');
+        var bannerTimer = 0;
+        var context = null;
+        var playerManager = null;
 
-      // Konfigurasi pemutar media
-      const playerManager = cast.receiver.PlayerManager.getInstance();
-
-      // Handler saat menerima permintaan memuat media
-      playerManager.setOnLoad((event) => {
-        const media = event.data.media;
-        if (!media || !media.contentUrl) {
-          console.error('Tidak ada media untuk diputar');
-          return Promise.reject(new Error('Tidak ada media'));
+        function showBanner(title, status, isError, seconds) {
+          bannerTitle.textContent = title || 'Free-TV';
+          bannerStatus.textContent = status || '';
+          banner.classList.toggle('error', Boolean(isError));
+          banner.classList.add('show');
+          if (bannerTimer) clearTimeout(bannerTimer);
+          bannerTimer = setTimeout(function () { banner.classList.remove('show'); }, (seconds || 6) * 1000);
         }
 
-        statusEl.textContent = 'Memuat siaran…';
-        overlay.classList.remove('hidden');
+        function tell(payload) {
+          try {
+            context.sendCustomMessage(NAMESPACE, undefined, JSON.stringify(payload));
+          } catch (error) {
+            console.warn('[Free-TV Receiver] gagal mengirim pesan:', error);
+          }
+        }
 
-        const contentUrl = media.contentUrl;
-        const contentType = media.contentType || 'application/vnd.apple.mpegurl';
-        const customData = media.customData || {};
-        const channelName = customData.channelName || 'Saluran Putra';
+        // Receiver memilih dekoder dari contentType. Label yang salah (mis.
+        // alamat .ts dilaporkan sebagai HLS) berakhir di splash receiver tanpa
+        // pesan apa pun, jadi tipe disimpulkan ulang dari alamat.
+        function inferType(url) {
+          var path = String(url || '').split(/[?#]/)[0].toLowerCase();
+          if (/\.mpd$/.test(path)) return 'application/dash+xml';
+          if (/\.(mp4|m4v|mov)$/.test(path)) return 'video/mp4';
+          if (/\.webm$/.test(path)) return 'video/webm';
+          if (/\.ts$/.test(path) || /[?&](output|format)=ts(&|$)/i.test(String(url))) return 'video/mp2t';
+          if (/\.m3u8?$/.test(path)) return 'application/x-mpegurl';
+          if (/\.mp3$/.test(path)) return 'audio/mpeg';
+          if (/\.(aac|m4a)$/.test(path)) return 'audio/aac';
+          return 'application/x-mpegurl';
+        }
 
-        titleEl.textContent = 'PUTRA';
-        channelEl.textContent = channelName;
-        subtitleEl.textContent = 'Diputar langsung di TV via Chromecast';
+        function start() {
+          context = cast.framework.CastReceiverContext.getInstance();
+          playerManager = context.getPlayerManager();
 
-        player.src = contentUrl;
-        player.load();
+          playerManager.setMessageInterceptor(cast.framework.messages.MessageType.LOAD, function (request) {
+            var media = request && request.media;
+            if (!media) return request;
+            var url = media.contentUrl || media.contentId || '';
+            if (url) {
+              media.contentId = url;
+              media.contentUrl = url;
+            }
+            var inferred = inferType(url);
+            var declared = String(media.contentType || '').toLowerCase();
+            // Hanya percayai label yang memang spesifik; selain itu pakai hasil simpulan.
+            var known = /dash|mp4|webm|mp2t|mpegurl|x-mpegurl|audio/.test(declared);
+            if (!known) media.contentType = inferred;
+            media.streamType = cast.framework.messages.StreamType.LIVE;
 
-        return new Promise((resolve, reject) => {
-          player.addEventListener('canplay', () => {
-            statusEl.textContent = 'Sedang tayang';
-            setTimeout(() => overlay.classList.add('hidden'), 1500);
-            resolve();
-          }, { once: true });
-          player.addEventListener('error', () => {
-            statusEl.textContent = 'Gagal memutar';
-            reject(new Error('Gagal memutar media'));
-          }, { once: true });
-        });
-      });
+            var custom = (request.customData || (media && media.customData) || {});
+            var name = custom.channelName || 'Free-TV';
+            if (custom.logoUrl) {
+              bannerLogo.src = custom.logoUrl;
+              bannerLogo.style.display = 'block';
+            }
+            showBanner(name, 'Menghubungkan siaran…', false, 8);
+            tell({ type: 'loading', channel: name });
+            return request;
+          });
 
-      // Handler saat pemutar dimulai
-      playerManager.setOnPlay(() => {
-        player.play().catch(() => {});
-        return Promise.resolve();
-      });
+          playerManager.addEventListener(cast.framework.events.EventType.PLAYING, function () {
+            showBanner(bannerTitle.textContent, 'Sedang tayang', false, 5);
+            tell({ type: 'playing' });
+          });
 
-      // Handler saat pemutar jeda
-      playerManager.setOnPause(() => {
-        player.pause();
-        return Promise.resolve();
-      });
+          playerManager.addEventListener(cast.framework.events.EventType.BUFFERING, function () {
+            bannerStatus.textContent = 'Memuat siaran…';
+            banner.classList.add('show');
+          });
 
-      // Handler saat permintaan berhenti
-      playerManager.setOnStop(() => {
-        player.pause();
-        player.src = '';
-        player.load();
-        statusEl.textContent = 'Dihentikan';
-        overlay.classList.remove('hidden');
-        return Promise.resolve();
-      });
+          playerManager.addEventListener(cast.framework.events.EventType.ERROR, function (event) {
+            var detail = (event && event.detailedErrorCode) || (event && event.error) || 'ERROR';
+            var message = 'TV gagal memutar siaran ini (' + detail + ').';
+            showBanner(bannerTitle.textContent, message, true, 20);
+            tell({ type: 'error', reason: String(detail) });
+            console.warn('[Free-TV Receiver] error:', event);
+          });
 
-      // Inisialisasi receiver
-      receiver.start({ statusText: 'Putra Cast Receiver' });
-      console.log('Putra Cast Receiver started');
+          // Tombol "back" remote menghentikan receiver, bukan meninggalkan TV
+          // di layar hitam.
+          window.addEventListener('keydown', function (event) {
+            if (event.keyCode === 10009 || event.keyCode === 461 || event.key === 'GoBack') {
+              event.preventDefault();
+              try { context.stop(); } catch (error) { console.warn(error); }
+            }
+          }, true);
+
+          var options = {
+            versionCode: 4,
+            disableIdleTimeout: true,
+            // Shaka menangani HLS IPTV (segment AES-128, redirect, manifest tak
+            // lazim) jauh lebih baik daripada pemutar warisan MPL.
+            useShakaForHls: !preferNativeHls,
+            playbackConfig: new cast.framework.PlaybackConfig()
+          };
+          options.playbackConfig.autoResumeDuration = 2;
+          context.start(options);
+          showBanner('Free-TV', 'Receiver siap — pilih kanal dari HP.', false, 5);
+          tell({ type: 'ready', nativeHls: preferNativeHls });
+        }
+
+        if (window.cast && window.cast.framework) {
+          start();
+        } else {
+          showBanner('Free-TV', 'SDK receiver Cast gagal dimuat. Periksa koneksi TV.', true, 30);
+        }
+      })();
     </script>
   </body>
 </html>

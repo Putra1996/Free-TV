@@ -9,16 +9,82 @@
 
 import { isEncryptedOxygenStream, requiresRelayAutoHeaders } from './https-relay.js';
 
-const HLS_RE = /\.m3u8(?:$|[?#])|\/playlist\.m3u8/i;
+const HLS_RE = /\.m3u8?(?:$|[?#])|\/playlist\.m3u8/i;
 const DASH_RE = /\.mpd(?:$|[?#])/i;
-const MP4_RE = /\.mp4(?:$|[?#])/i;
+const MP4_RE = /\.(?:mp4|m4v|mov)(?:$|[?#])/i;
+const WEBM_RE = /\.webm(?:$|[?#])/i;
+const MPEGTS_RE = /\.ts(?:$|[?#])|[?&](?:output|format)=ts(?:&|$)/i;
+const MP3_RE = /\.mp3(?:$|[?#])/i;
+const AAC_RE = /\.(?:aac|m4a)(?:$|[?#])/i;
 
+// Receiver Google Cast memilih dekoder dari `contentType`, bukan dari isi
+// berkas. Salah label = TV berhenti di layar "Default Media Receiver" tanpa
+// pesan apa pun, jadi alamat MPEG-TS/MP4/DASH tidak boleh dilaporkan sebagai
+// HLS seperti dulu.
 export function castContentType(rawUrl = '') {
   const url = String(rawUrl || '');
+  if (!url) return 'application/x-mpegurl';
   if (DASH_RE.test(url)) return 'application/dash+xml';
   if (MP4_RE.test(url)) return 'video/mp4';
+  if (WEBM_RE.test(url)) return 'video/webm';
+  if (MPEGTS_RE.test(url)) return 'video/mp2t';
   if (HLS_RE.test(url)) return 'application/x-mpegurl';
+  if (MP3_RE.test(url)) return 'audio/mpeg';
+  if (AAC_RE.test(url)) return 'audio/aac';
   return 'application/x-mpegurl';
+}
+
+// --- Penerima (receiver) Cast ------------------------------------------------
+// `CC1AD845` adalah Default Media Receiver bawaan Google. Pemutarnya (MPL)
+// warisan lama dan sering gagal pada HLS IPTV: segmen terenkripsi AES-128,
+// redirect dengan URL relatif, dan manifest tak lazim. Untuk itu aplikasi ini
+// menyediakan receiver sendiri (public/cast-receiver.html) yang diaktifkan
+// begitu App ID hasil pendaftaran diisi.
+export const DEFAULT_CAST_RECEIVER = 'CC1AD845';
+export const CAST_APP_ID_STORAGE_KEY = 'freetv.castAppId';
+
+export function normalizeCastAppId(value) {
+  const raw = String(value || '').trim().replace(/^["']|["']$/g, '');
+  return /^[0-9a-f]{8}$/i.test(raw) ? raw.toUpperCase() : '';
+}
+
+export function readStoredCastAppId(storage) {
+  try {
+    return normalizeCastAppId(storage?.getItem?.(CAST_APP_ID_STORAGE_KEY));
+  } catch {
+    return '';
+  }
+}
+
+// Urutan: parameter URL (sekali pakai) → simpanan pengguna → env build → bawaan.
+export function resolveCastAppId({ param = '', stored = '', env = '' } = {}) {
+  return normalizeCastAppId(param) || normalizeCastAppId(stored) || normalizeCastAppId(env) || DEFAULT_CAST_RECEIVER;
+}
+
+export function isCustomCastReceiver(appId = '') {
+  const id = normalizeCastAppId(appId);
+  return Boolean(id) && id !== DEFAULT_CAST_RECEIVER;
+}
+
+export function castReceiverLabel(appId = '') {
+  const id = normalizeCastAppId(appId);
+  if (!isCustomCastReceiver(id)) return 'Default Media Receiver (bawaan Google)';
+  return `Receiver khusus · ${id}`;
+}
+
+// TV lambat (Chromecast lama, jaringan 3G) perlu waktu lebih dari 12 detik
+// hanya untuk mengambil playlist lewat relay. Menyerah terlalu cepat membuat
+// receiver dibanjiri LOAD baru yang saling membatalkan sehingga layar TV
+// berhenti di splash.
+export function castStartTimeoutMs(attemptIndex = 0) {
+  const index = Math.max(0, Number(attemptIndex) || 0);
+  return Math.max(20000, 35000 - index * 5000);
+}
+
+export function castFailureHint(appId = '') {
+  return isCustomCastReceiver(appId)
+    ? 'Receiver khusus dipakai — pastikan siaran tidak ber-DRM dan App ID sudah dipasang di konsol Google Cast.'
+    : 'Default Media Receiver bawaan Google sering gagal pada HLS IPTV. Daftarkan receiver khusus di konsol Google Cast, lalu isi App ID-nya di panel diagnostik pemutar.';
 }
 
 export function hasLockedUpstreamHeaders(headers = null) {

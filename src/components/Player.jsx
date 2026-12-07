@@ -8,7 +8,7 @@ import { PlaybackEngine, INITIAL_PLAYBACK_STATE } from '../lib/playback-engine.j
 import { createIdleHider } from '../lib/idle-hide.js';
 import { remoteKey } from '../lib/tv-navigation.js';
 import { getCastRelayCandidates, getSameOriginEdgeRelayUrl, hasCapableStreamRelay, isEncryptedOxygenStream } from '../lib/https-relay.js';
-import { buildCastMedia, planCastAttempts, rankCastCandidates } from '../lib/cast-media.js';
+import { castReceiverLabel, normalizeCastAppId, readStoredCastAppId, resolveCastAppId, CAST_APP_ID_STORAGE_KEY } from '../lib/cast-media.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
 import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
 
@@ -109,7 +109,39 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
   );
 });
 
-function Diagnostics({ state, cast = null, onDownload, onClose, floating = false, autoHideSeconds = 0 }) {
+// Isian App ID receiver Cast. Disimpan di localStorage lalu halaman dimuat
+// ulang: CastContext hanya boleh menyetel receiver sebelum sesi pertama dibuka.
+function CastAppIdForm({ appId = '', onSave }) {
+  const [draft, setDraft] = useState('');
+  const [message, setMessage] = useState('');
+  const save = () => {
+    const clean = normalizeCastAppId(draft);
+    if (!clean && draft.trim()) {
+      setMessage('App ID harus 8 karakter heksadesimal, mis. 1ECEE545.');
+      return;
+    }
+    onSave?.(clean);
+    setMessage(clean ? 'Tersimpan — memuat ulang…' : 'Kembali ke receiver bawaan — memuat ulang…');
+  };
+  return (
+    <div className="diagnostic-cast-url">
+      <input
+        type="text"
+        value={draft}
+        onChange={event => { setDraft(event.target.value); setMessage(''); }}
+        placeholder={appId === 'CC1AD845' ? 'App ID receiver khusus (8 karakter)' : `Aktif: ${appId}`}
+        maxLength={8}
+        spellCheck={false}
+        autoComplete="off"
+        aria-label="Cast App ID"
+      />
+      <button type="button" className="text-button" onClick={save} disabled={!draft.trim()}>Aktifkan</button>
+      {message && <small>{message}</small>}
+    </div>
+  );
+}
+
+function Diagnostics({ state, cast = null, castAppId = '', onSaveCastAppId, onDownload, onClose, floating = false, autoHideSeconds = 0 }) {
   const metrics = state.metrics;
   const entries = [
     ['Resolusi aktual', state.height ? `${state.width} × ${state.height}` : 'Belum tersedia'],
@@ -157,6 +189,11 @@ function Diagnostics({ state, cast = null, onDownload, onClose, floating = false
           )}
         </div>
       )}
+      <div className="diagnostic-cast">
+        <span>Receiver Cast</span>
+        <strong>{castReceiverLabel(castAppId)}</strong>
+        <CastAppIdForm appId={castAppId} onSave={onSaveCastAppId} />
+      </div>
       <p>Diukur pada pemutar ini. Estimasi bandwidth bukan hasil tes kecepatan internet. Ekspor tidak menyertakan URL, token playlist, atau identitas sesi.</p>
       {floating && <small className="panel-auto-hint">Panel menutup otomatis{autoHideSeconds > 0 ? ` dalam ${autoHideSeconds} detik` : ''} · klik di layar untuk menutup.</small>}
     </section>
@@ -223,22 +260,35 @@ export default function Player({ channel, communityListingStale = false, channel
   const panelGuardUntilRef = useRef(0);
 
   // Google Cast / Chromecast state
-  const [castAvailable, setCastAvailable] = useState(false);
+  // Tombol Cast selalu bisa ditekan: SDK baru diunduh saat diklik.
+  const [castAvailable, setCastAvailable] = useState(true);
   const [castInitializing, setCastInitializing] = useState(false);
   const [castSession, setCastSession] = useState(null);
   const [castDevice, setCastDevice] = useState(null);
-  const castContextRef = useRef(null);
-  const castSdkLoadedRef = useRef(false);
-  const castLoaderRef = useRef(null);
-  const castLoadedChannelRef = useRef(null);
+  const [castAppId, setCastAppId] = useState(() => {
+    let param = '';
+    try {
+      param = new URLSearchParams(window.location.search).get('castAppId') || '';
+    } catch { /* bukan lingkungan browser */ }
+    return resolveCastAppId({
+      param,
+      stored: readStoredCastAppId(typeof window !== 'undefined' ? window.localStorage : null),
+      env: import.meta.env?.VITE_CAST_RECEIVER_APP_ID || '',
+    });
+  });
+  const castAppIdRef = useRef(castAppId);
+  castAppIdRef.current = castAppId;
+  const castControllerRef = useRef(null);
+  const castPendingRef = useRef(null);
+  const channelRef = useRef(channel);
+  channelRef.current = channel;
+  const channelsRef = useRef(channels);
+  channelsRef.current = channels;
   const layoutRef = useRef(null);
   const fullscreenRef = useRef(false);
   const channelsVisibleRef = useRef(true);
-  const castWatchdogRef = useRef(null);
   const castReportRef = useRef(null);
   const [castReport, setCastReport] = useState(null);
-
-  const RECEIVER_APP_ID = 'CC1AD845'; // Default media receiver app ID
 
   const aspectMode = ASPECT_MODES[aspectIndex] || ASPECT_MODES[0];
   const quality = effectiveQuality(settings.quality, channelQualities, channel.id);
@@ -288,253 +338,88 @@ export default function Player({ channel, communityListingStale = false, channel
     });
   }, [notify]);
 
-  // Google Cast / Chromecast initialization
-  useEffect(() => {
-    if (castSdkLoadedRef.current) {
-      // SDK already loaded, just (re)init Cast context for this channel
-      initCast();
-      return;
-    }
-    if (typeof window === 'undefined') return;
-
-    // Cast SDK already globally available?
-    if (window.cast && window.cast.framework) {
-      castSdkLoadedRef.current = true;
-      initCast();
-      return;
-    }
-
-    // Dynamically load Cast Sender SDK
-    setCastInitializing(true);
-    const script = document.createElement('script');
-    script.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
-    script.onload = () => {
-      castSdkLoadedRef.current = true;
-      setCastInitializing(false);
-      initCast();
-    };
-    script.onerror = () => {
-      setCastInitializing(false);
-      console.warn('Cast SDK failed to load');
-    };
-    document.head.appendChild(script);
-  }, [channel]);
-
-  const initCast = useCallback(() => {
-    if (!window.cast || !window.cast.framework) {
-      setCastAvailable(false);
-      return;
-    }
-
-    try {
-      const context = cast.framework.CastContext.getInstance();
-      castContextRef.current = context;
-
-      const options = new cast.framework.CastOptions();
-      options.receiverApplicationId = RECEIVER_APP_ID;
-      options.autoJoinPolicy = chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED;
-
-      context.setOptions(options);
-
-      context.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, event => {
-        if (event.sessionState === cast.framework.SessionState.SESSION_STARTED) {
-          const session = context.getCurrentSession();
-          setCastSession(session);
-          setCastDevice(session?.device || null);
-          setCastAvailable(true);
-          notify('Disambungkan ke Chromecast — TV dapat memutar meskipun HP dimatikan.', 'info');
-          if (channel?.url) {
-            castLoaderRef.current?.(session, channel);
-          }
-        } else if (event.sessionState === cast.framework.SessionState.SESSION_ENDED) {
-          setCastSession(null);
-          setCastDevice(null);
-          setCastAvailable(false);
-          notify('Putaran Chromecast diakhiri.', 'info');
-        } else if (event.sessionState === cast.framework.SessionState.SESSION_FAILED) {
-          setCastSession(null);
-          setCastDevice(null);
-          setCastAvailable(false);
-          notify('Gagal terhubung ke Chromecast.', 'error');
-        }
-      });
-
-      setCastAvailable(true);
-    } catch (error) {
-      console.warn('Cast initialization failed:', error);
-      setCastAvailable(false);
-    }
-  }, [channel, notify]);
-
+  // --- Google Cast / Chromecast ---------------------------------------------
+  // Logika Cast tinggal di chunk terpisah (src/lib/cast-sender.js) dan baru
+  // diunduh saat tombol Cast ditekan, supaya bundel pemutar tetap ringan.
   const reportCast = useCallback(patch => {
     const next = { ...(castReportRef.current || {}), ...patch, at: new Date().toISOString() };
     castReportRef.current = next;
     setCastReport(next);
   }, []);
 
-  const clearCastWatchdog = useCallback(() => {
-    if (castWatchdogRef.current) {
-      clearTimeout(castWatchdogRef.current);
-      castWatchdogRef.current = null;
+  const ensureCastController = useCallback(() => {
+    if (castControllerRef.current) return Promise.resolve(castControllerRef.current);
+    if (!castPendingRef.current) {
+      castPendingRef.current = import('../lib/cast-sender.js')
+        .then(({ createCastController }) => {
+          const controller = createCastController({
+            appId: castAppIdRef.current,
+            getChannel: () => channelRef.current,
+            getChannels: () => channelsRef.current,
+            canFailover: canFailoverBetweenChannels,
+            onSession: (nextSession, device) => {
+              setCastSession(nextSession);
+              setCastDevice(device || null);
+            },
+            onReport: reportCast,
+            onNotify: (message, level) => callbacks.current.notify?.(message, level),
+          });
+          castControllerRef.current = controller;
+          return controller.init().then(() => controller);
+        })
+        .catch(error => {
+          castPendingRef.current = null;
+          throw error;
+        });
     }
-  }, []);
+    return castPendingRef.current;
+  }, [reportCast]);
 
-  useEffect(() => () => { clearTimeout(castWatchdogRef.current); }, []);
-
-  // Kirim satu percobaan (kanal + relay) ke TV. URL selalu absolut & https
-  // karena perangkat Cast mengambilnya sendiri tanpa header dari aplikasi.
-  const loadCastCandidate = useCallback((session, attempt, attempts, index) => {
-    if (!session || !attempt?.channel) return Promise.resolve(false);
-    if (typeof chrome === 'undefined' || !chrome.cast?.media) return Promise.resolve(false);
-    const candidate = attempt.channel;
-    const media = buildCastMedia(candidate, {
-      headers: candidate.headers,
-      relays: attempt.relays,
-      sameOriginRelay: attempt.sameOriginRelay,
-      forceDirect: Boolean(attempt.direct),
-    });
-    if (!media.ok) {
-      notify(media.reason, 'error');
-      reportCast({ phase: 'error', reason: media.reason, channel: candidate.name });
-      return Promise.resolve(false);
-    }
-    reportCast({
-      phase: 'loading',
-      channel: candidate.name,
-      url: media.url,
-      viaRelay: media.viaRelay,
-      attempt: index + 1,
-      total: attempts.length,
-      reason: '',
-    });
-    const tryNext = reason => {
-      clearCastWatchdog();
-      const nextIndex = index + 1;
-      if (nextIndex < attempts.length) {
-        const next = attempts[nextIndex];
-        notify(`${reason} Mencoba ${next.channel.name}${next.relays.length ? ' lewat relay lain' : ''}…`, 'info');
-        return loadCastCandidate(session, next, attempts, nextIndex);
-      }
-      notify(`${reason} Tidak ada server lain yang bisa dipakai Chromecast.`, 'error');
-      return Promise.resolve(false);
-    };
-    try {
-      const mediaInfo = new chrome.cast.media.MediaInfo(media.url, media.contentType);
-      mediaInfo.streamType = chrome.cast.media.StreamType.LIVE;
-      mediaInfo.metadata = new chrome.cast.media.GenericMediaMetadata();
-      mediaInfo.metadata.title = media.title;
-      mediaInfo.metadata.subtitle = media.subtitle;
-      if (media.image) mediaInfo.metadata.images = [{ url: media.image }];
-      mediaInfo.customData = { channelName: candidate.name, channelId: candidate.id, viaRelay: media.viaRelay };
-
-      const request = new chrome.cast.media.LoadRequest(mediaInfo);
-      return session.load(request).then(castMedia => {
-        castLoadedChannelRef.current = candidate.id;
-        clearCastWatchdog();
-        // Pantau kegagalan pemutaran di TV (bukan hanya kegagalan load) agar
-        // layar hitam dialihkan ke server/relay lain alih-alih diam saja.
-        if (castMedia?.addUpdateListener) {
-          const onUpdate = updated => {
-            if (!updated) return;
-            const playing = updated.playerState === chrome.cast.media.PlayerState.PLAYING
-              || Number(updated.currentTime || 0) > 0.4;
-            if (playing) {
-              clearCastWatchdog();
-              if (castReportRef.current?.phase !== 'playing') {
-                reportCast({ phase: 'playing', reason: '', channel: candidate.name });
-              }
-            }
-            const failed = updated.playerState === chrome.cast.media.PlayerState.IDLE
-              && updated.idleReason === chrome.cast.media.IdleReason.ERROR;
-            if (!failed) return;
-            try { updated.removeUpdateListener?.(onUpdate); } catch {}
-            reportCast({ phase: 'error', reason: `idle:${updated.idleReason || 'ERROR'}`, channel: candidate.name });
-            tryNext(`TV gagal memutar ${candidate.name}.`);
-          };
-          castMedia.addUpdateListener(onUpdate);
-        }
-        // Gejala "hanya logo": receiver menerima media tetapi tidak pernah
-        // mulai memutar dan tidak melaporkan error. Setelah 12 detik, coba
-        // percobaan berikutnya (relay lain / server lain / URL langsung).
-        clearCastWatchdog();
-        castWatchdogRef.current = setTimeout(() => {
-          if (castReportRef.current?.phase === 'playing') return;
-          reportCast({ phase: 'timeout', reason: 'TV tidak mulai memutar dalam 12 detik', channel: candidate.name });
-          tryNext('TV tidak mulai memutar (layar hanya logo).');
-        }, 12000);
-        notify(media.viaRelay
-          ? `Siaran ${candidate.name} dikirim ke TV lewat relay agar header sumber ikut terkirim.`
-          : `Siaran ${candidate.name} diputar langsung di TV.`, 'info');
-        return true;
-      }).catch(error => {
-        console.warn('Cast load failed:', error);
-        const detail = [error?.code, error?.description].filter(Boolean).join(' · ') || String(error?.message || 'load gagal');
-        reportCast({ phase: 'error', reason: detail, channel: candidate.name });
-        return tryNext(`TV menolak sumber ${candidate.name} (${detail}).`);
+  const requestCastSession = useCallback(() => {
+    setCastInitializing(true);
+    ensureCastController()
+      .then(controller => {
+        setCastInitializing(false);
+        setCastAvailable(true);
+        reportCast({ phase: 'connect', channel: channelRef.current?.name || '', reason: castReceiverLabel(castAppIdRef.current) });
+        controller.request();
+      })
+      .catch(error => {
+        setCastInitializing(false);
+        setCastAvailable(false);
+        console.warn('Cast initialization failed:', error);
+        notify('Chromecast tidak tersedia di browser ini (butuh Chrome/Edge di jaringan yang sama).', 'error');
       });
+  }, [ensureCastController, notify, reportCast]);
+
+  const stopCastSession = useCallback(() => {
+    try {
+      castControllerRef.current?.stop();
     } catch (error) {
-      console.warn('Cast load error:', error);
-      return tryNext('Format siaran ini tidak didukung Chromecast.');
+      console.warn('Cast stop error:', error);
     }
-  }, [notify]);
-
-  const loadMediaToCast = useCallback((session, ch) => {
-    if (!session || !ch?.url) return;
-    const pool = channels.filter(item => item.id === ch.id || canFailoverBetweenChannels(ch, item));
-    const candidates = rankCastCandidates(pool.length ? pool : [ch]);
-    if (!candidates.length) return;
-    const relays = getCastRelayCandidates();
-    const attempts = planCastAttempts(candidates, relays, getSameOriginEdgeRelayUrl());
-    if (!attempts.length) {
-      // Tidak ada jalur yang mungkin: beri alasan jelas, jangan buka layar hitam.
-      const preview = buildCastMedia(candidates[0], { headers: candidates[0].headers, relays });
-      notify(preview.ok
-        ? 'Chromecast tidak bisa memutar kanal ini.'
-        : preview.reason, 'error');
-      return;
-    }
-    reportCast({ phase: 'connect', channel: ch.name, url: '', reason: `${attempts.length} percobaan disiapkan` });
-    loadCastCandidate(session, attempts[0], attempts, 0);
-  }, [channels, loadCastCandidate, notify, reportCast]);
-
-  // Loader terbaru selalu tersedia untuk listener sesi Cast tanpa membuat
-  // CastContext diinisialisasi ulang setiap kali daftar channel berubah.
-  useEffect(() => { castLoaderRef.current = loadMediaToCast; }, [loadMediaToCast]);
+    setCastSession(null);
+    setCastDevice(null);
+    setCastReport(null);
+    castReportRef.current = null;
+  }, []);
 
   // Ganti kanal saat sedang casting: kirim kanal baru ke TV.
   useEffect(() => {
     if (!castSession || !channel?.id) return;
-    if (castLoadedChannelRef.current === channel.id) return;
-    castLoaderRef.current?.(castSession, channel);
+    castControllerRef.current?.load(channel);
   }, [castSession, channel]);
 
-  const requestCastSession = useCallback(() => {
-    if (!castContextRef.current) return;
+  const saveCastAppId = useCallback(appId => {
     try {
-      castContextRef.current.requestSession().then(session => {
-        setCastSession(session);
-        setCastDevice(session?.device || null);
-        if (channel?.url) {
-          castLoaderRef.current?.(session, channel);
-        }
-      }).catch(error => {
-        console.warn('Cast session request failed:', error);
-        notify('Gagal membuka sesi Chromecast.', 'error');
-      });
+      const clean = normalizeCastAppId(appId);
+      if (clean) window.localStorage.setItem(CAST_APP_ID_STORAGE_KEY, clean);
+      else window.localStorage.removeItem(CAST_APP_ID_STORAGE_KEY);
     } catch (error) {
-      console.warn('Cast session error:', error);
+      console.warn('Cast App ID save failed:', error);
     }
-  }, [channel]);
-
-  const stopCastSession = useCallback(() => {
-    if (!castContextRef.current) return;
-    try {
-      castContextRef.current.endCurrentSession(true);
-      setCastSession(null);
-      setCastDevice(null);
-    } catch (error) {
-      console.warn('Cast stop error:', error);
-    }
+    // CastContext hanya menerima receiver baru sebelum sesi pertama.
+    window.setTimeout(() => window.location.reload(), 500);
   }, []);
 
   const isCasting = Boolean(castSession);
@@ -990,6 +875,8 @@ export default function Player({ channel, communityListingStale = false, channel
     <Diagnostics
       state={{ ...playback, fullscreenMode: fullscreen ? (nativeFullscreen ? 'native (Fullscreen API)' : 'viewport (fallback)') : '' }}
       cast={castReport}
+      castAppId={castAppId}
+      onSaveCastAppId={saveCastAppId}
       onDownload={downloadDiagnostics}
       onClose={() => setStatsOpen(false)}
       floating={floating}

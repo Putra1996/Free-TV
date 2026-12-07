@@ -177,8 +177,23 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Kanal yang memang bisa diputar langsung (https tanpa header) dikirim apa adanya supaya hemat kuota relay.
 - **Failover berlapis**: tiap kanal dicoba pada relay utama (Worker Cloudflare) lalu relay cadangan (Vercel), kemudian server kanal berikutnya. Kegagalan yang muncul *setelah* load (layar hitam) dideteksi dari status media pemutar dan langsung dialihkan ke percobaan berikutnya.
 - Kanal ber-DRM (Widevine) dan kanal Oxygen terenkripsi tidak mungkin diputar TV; pemutar menampilkan alasannya, bukan layar hitam.
-- Bila TV hanya menampilkan logo, pemutar menunggu **12 detik** lalu menganggapnya gagal dan mencoba percobaan berikutnya (relay lain → server lain → URL langsung tanpa relay). URL yang benar-benar dikirim serta kode kesalahan receiver tampil di **Statistik streaming → Chromecast** dan bisa disalin untuk diuji manual di browser.
+- Bila TV tidak mulai memutar, pemutar menunggu **20–35 detik** (menurut percobaan ke-berapa) sebelum mencoba percobaan berikutnya (relay lain → server lain → URL langsung tanpa relay). Selama receiver masih melaporkan **buffering**, percobaan tidak diputus. URL yang benar-benar dikirim serta kode kesalahan receiver tampil di **Statistik streaming → Chromecast** dan bisa disalin untuk diuji manual di browser.
 - Penyusunan URL ada di `src/lib/cast-media.js`, diuji di `tests/unit/cast-media.test.mjs`. Syarat di sisi pengguna: TV dan relay harus terjangkau dari internet (bukan localhost).
+
+#### Receiver khusus (perbaikan "TV berhenti di Default Media Receiver")
+
+Default Media Receiver bawaan Google memakai pemutar HLS warisan (MPL) yang sering gagal pada siaran IPTV: segmen AES-128, redirect dengan URL relatif, dan manifest tak lazim. Gejalanya persis seperti di lapangan — TV menampilkan tulisan **Default Media Receiver** lalu diam. Aplikasi ini karena itu menyertakan receiver Cast sendiri:
+
+- `public/cast-receiver.html` — Web Receiver CAF v3 (`cast-media-player`) yang memutar HLS lewat **Shaka Player**, membetulkan `contentType` (MPEG-TS/MP4/DASH tidak lagi dilaporkan sebagai HLS), menampilkan nama kanal di TV, dan mengirim status/error balik ke HP lewat namespace `urn:x-cast:com.putra.freetv`. Tambahkan `?nativeHls=1` untuk membandingkan dengan pemutar MPL.
+- Alamat receiver setelah deploy: `https://free-tv-seven.vercel.app/cast-receiver.html` (Vercel) atau `https://<user>.github.io/Free-TV/public/cast-receiver.html` (GitHub Pages).
+- **Aktivasi (sekali, butuh akun Google Cast Developer):** daftarkan URL di atas sebagai *Custom Receiver* di [konsol Google Cast](https://cast.google.com/publish), lalu pakai App ID-nya dengan salah satu cara:
+  1. **Statistik streaming → Receiver Cast**: tempel App ID 8 karakter, klik **Aktifkan** (tersimpan di `localStorage`, halaman dimuat ulang otomatis);
+  2. build dengan `VITE_CAST_RECEIVER_APP_ID=1ECEE545 npm run build`;
+  3. sekali pakai lewat URL: `?castAppId=1ECEE545`.
+- Tanpa App ID, tombol Cast tetap memakai Default Media Receiver (cadangan), dan bila semua percobaan gagal **sesi Cast ditutup otomatis** supaya TV tidak tertinggal di layar splash receiver — HP menampilkan petunjuk apa yang harus dilakukan.
+- Satu sesi hanya memuat media **sekali**. Sebelumnya inisialisasi Cast mengikuti kanal aktif sehingga tiap ganti kanal menumpuk listener sesi dan beberapa permintaan LOAD saling membatalkan.
+- Diuji di `tests/unit/cast-receiver.test.mjs`.
+- Seluruh logika Cast berada di `src/lib/cast-sender.js` dan diunduh **hanya saat tombol Cast ditekan** (chunk `cast-sender`, ±5 kB / 2,2 kB gzip), jadi bundel awal pemutar tidak bertambah dan TV box/HP RAM kecil tidak membayar biaya fitur ini.
 
 ### Auto-hide bilah kontrol & daftar saluran
 
