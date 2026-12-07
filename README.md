@@ -132,6 +132,16 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Panduan acara (halaman Live Event) dimuat malas, sehingga tidak masuk bundel awal.
 - Satu build yang sama dipakai GitHub Pages dan Vercel, jadi keduanya menerima optimasi ini.
 
+### Stabil saat dimuat (CLS) & responsif saat mengetik (INP)
+
+- **Tidak ada ruang yang "menyusul"**: bilah filter status (Semua / Online / Offline / Pindai) sudah dirender sejak paint pertama dengan hitungan `0`, jadi grid channel tidak terdorong turun saat katalog selesai dimuat. Lebar angka dipatok (`min-width: 2.6ch`) supaya deretan pil tidak membungkus ulang.
+- **Skeleton = kartu asli**: kartu placeholder setinggi **167 px** persis (mode daftar 76 px) dan `contain-intrinsic-size: auto 167px` menggantikan nilai lama 208 px yang bikin lompatan saat kartu mulai dirender.
+- **Aksi cepat beranda** tetap satu baris 35 px; label panjang dipotong elipsis dan barisnya bisa digeser mendatar, bukan turun baris ketika nama channel menyusul.
+- **Font jauh lebih ringan**: 10 berkas woff2 di-subset ke Latin (16–20 KB per berkas, **±176 KB** dari sebelumnya **±627 KB**), label format diperbaiki menjadi `format('woff2')`, dan `unicode-range` dideklarasikan. Teks memakai huruf aslinya lebih cepat sehingga tidak ada reflow susulan; karakter di luar subset (mis. CJK) turun ke font sistem.
+- **Mengetik tetap mulus (INP)**: kotak cari memakai `useDeferredValue`, indeks pencarian (haystack + bentuk tanpa aksen) dibangun **sekali per katalog** alih-alih tiap ketikan per channel, dan filter kategori/status/repositori dijalankan di `startTransition` supaya ketikan dan klik dilukis lebih dulu.
+- **Navigasi panah pada grid** menyimpan daftar tombol dan jumlah kolom per grid (`__channelNavCache`); `getComputedStyle` tidak lagi dipanggil pada setiap tombol panah.
+- **Panduan & pintasan** dipindah ke chunk malas (`HelpDialog`), jadi bundel eager tetap **±143,5 KB gzip**.
+
 ### Relay cadangan tambahan
 
 - **Pengaturan → Jembatan HTTPS & Relay Stream → Relay cadangan tambahan**: isi hingga **3 URL https** (satu per baris). Urutan percobaan: Worker Cloudflare → relay bawaan Vercel → **relay cadangan Anda** → gateway publik.

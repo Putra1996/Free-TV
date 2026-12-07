@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, ClipboardPaste, Clock3, EyeOff, FileUp, Flame, FolderGit2, Globe2, Heart, History, House, Keyboard, Layers, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, Monitor, MonitorPlay, Moon, Mountain, Music2, Newspaper, Play, Plus, Radar, Radio, RefreshCw, Search, Settings2, ShieldCheck, Shuffle, Smile, Sparkles, Square, Sun, Trash2, Trophy, Tv, Upload, Volleyball, X } from 'lucide-react';
+import { lazy, startTransition, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, ClipboardPaste, Clock3, EyeOff, FileUp, Flame, FolderGit2, Globe2, Heart, History, House, Layers, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, Monitor, MonitorPlay, Moon, Mountain, Music2, Newspaper, Play, Plus, Radar, Radio, RefreshCw, Search, Settings2, ShieldCheck, Shuffle, Smile, Sparkles, Square, Sun, Trash2, Trophy, Tv, Upload, Volleyball, X } from 'lucide-react';
 import ChannelCard, { ChannelSkeleton, navigateChannelGrid } from './components/ChannelCard.jsx';
 import ImportDialog from './components/ImportDialog.jsx';
 import Modal from './components/Modal.jsx';
@@ -23,6 +23,7 @@ const Player = lazy(() => import('./components/Player.jsx'));
 // Panduan acara hanya dipakai di halaman Live Event; dimuat saat dibutuhkan
 // supaya bundel awal tetap ringan di ponsel.
 const ProgrammeGuide = lazy(() => import('./components/ProgrammeGuide.jsx'));
+const HelpDialog = lazy(() => import('./components/HelpDialog.jsx'));
 
 const pageNames = {
   home: 'Beranda',
@@ -340,9 +341,25 @@ export default function App() {
     ].filter(tab => tab.id === 'Semua' || tab.id === 'Match' || tab.count > 0);
   }, [baseChannels]);
 
+  // Keystrokes stay cheap: the search haystack (and its accent-free form) is
+  // built once per catalog instead of being rebuilt for every channel on every
+  // typed character. The query itself is deferred so the input paints first.
+  const deferredQuery = useDeferredValue(query);
+  const searching = Boolean(deferredQuery.trim());
+  const searchIndex = useMemo(() => {
+    if (!searching) return null;
+    const index = new Map();
+    for (const channel of baseChannels) {
+      const safeGroup = isLiveEventChannel(channel) ? '' : (channel.group || '');
+      const text = `${channel.name} ${channel.category} ${safeGroup} ${channel.sourceName || ''} ${(channel.repoTags || []).join(' ')}`.toLocaleLowerCase();
+      index.set(channel.id, { text, normalized: normalizeProgrammeSearch(text) });
+    }
+    return index;
+  }, [baseChannels, searching]);
+
   const categoryMatched = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase();
-    const normalizedQuery = normalizeProgrammeSearch(query);
+    const q = deferredQuery.trim().toLocaleLowerCase();
+    const normalizedQuery = normalizeProgrammeSearch(deferredQuery);
     return baseChannels.filter(channel => {
       if (page === 'live') {
         if (liveDiscipline === 'Match' && !isLiveEventChannel(channel)) return false;
@@ -359,13 +376,12 @@ export default function App() {
       if (!q) return searchScope !== 'programme' || relevant.length > 0;
       // Unverified event-group labels can be months old. Search actual station
       // metadata and dated programmes, not a group name suggesting a fixture.
-      const safeGroup = isLiveEventChannel(channel) ? '' : (channel.group || '');
-      const haystack = `${channel.name} ${channel.category} ${safeGroup} ${channel.sourceName || ''} ${(channel.repoTags || []).join(' ')}`.toLocaleLowerCase();
-      const channelMatch = haystack.includes(q) || Boolean(normalizedQuery && normalizeProgrammeSearch(haystack).includes(normalizedQuery));
-      const programmeMatch = relevant.some(item => programmeMatchesQuery(item, query));
+      const entry = searchIndex?.get(channel.id);
+      const channelMatch = Boolean(entry && (entry.text.includes(q) || (normalizedQuery && entry.normalized.includes(normalizedQuery))));
+      const programmeMatch = searchScope === 'channel' ? false : relevant.some(item => programmeMatchesQuery(item, deferredQuery));
       return searchScope === 'programme' ? programmeMatch : searchScope === 'channel' ? channelMatch : channelMatch || programmeMatch;
     });
-  }, [baseChannels, page, liveDiscipline, category, query, guideProgrammeMap, scheduleFilter, searchScope, now]);
+  }, [baseChannels, searchIndex, page, liveDiscipline, category, deferredQuery, guideProgrammeMap, scheduleFilter, searchScope, now]);
 
   const probeTargets = useMemo(() => {
     if (!['home', 'live', 'channels', 'favorites', 'history'].includes(page)) return [];
@@ -603,7 +619,7 @@ export default function App() {
       {liveDisciplineTabs.map(tab => {
         const Icon = tab.icon;
         return (
-          <button key={tab.id} className={`category-tab ${liveDiscipline === tab.id ? 'active' : ''}`} aria-pressed={liveDiscipline === tab.id} onClick={() => setLiveDiscipline(tab.id)}>
+          <button key={tab.id} className={`category-tab ${liveDiscipline === tab.id ? 'active' : ''}`} aria-pressed={liveDiscipline === tab.id} onClick={() => startTransition(() => setLiveDiscipline(tab.id))}>
             <Icon size={15} />
             <span>{tab.label}</span>
             {tab.count > 0 && <em>{tab.count}</em>}
@@ -616,7 +632,7 @@ export default function App() {
       {(library.loading ? ['Semua', 'TV Indonesia', 'Live Event', 'Sepak Bola', 'Berita', 'Film', 'Anak-anak'].map(name => ({ name, count: 0 })) : categories).map(item => {
         const Icon = categoryIcons[item.name] || Tv;
         return (
-          <button key={item.name} className={`category-tab ${category === item.name ? 'active' : ''}`} aria-pressed={category === item.name} onClick={() => setCategory(item.name)}>
+          <button key={item.name} className={`category-tab ${category === item.name ? 'active' : ''}`} aria-pressed={category === item.name} onClick={() => startTransition(() => setCategory(item.name))}>
             <Icon size={15} />
             <span>{item.name}</span>
             {!library.loading && item.count > 0 && <em>{item.count}</em>}
@@ -626,13 +642,13 @@ export default function App() {
     </div>
   );
 
-  const statusToolbar = !library.loading && baseChannels.length > 0 && (
+  const statusToolbar = (library.loading || baseChannels.length > 0) && (
     <>
       <div className="status-filter-bar" role="group" aria-label="Filter respons sumber">
         <div className="status-filter-pills">
-          <button type="button" className={`status-pill ${statusFilter === 'all' ? 'active' : ''}`} aria-pressed={statusFilter === 'all'} onClick={() => setStatusFilter('all')}>Semua <em>{categoryMatched.length}</em></button>
-          <button type="button" className={`status-pill is-online ${statusFilter === 'online' ? 'active' : ''}`} aria-pressed={statusFilter === 'online'} onClick={() => setStatusFilter('online')}><i />Online <em>{statusCounts.online}</em></button>
-          <button type="button" className={`status-pill is-offline ${statusFilter === 'offline' ? 'active' : ''}`} aria-pressed={statusFilter === 'offline'} onClick={() => setStatusFilter('offline')}><i />Offline <em>{statusCounts.offline}</em></button>
+          <button type="button" className={`status-pill ${statusFilter === 'all' ? 'active' : ''}`} aria-pressed={statusFilter === 'all'} onClick={() => startTransition(() => setStatusFilter('all'))}>Semua <em>{library.loading ? '0' : categoryMatched.length}</em></button>
+          <button type="button" className={`status-pill is-online ${statusFilter === 'online' ? 'active' : ''}`} aria-pressed={statusFilter === 'online'} onClick={() => startTransition(() => setStatusFilter('online'))}><i />Online <em>{library.loading ? '0' : statusCounts.online}</em></button>
+          <button type="button" className={`status-pill is-offline ${statusFilter === 'offline' ? 'active' : ''}`} aria-pressed={statusFilter === 'offline'} onClick={() => startTransition(() => setStatusFilter('offline'))}><i />Offline <em>{library.loading ? '0' : statusCounts.offline}</em></button>
           <button type="button" className={`status-pill is-hide-toggle ${hideOffline ? 'active' : ''}`} aria-pressed={hideOffline} onClick={toggleHideOffline} title="Sembunyikan otomatis semua saluran yang terdeteksi Offline">
             <EyeOff size={12} />
             <span>Sembunyikan Offline</span>
@@ -888,7 +904,7 @@ export default function App() {
             onChange={event => {
               setQuery(event.target.value);
               if (!['channels', 'live', 'favorites', 'history'].includes(page)) {
-                setPage('channels'); setCategory('Semua');
+                startTransition(() => { setPage('channels'); setCategory('Semua'); });
               }
             }}
           />
@@ -1130,14 +1146,14 @@ export default function App() {
                 <div className="channel-toolbar">
                   <div className="source-select-wrap">
                     <FolderGit2 size={15} />
-                    <select aria-label="Filter playlist" value={sourceFilter} onChange={event => setSourceFilter(event.target.value)}>
+                    <select aria-label="Filter playlist" value={sourceFilter} onChange={event => startTransition(() => setSourceFilter(event.target.value))}>
                       <option value="all">Semua repositori ({activeSources.length})</option>
                       {activeSources.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
                     </select>
                   </div>
                   <div className="sort-select-wrap">
                     <ArrowDownUp size={14} />
-                    <select aria-label="Urutkan channel" value={sort} onChange={event => setSort(event.target.value)}>
+                    <select aria-label="Urutkan channel" value={sort} onChange={event => startTransition(() => setSort(event.target.value))}>
                       <option value="recommended">{page === 'history' ? 'Terbaru' : page === 'live' ? 'Online Teratas' : 'Pilihan'}</option>
                       <option value="az">Nama A–Z</option>
                       <option value="za">Nama Z–A</option>
@@ -1181,7 +1197,7 @@ export default function App() {
 
     {importState && <ImportDialog onClose={() => setImportState(null)} onImported={handleImport} onLoadRecommendedPack={handleLoadRecommendedPack} initialSource={importState} />}
     {playerChannel && <Suspense fallback={<div className="player-lazy-loading"><LoaderCircle className="spin" size={30} /><span>Menyiapkan pemutar…</span></div>}><Player channel={playerChannel} communityListingStale={staleActiveCommunity} channels={recommended} favorites={library.favorites} healthStatuses={health.statuses} onHealthUpdate={health.markChannelStatus} onProbeAlternates={health.probeTargetsQuietly} onFavorite={toggleFavorite} onPlay={selectChannelDirect} onClose={() => setActiveChannel(null)} settings={library.settings} channelQualities={library.channelQualities} onChannelQuality={library.setChannelQuality} onGlobalQuality={library.applyGlobalQuality} onSettings={library.setSettings} onWatched={library.markWatched} notify={notify} /></Suspense>}
-    {helpOpen && <Modal title="Minimalis di luar, bertenaga di dalam." description="Panduan cepat fitur Putra." onClose={() => setHelpOpen(false)} className="help-modal"><div className="help-steps"><div><span>01</span><section><h3>Multi-Repositori Terintegrasi (GeulisTV, Bone TV, Goblog TV)</h3><p>Gunakan bilah <b>Repositori</b> di Beranda atau menu <b>Kelola Repositori</b> untuk menyaring ratusan saluran dari GeulisTV, Bone TV, Goblog TV, dan Nusantara. Bila satu saluran memiliki banyak sumber, tombol <b>Multi-Server</b> otomatis muncul di pemutar.</p></section></div><div><span>02</span><section><h3>Pindai Saluran &amp; Jadwal Acara</h3><p>Klik <b>Pindai Saluran</b> untuk memeriksa respons sumber. Gunakan pencarian dan filter waktu untuk mencari jadwal yang tersedia dari panduan komunitas; jadwal tidak menjamin siaran.</p></section></div><div><span>03</span><section><h3>Fitur Pemutar Lengkap (Nomor CH, Timer Tidur, Rasio, Mode Audio)</h3><p>Ketik angka <b>0–9</b> saat menonton untuk pindah channel ala TV, atur <b>Timer Tidur</b> (15–90 menit), ubah <b>Rasio Layar</b> (<kbd>R</kbd>), atau nyalakan <b>Mode Audio</b> (<kbd>A</kbd>) untuk hemat daya.</p></section></div></div><div className="shortcut-section"><h3><Keyboard size={17} />Jalan pintas keyboard</h3><div><span>Cari channel / repo</span><kbd>/</kbd><span>atau</span><kbd>Ctrl K</kbd></div><div><span>Tambah repo / playlist</span><kbd>N</kbd></div><div><span>Pindah nomor channel di pemutar</span><kbd>0</kbd>–<kbd>9</kbd></div><div><span>Navigasi remot TV</span><kbd>↑↓←→</kbd><span>OK untuk memilih</span></div><div><span>Channel sebelumnya / berikutnya</span><kbd>CH ±</kbd><span>atau Page Up / Down</span></div><div><span>Rasio layar / Mode Audio</span><kbd>R</kbd><kbd>A</kbd></div><div><span>Layar penuh / Suara / Tutup</span><kbd>F</kbd><kbd>M</kbd><kbd>Esc</kbd></div></div><div className="modal-actions"><button className="button button-primary" onClick={() => setHelpOpen(false)}>Siap menonton<ArrowRight size={16} /></button></div></Modal>}
+    {helpOpen && <Suspense fallback={null}><HelpDialog onClose={() => setHelpOpen(false)} /></Suspense>}
     {confirmation && <Modal title={confirmation.title} description={confirmation.description} onClose={() => setConfirmation(null)} className="confirm-modal"><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirmation(null)}>Batal</button><button className="button button-danger" onClick={() => { confirmation.action(); setConfirmation(null); }}><Trash2 size={16} />{confirmation.actionLabel}</button></div></Modal>}
     <div className="toast-stack" aria-live="polite">{toasts.map(toast => <div key={toast.id} className={`toast toast-${toast.type}`} role="status">{toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <CircleHelp size={18} />}<span>{toast.message}</span><button className="tiny-button" aria-label="Tutup notifikasi" onClick={() => setToasts(previous => previous.filter(item => item.id !== toast.id))}><X size={15} /></button></div>)}</div>
   </div>;
