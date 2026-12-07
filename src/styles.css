@@ -1,4 +1,6 @@
 :root {
+  --icon-heart-outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3C/svg%3E");
+  --icon-heart-fill: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23000'%3E%3Cpath d='M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z'/%3E%3C/svg%3E");
   font-family: 'DM Sans', sans-serif;
   color: #eef0eb;
   background: #111313;
@@ -235,11 +237,37 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.9px; line-height: 1.35
 .channel-meta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .channel-meta > em, .quality-badge { flex-shrink: 0; border: 1px solid #3c4933; border-radius: 3px; padding: 0 4px; font-size: 7px; font-style: normal; color: #b0be9f; line-height: 13px; letter-spacing: .2px; }
 .channel-favorite { position: absolute; right: 6px; top: 6px; z-index: 2; width: 26px; height: 26px; border-radius: 50%; background: transparent; border: 0; display: inline-flex; justify-content: center; align-items: center; color: #6e7a64; }
-.channel-favorite svg { width: 13px; height: 13px; }
+.channel-favorite::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  -webkit-mask: var(--icon-heart-outline) center / contain no-repeat;
+  mask: var(--icon-heart-outline) center / contain no-repeat;
+}
+.channel-favorite.selected::before {
+  -webkit-mask-image: var(--icon-heart-fill);
+  mask-image: var(--icon-heart-fill);
+}
 .channel-favorite:hover, .channel-favorite.selected { color: var(--accent); background: #463827b5; }
 .channel-favorite:focus-visible { outline-offset: -2px; }
-.channel-hover-play { position: absolute; display: flex; align-items: center; justify-content: center; width: 39px; height: 39px; background: #f18b68; color: #22301e; border-radius: 50%; opacity: 0; transform: scale(.85); transition: opacity .18s, transform .18s; box-shadow: 0 5px 20px #0005; }
-.channel-play:hover .channel-hover-play, .channel-play:focus-visible .channel-hover-play { opacity: 1; transform: scale(1); }
+/* Tombol putar saat hover: pseudo-element, jadi tidak ada span/svg di DOM. */
+.channel-art::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  background: #f18b68 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='6 3 20 12 6 21' fill='%2322301e'/%3E%3C/svg%3E") center / 15px 15px no-repeat;
+  opacity: 0;
+  transform: scale(.85);
+  transition: opacity .18s, transform .18s;
+  box-shadow: 0 5px 20px #0005;
+  pointer-events: none;
+}
+.channel-play:hover .channel-art::before, .channel-play:focus-visible .channel-art::before { opacity: 1; transform: scale(1); }
 .channel-play:hover .channel-logo, .channel-play:hover .channel-image, .channel-play:focus-visible .channel-logo { opacity: .22; }
 .channel-logo { display: flex; align-items: center; justify-content: center; max-width: 100%; transition: opacity .18s; text-align: center; color: #e6eddc; }
 .channel-logo b { font-family: Arial, sans-serif; font-weight: 800; line-height: 1; }
@@ -748,7 +776,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   .channel-name { font-size: 11px; }
   .channel-meta { font-size: 9px; }
   .channel-favorite { top: 8px; right: 8px; }
-  .channel-favorite svg { width: 14px; height: 14px; }
+  .channel-favorite::before { width: 14px; height: 14px; }
   .collection-strip { flex-wrap: wrap; gap: 12px; padding: 17px; margin-top: 22px; }
   .collection-strip-icon { width: 38px; height: 38px; border-radius: 8px; }
   .collection-strip-icon svg { width: 21px; }
@@ -912,7 +940,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   background: #1c2419d9;
   color: #aebc9f;
 }
-.channel-health-badge > i {
+.channel-health-badge::before {
+  content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
@@ -924,7 +953,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   background: #143322eb;
   color: #6ee7a0;
 }
-.channel-health-badge.is-online > i {
+.channel-health-badge.is-online::before {
   background: #34d399;
   box-shadow: 0 0 6px #34d399aa;
 }
@@ -933,7 +962,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   background: #331919e6;
   color: #f39c9c;
 }
-.channel-health-badge.is-offline > i {
+.channel-health-badge.is-offline::before {
   background: #ef6b6b;
 }
 .channel-health-badge.is-checking {
@@ -941,7 +970,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   background: #232b1dd9;
   color: #b4c29f;
 }
-.channel-health-badge.is-checking > i {
+.channel-health-badge.is-checking::before {
   background: #d8b57c;
   animation: shimmer 1.2s infinite ease-in-out;
 }
@@ -951,6 +980,31 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   left: 9px;
   z-index: 1;
 }
+/* Di tampilan grid, pil status digambar sebagai pseudo-element sehingga tiga
+   elemen per kartu (pembungkus + titik + teks) hilang tanpa ubah tampilan. */
+.channel-card[data-health="online"] .channel-art::after,
+.channel-card[data-health="offline"] .channel-art::after,
+.channel-card[data-health="checking"] .channel-art::after {
+  display: inline-flex;
+  align-items: center;
+  position: absolute;
+  bottom: 7px;
+  left: 9px;
+  z-index: 1;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.25px;
+  line-height: 1.3;
+  border: 1px solid #3c4933;
+  background: #1c2419d9;
+  color: #aebc9f;
+}
+.channel-card[data-health="online"] .channel-art::after { content: 'Online'; border-color: #2f6e49; background: #143322eb; color: #6ee7a0; }
+.channel-card[data-health="offline"] .channel-art::after { content: 'Offline'; border-color: #6b3838; background: #331919e6; color: #f39c9c; }
+.channel-card[data-health="checking"] .channel-art::after { content: 'Cek…'; border-color: #4c573c; background: #232b1dd9; color: #b4c29f; }
+.list-view .channel-card .channel-art::after { content: none; display: none; }
 .channel-meta-badges {
   display: inline-flex;
   align-items: center;
@@ -1440,9 +1494,9 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 .channel-card.is-channel-offline .channel-name {
   color: #9aa396;
 }
-.channel-hover-play.is-offline-hover {
-  background: #472424;
-  color: #fca5a5;
+.channel-card.is-channel-offline .channel-art::before {
+  background-color: #472424;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='6 3 20 12 6 21' fill='%23fca5a5'/%3E%3C/svg%3E");
   border: 1px solid #7f3d3d;
 }
 .channel-recheck-chip {
@@ -1999,9 +2053,24 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   color: #cc5329;
   background: #fde9df;
 }
-:root[data-theme="light"] .channel-hover-play {
-  background: #cc5329;
-  color: #ffffff;
+:root[data-theme="light"] .channel-card[data-health="online"] .channel-art::after {
+  background: #e8fbf0;
+  border-color: #75d49b;
+  color: #0f6332;
+}
+:root[data-theme="light"] .channel-card[data-health="offline"] .channel-art::after {
+  background: #fef0f0;
+  border-color: #f1a7a7;
+  color: #a62424;
+}
+:root[data-theme="light"] .channel-card[data-health="checking"] .channel-art::after {
+  background: #fffbeb;
+  border-color: #f2cf88;
+  color: #92580a;
+}
+:root[data-theme="light"] .channel-art::before {
+  background-color: #cc5329;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpolygon points='6 3 20 12 6 21' fill='%23ffffff'/%3E%3C/svg%3E");
 }
 /* Audited Channel Logo Contrast in Light Mode */
 :root[data-theme="light"] .channel-logo,
@@ -2052,7 +2121,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   border-color: #75d49b;
   color: #0f6332;
 }
-:root[data-theme="light"] .channel-health-badge.is-online > i {
+:root[data-theme="light"] .channel-health-badge.is-online::before {
   background: #16a34a;
   box-shadow: 0 0 5px #16a34a66;
 }
@@ -2061,7 +2130,7 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   border-color: #f1a7a7;
   color: #a62424;
 }
-:root[data-theme="light"] .channel-health-badge.is-offline > i {
+:root[data-theme="light"] .channel-health-badge.is-offline::before {
   background: #dc2626;
 }
 :root[data-theme="light"] .channel-health-badge.is-checking {
