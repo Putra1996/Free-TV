@@ -2,6 +2,10 @@ import { extractNestedPlaylistUrls, extractRedirectUrl, findMirroredPlaylistSlug
 import { assetUrl, hasEdgeRelay } from './runtime.js';
 import { unplayableHlsManifest, unplayableHlsUrl } from '../../lib/hls-validation.mjs';
 
+// Re-export dipakai modul audit (chunk malas) agar validasi HLS tetap satu
+// pemilik di graf eager dan tidak terpecah menjadi chunk tambahan.
+export { unplayableHlsManifest, unplayableHlsUrl };
+
 const RELAY_STORAGE_KEY = 'tivora.relay-url.v1';
 const PAGES_RELAY_ENABLED_KEY = 'tivora.pages-relay-enabled.v1';
 const PAGES_PLAYBACK_RELAY = 'https://free-tv-seven.vercel.app/api/relay';
@@ -106,6 +110,54 @@ const directOkOrigins = new Set();
 const relayDownUntil = {};
 const markRelayDown = id => { if (id) relayDownUntil[id] = Date.now() + 300000; };
 const isRelayDown = id => relayDownUntil[id] > Date.now();
+
+const RELAY_GATEWAY_ID_RE = /^(?:custom|edge-relay(?:-backup)?|extra-relay-\d+)$/;
+
+function safeOrigin(value = '') {
+  try { return new URL(value).origin; } catch { return ''; }
+}
+
+// Playlist yang ditulis ulang relay (mis. `?rewrite=1`) menempelkan URL segmen
+// ke relay yang menulisnya. Kalau relay itu kemudian gagal — kuota Worker habis,
+// domain workers.dev diblokir ISP, atau 5xx Cloudflare — semua segmen ikut mati
+// walau relay lain sehat. Unwrap membuat permintaan bisa dirutekan ulang.
+export function unwrapRelayUrl(rawUrl = '') {
+  if (!rawUrl) return '';
+  let url;
+  try { url = new URL(rawUrl); } catch { return ''; }
+  const inner = url.searchParams.get('url') || url.searchParams.get('target') || '';
+  if (!/^https?:\/\//i.test(inner) || inner === rawUrl) return '';
+  const relayOrigins = new Set([safeOrigin(CLOUDFLARE_RELAY_DEFAULT), safeOrigin(getCustomRelayUrl())].filter(Boolean));
+  for (const extra of getExtraRelayUrls()) {
+    const origin = safeOrigin(extra);
+    if (origin) relayOrigins.add(origin);
+  }
+  const ownRelayPath = /\/api\/relay\/?$/i.test(url.pathname);
+  if (!relayOrigins.has(url.origin) && !ownRelayPath) return '';
+  return inner;
+}
+
+// Kegagalan yang berasal dari relay kita sendiri (bukan dari host sumber):
+// kuota 429, 5xx gateway, CORS/jaringan ke Worker. Dipakai agar kanal tidak
+// ditandai Offline padahal yang bermasalah adalah infrastruktur bantuan.
+export function isRelaySideFailure(error) {
+  const status = Number(error?.status || 0);
+  const relaySide = RELAY_GATEWAY_ID_RE.test(String(error?.via || ''));
+  if (status === 429 || status >= 500) return relaySide;
+  if (!status) return relaySide && ['TypeError', 'AbortError'].includes(String(error?.name || ''));
+  return false;
+}
+
+function tagCandidateError(error, via) {
+  const err = error && typeof error === 'object' ? error : new Error(String(error || 'Sumber tidak dapat dijangkau.'));
+  if (err.via) return err;
+  try {
+    err.via = via;
+    return err;
+  } catch {
+    return Object.assign(new Error(err.message || 'Sumber tidak dapat dijangkau.'), { name: err.name, status: err.status, code: err.code, via });
+  }
+}
 
 function noteDirectOrigin(origin = '') {
   if (!origin) return;
@@ -449,6 +501,8 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
 
 export function wrapUrlForHttpsPlayback(rawUrl, { binary = false, forceRelay = false, upstreamHeaders = null, rewrite = false, preferPagesDirect = false } = {}) {
   if (!rawUrl) return rawUrl;
+  const unwrapped = unwrapRelayUrl(rawUrl);
+  if (unwrapped) rawUrl = unwrapped;
   let parsed;
   try { parsed = new URL(rawUrl); } catch { return rawUrl; }
   const hasLockedHeaders = Boolean(upstreamHeaders && (upstreamHeaders.referer || upstreamHeaders.origin || upstreamHeaders['user-agent']));
@@ -509,6 +563,11 @@ export async function fetchResourceViaBridge(rawUrl, {
   _redirectDepth = 0,
 } = {}) {
   const doFetch = bindFetch(fetchImpl);
+  // URL yang sudah bertanda relay dibuka satu lapis dulu: playlist hasil
+  // `?rewrite=1` sering menempel ke Worker, sehingga saat Worker bermasalah
+  // (kuota/CORS) segmennya tidak bisa diputar sama sekali tanpa langkah ini.
+  const unwrappedTarget = unwrapRelayUrl(rawUrl);
+  if (unwrappedTarget) rawUrl = unwrappedTarget;
   const parsed = new URL(rawUrl);
   const urlIssue = unplayableHlsUrl(parsed.href);
   if (urlIssue) throw Object.assign(new Error(urlIssue.message), { status: 422, code: urlIssue.code });
@@ -602,7 +661,7 @@ export async function fetchResourceViaBridge(rawUrl, {
           const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol, targetUrl: parsed.href }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
         }
-        lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status });
+        lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status, via: candidate.id });
         if ((candidate.id === 'edge-relay' || candidate.id === 'edge-relay-backup') && (response.status === 429 || response.status >= 500)) {
           markRelayDown(candidate.id);
         }
@@ -638,7 +697,7 @@ export async function fetchResourceViaBridge(rawUrl, {
               _redirectDepth: _redirectDepth + 1,
             });
           }
-          lastError = new Error('Respons bukan manifest siaran yang valid.');
+          lastError = Object.assign(new Error('Respons bukan manifest siaran yang valid.'), { code: 'manifest-invalid', via: candidate.id });
           continue;
         }
         if (directFailedNetworkOrCors && candidate.id !== 'direct') {
@@ -676,7 +735,7 @@ export async function fetchResourceViaBridge(rawUrl, {
       return { response, upstreamUrl: resolvedUpstreamUrl, via: candidate.id };
     } catch (error) {
       if (error?.status === 422) throw error;
-      lastError = error;
+      lastError = tagCandidateError(error, candidate.id);
       if ((candidate.id === 'edge-relay' || candidate.id === 'edge-relay-backup') && !signal?.aborted
         && ['TypeError', 'AbortError'].includes(String(error?.name || ''))) {
         // Jaringan/kuota/CORS relay gagal: pakai relay cadangan pada permintaan berikutnya.
@@ -798,7 +857,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
         });
 
         if (!response.ok) {
-          lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status });
+          lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status, via: candidate.id });
           continue;
         }
 
@@ -930,6 +989,14 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
           if (payload?.status === 'online' || payload?.status === 'offline') {
             return payload.status;
           }
+        } else if (!/text\/html/.test(ct)) {
+          // Worker versi lama mengabaikan `probe=1` dan mengirim manifest mentah.
+          // Nilai di klien supaya pemeriksaan tidak diulang dengan permintaan kedua.
+          const probeText = (await maybeDecryptClientManifest(await res.text())).replace(/^\uFEFF/, '').trimStart();
+          if (probeText.startsWith('#EXTM3U')) {
+            if (unplayableHlsManifest(probeText, url)) return 'offline';
+            if (/#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(probeText)) return 'online';
+          }
         }
       }
     } catch {
@@ -1006,6 +1073,9 @@ export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis
     const isBinaryMedia = /^(video\/|audio\/|application\/(octet-stream|mp4))/.test(contentType) || firstByte === 0x47;
     return byteCount > 0 && !isErrorText && isBinaryMedia ? 'online' : 'offline';
   } catch (error) {
+    // Relay yang gagal (kuota 429, 5xx gateway, CORS Worker) tidak membuktikan
+    // kanal mati; jangan tandai Offline hanya karena infrastruktur bantuan down.
+    if (isRelaySideFailure(error)) return 'unknown';
     // A direct-only Pages check cannot prove that a source is offline: it may
     // work through the playback relay with the provider's required headers.
     if (passiveBrowserProbe && (!error?.status || usesPagesFallbackRelay())) return 'unknown';
