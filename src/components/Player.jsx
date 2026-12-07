@@ -11,6 +11,7 @@ import { getCastRelayCandidates, getSameOriginEdgeRelayUrl, hasCapableStreamRela
 import { castReceiverLabel, normalizeCastAppId, readStoredCastAppId, resolveCastAppId, CAST_APP_ID_STORAGE_KEY } from '../lib/cast-media.js';
 import { effectiveQuality, qualityHeight, qualityLabel } from '../../lib/streaming.mjs';
 import { canFailoverBetweenChannels, canonicalChannelBaseKey, channelRegion, extractLiveEventMeta, isCommunityEventSource, isLiveEventChannel } from '../../lib/playlist.mjs';
+import { liveEventGroupKey } from '../../lib/live-events.mjs';
 
 const EXPANDED_PLAYER_KEY = 'tivora.player-expanded.v2';
 const PANEL_AUTO_HIDE_MS = 5000;
@@ -298,7 +299,9 @@ export default function Player({ channel, communityListingStale = false, channel
   const favorite = favorites.includes(channel.id);
   const currentIndex = channels.findIndex(item => item.id === channel.id);
   const isBusy = ['loading', 'buffering', 'recovering'].includes(status);
-  const currentGroupKey = useMemo(() => `${baseChannelKey(channel.name)}:${channelRegion(channel)}`, [channel.name, channel.url]);
+  // Pertandingan yang sama (Server 1..N dari sumber berbeda) memakai satu kunci
+  // grup agar tombol server dan failover otomatis benar-benar tersedia.
+  const currentGroupKey = useMemo(() => liveEventGroupKey(channel) || `${baseChannelKey(channel.name)}:${channelRegion(channel)}`, [channel.name, channel.url]);
   const failedAutoSwitchIds = useRef(new Set());
   const lockedGroupOrderRef = useRef({ key: '', ids: [] });
   const unprobedCheckedIdsRef = useRef(new Set());
