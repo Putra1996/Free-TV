@@ -3476,6 +3476,22 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   word-break: break-all;
 }
 .diagnostic-cast-url .text-button { flex-shrink: 0; font-size: 8px; }
+.diagnostic-cast-url input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #354b26;
+  border-radius: 6px;
+  background: #16200f;
+  color: #d9e6c6;
+  font-family: inherit;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.diagnostic-cast-url input::placeholder { color: #7d9068; text-transform: none; letter-spacing: 0; }
+.diagnostic-cast-url input:focus-visible { outline: 2px solid #c6e99a; outline-offset: 1px; }
+.diagnostic-cast-url small { flex-basis: 100%; color: #c6e99a; font-size: 8px; }
 
 /* Layar penuh: Daftar Saluran menjadi panel geser di tepi kanan yang ikut
    menyembunyikan diri (auto-hide) dan muncul lagi lewat tombol "Daftar". */

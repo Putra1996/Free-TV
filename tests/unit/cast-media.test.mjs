@@ -4,10 +4,18 @@ import {
   buildCastMedia,
   buildCastStreamUrl,
   castContentType,
+  castFailureHint,
+  castReceiverLabel,
+  castStartTimeoutMs,
   castUnsupportedReason,
   hasLockedUpstreamHeaders,
+  isCustomCastReceiver,
+  normalizeCastAppId,
   planCastAttempts,
   rankCastCandidates,
+  readStoredCastAppId,
+  resolveCastAppId,
+  DEFAULT_CAST_RECEIVER,
 } from '../../src/lib/cast-media.js';
 
 const RELAY = 'https://lively-meadow-c248.puraputra04.workers.dev';
@@ -149,4 +157,51 @@ test('percobaan "langsung" mengirim URL sumber apa adanya walau butuh header', (
   assert.equal(media.ok, true);
   assert.equal(media.url, 'https://live.dens.tv/a/index.m3u8');
   assert.equal(media.viaRelay, false);
+});
+
+test('contentType mengikuti wadah asli — bukan selalu HLS', () => {
+  assert.equal(castContentType('https://a.example.com/live/index.m3u8'), 'application/x-mpegurl');
+  assert.equal(castContentType('https://a.example.com/live/index.m3u'), 'application/x-mpegurl');
+  assert.equal(castContentType('https://a.example.com/movie.mp4'), 'video/mp4');
+  assert.equal(castContentType('https://a.example.com/manifest.mpd'), 'application/dash+xml');
+  assert.equal(castContentType('https://a.example.com/clip.webm'), 'video/webm');
+  assert.equal(castContentType('https://a.example.com/live/ch1.ts'), 'video/mp2t');
+  assert.equal(castContentType('https://a.example.com/live?id=7&output=ts'), 'video/mp2t');
+  assert.equal(castContentType('https://a.example.com/radio.mp3'), 'audio/mpeg');
+  assert.equal(castContentType('https://a.example.com/stream?id=9'), 'application/x-mpegurl');
+  assert.equal(castContentType(''), 'application/x-mpegurl');
+});
+
+test('App ID receiver Cast: validasi, urutan sumber, dan label', () => {
+  assert.equal(normalizeCastAppId(' 1ecee545 '), '1ECEE545');
+  assert.equal(normalizeCastAppId('"1ECEE545"'), '1ECEE545');
+  assert.equal(normalizeCastAppId('xyz'), '');
+  assert.equal(normalizeCastAppId('1ECEE5451'), '');
+
+  assert.equal(resolveCastAppId({}), DEFAULT_CAST_RECEIVER);
+  assert.equal(resolveCastAppId({ env: '1ECEE545' }), '1ECEE545');
+  assert.equal(resolveCastAppId({ env: '1ECEE545', stored: 'AABBCCDD' }), 'AABBCCDD', 'simpanan pengguna menang atas env');
+  assert.equal(resolveCastAppId({ stored: 'AABBCCDD', param: '11223344' }), '11223344', 'parameter URL menang');
+  assert.equal(resolveCastAppId({ param: 'salah', stored: 'AABBCCDD' }), 'AABBCCDD', 'parameter tidak valid dilewati');
+
+  assert.equal(isCustomCastReceiver(DEFAULT_CAST_RECEIVER), false);
+  assert.equal(isCustomCastReceiver('1ECEE545'), true);
+  assert.match(castReceiverLabel('1ECEE545'), /1ECEE545/);
+  assert.match(castReceiverLabel(DEFAULT_CAST_RECEIVER), /Default Media Receiver/);
+  assert.match(castFailureHint(DEFAULT_CAST_RECEIVER), /receiver khusus/i);
+  assert.match(castFailureHint('1ECEE545'), /App ID/i);
+});
+
+test('App ID tersimpan dibaca aman walau localStorage rusak', () => {
+  assert.equal(readStoredCastAppId({ getItem: () => '1ECEE545' }), '1ECEE545');
+  assert.equal(readStoredCastAppId({ getItem: () => null }), '');
+  assert.equal(readStoredCastAppId({ getItem: () => { throw new Error('blocked'); } }), '');
+  assert.equal(readStoredCastAppId(null), '');
+});
+
+test('batas tunggu mulai Cast cukup panjang untuk TV lambat', () => {
+  assert.equal(castStartTimeoutMs(0), 35000);
+  assert.equal(castStartTimeoutMs(1), 30000);
+  assert.ok(castStartTimeoutMs(9) >= 20000, 'tidak pernah di bawah 20 detik');
+  assert.equal(castStartTimeoutMs(-3), 35000);
 });
