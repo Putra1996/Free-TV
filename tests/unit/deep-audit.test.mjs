@@ -163,10 +163,12 @@ test('Deep Audit 3: Zero decorative images, compact eager bundle (<135 KB gzip),
     assert.equal(/hls-|shaka-player|mpegts-|Player-/.test(html), false, `${htmlRel} must not eagerly preload heavy media/player chunks`);
   }
 
-  // Verify initial eager JS gzip budget stays ultra-lightweight (< 135 KB total!)
-  const assetsDir = path.join(root, 'pages-bundle/assets');
-  const eagerFiles = fs.readdirSync(assetsDir).filter(name => /^(?:index|react-vendor|icons|rolldown-runtime)-.*\.js$/.test(name));
+  // Verify the real eager payload: every chunk the built page requests before
+  // the first paint (entry script + modulepreloads), whatever its file name.
+  const builtHtml = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
+  const eagerFiles = [...new Set([...builtHtml.matchAll(/<(?:script|link)[^>]*(?:src|href)="\/?assets\/([^"]+\.js)"/g)].map(match => match[1]))];
   assert.ok(eagerFiles.length >= 3, 'Expected eager core chunks');
+  const assetsDir = path.join(root, 'dist/assets');
   let totalGzipBytes = 0;
   for (const file of eagerFiles) {
     const raw = fs.readFileSync(path.join(assetsDir, file));
