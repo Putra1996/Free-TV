@@ -115,6 +115,7 @@ function Diagnostics({ state, cast = null, onDownload, onClose, floating = false
     ['Resolusi aktual', state.height ? `${state.width} × ${state.height}` : 'Belum tersedia'],
     ['Waktu mulai', metrics.startupMs !== null ? `${(metrics.startupMs / 1000).toFixed(2)} dtk` : 'Mengukur…'],
     ['Buffer tersedia', `${metrics.bufferSeconds.toFixed(1)} dtk`],
+    ['Jarak ke siaran langsung', Number.isFinite(metrics.liveLatency) ? `${metrics.liveLatency.toFixed(1)} dtk` : 'Belum tersedia'],
     ['Estimasi bandwidth', metrics.bandwidth ? `${(metrics.bandwidth / 1000000).toFixed(2)} Mbps` : 'Belum tersedia'],
     ['Buffering setelah mulai', `${metrics.rebufferCount} kali · ${(metrics.rebufferMs / 1000).toFixed(1)} dtk`],
     ['Frame terlewat', `${metrics.droppedFrames} / ${metrics.totalFrames}`],
