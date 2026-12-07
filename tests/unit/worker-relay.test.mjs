@@ -228,3 +228,39 @@ test('builds without the Cloudflare flag keep the previous relay order', async (
     assert.equal(hasBackgroundProbeRelay(), false);
   });
 });
+
+test('worker relay honours probe=1 with JSON status instead of a playlist', async () => {
+  await withUpstream(
+    async () => new Response(mediaPlaylist, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } }),
+    async () => {
+      const res = await worker.fetch(relay(`url=${encodeURIComponent('https://cdn.example/live/index.m3u8')}&probe=1`), {});
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get('content-type') || '', /application\/json/);
+      const payload = await res.json();
+      assert.equal(payload.status, 'online');
+      assert.equal(payload.ok, true);
+    },
+  );
+
+  await withUpstream(
+    async () => new Response('Forbidden', { status: 403, headers: { 'content-type': 'text/plain' } }),
+    async () => {
+      const payload = await (await worker.fetch(relay(`url=${encodeURIComponent('https://cdn.example/dead.m3u8')}&probe=1`), {})).json();
+      assert.equal(payload.status, 'offline');
+      assert.equal(payload.httpStatus, 403);
+    },
+  );
+
+  // Master playlist: probe harus ikut memeriksa varian pertama.
+  const master = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000\nchunklist.m3u8\n';
+  await withUpstream(
+    async input => (String(input).endsWith('chunklist.m3u8')
+      ? new Response('#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nseg.ts\n', { headers: { 'content-type': 'application/vnd.apple.mpegurl' } })
+      : new Response(master, { headers: { 'content-type': 'application/vnd.apple.mpegurl' } })),
+    async () => {
+      const payload = await (await worker.fetch(relay(`url=${encodeURIComponent('https://cdn.example/live/master.m3u8')}&probe=1`), {})).json();
+      assert.equal(payload.status, 'online');
+      assert.match(payload.variant, /chunklist\.m3u8/);
+    },
+  );
+});

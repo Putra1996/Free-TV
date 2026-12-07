@@ -336,6 +336,7 @@ export default {
       ua: reqUrl.searchParams.get('ua') || decodedH['user-agent'] || decodedH['User-Agent'] || '',
     };
     const rewriteMode = reqUrl.searchParams.get('rewrite') !== '0';
+    const probeMode = reqUrl.searchParams.get('probe') === '1';
 
     const autoHeaders = inferAutoHeaders(currentUrl);
     const upstreamHeaders = new Headers();
@@ -391,6 +392,52 @@ export default {
       const isDash = /dash\+xml/i.test(contentType) || /\.mpd(?:\?|$)/i.test(currentUrl.pathname + currentUrl.search);
       const outHeaders = new Headers(CORS_HEADERS);
       outHeaders.set('X-Final-Url', currentUrl.href);
+
+      // Mode probe: balas JSON {status} seperti relay Vercel supaya aplikasi
+      // tidak perlu melakukan permintaan kedua untuk memastikan kanal hidup.
+      if (probeMode) {
+        const probeHeaders = new Headers(CORS_HEADERS);
+        probeHeaders.set('Content-Type', 'application/json; charset=utf-8');
+        probeHeaders.set('Cache-Control', 'no-store, max-age=0');
+        const finishProbe = (verdict, extra = {}) => new Response(JSON.stringify({
+          ok: verdict === 'online',
+          status: verdict,
+          url: currentUrl.href,
+          httpStatus: extra.httpStatus || upstreamRes.status,
+          contentType,
+          ...extra,
+        }), { status: 200, headers: probeHeaders });
+        if (!upstreamRes.ok) return finishProbe('offline', { reason: `Status sumber ${upstreamRes.status}` });
+        if (isHls) {
+          const probeText = (await decryptOxygenManifestIfNeeded(await upstreamRes.text())).replace(/^\uFEFF/, '').trimStart();
+          if (!probeText.startsWith('#EXTM3U')) return finishProbe('offline', { reason: 'Respons bukan playlist HLS.' });
+          const issue = manifestIssue(probeText, currentUrl.href);
+          if (issue) return finishProbe('offline', { code: issue.code, reason: issue.message });
+          if (/#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(probeText)) return finishProbe('online');
+          const variantLine = probeText
+            .split(/\r?\n/)
+            .map(line => line.trim())
+            .find(line => line && !line.startsWith('#'));
+          const variantUrl = variantLine ? new URL(variantLine, currentUrl.href).href : '';
+          if (!variantUrl) return finishProbe('offline', { reason: 'Master playlist tanpa varian.' });
+          try {
+            const child = await fetchWithTimeout(variantUrl, { method: 'GET', headers: upstreamHeaders, redirect: 'follow' }, UPSTREAM_TIMEOUT_MS);
+            const childText = (await decryptOxygenManifestIfNeeded(await child.text())).replace(/^\uFEFF/, '').trimStart();
+            const childOk = child.ok
+              && childText.startsWith('#EXTM3U')
+              && /#EXTINF|#EXT-X-TARGETDURATION|#EXT-X-MEDIA-SEQUENCE/i.test(childText)
+              && !manifestIssue(childText, variantUrl);
+            return finishProbe(childOk ? 'online' : 'offline', { variant: variantUrl, httpStatus: child.status });
+          } catch {
+            return finishProbe('offline', { variant: variantUrl, reason: 'Varian tidak dapat dijangkau.' });
+          }
+        }
+        if (isDash) {
+          const dashText = (await upstreamRes.text()).replace(/^\uFEFF/, '').trimStart();
+          return finishProbe(/^(?:<\?xml[\s\S]{0,200})?<MPD[\s>]/i.test(dashText) ? 'online' : 'offline');
+        }
+        return finishProbe(/text\/html|application\/json/i.test(contentType) ? 'offline' : 'online', { kind: 'media' });
+      }
 
       if (request.method === 'GET' && upstreamRes.ok && isHls) {
         const bodyText = await upstreamRes.text();

@@ -1,6 +1,7 @@
 import { ArrowUpRight, Monitor, MonitorPlay, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { EXAMPLE_SOURCES } from '../../lib/playlist.mjs';
 import { PERF_MODE_OPTIONS, resolvePerfMode } from '../lib/device-profile.js';
+import ChannelAudit from './ChannelAudit.jsx';
 import StreamingSettings from './StreamingSettings.jsx';
 import { BrandMark, Toggle } from './ui-bits.jsx';
 
@@ -32,6 +33,7 @@ export default function SettingsPanel({ library, hideOffline, setConfirmation, n
         </div>
       </section>
       <StreamingSettings settings={library.settings} sources={library.sources} channelQualities={library.channelQualities} onSettings={library.setSettings} onChannelQuality={library.setChannelQuality} onGlobalQuality={library.applyGlobalQuality} confirm={setConfirmation} notify={notify} />
+      <ChannelAudit channels={library.channels} notify={notify} />
       <section className="settings-card"><div className="settings-card-heading"><span><MonitorPlay size={21} /></span><div><h2>Pemutaran</h2><p>Atur pengalaman menonton yang paling nyaman dan hemat RAM.</p></div></div>
         <div className="setting-row"><div><strong>Putar otomatis</strong><p>Langsung putar setelah Anda memilih channel Online.</p></div><Toggle label="Putar otomatis" checked={library.settings.autoplay} onChange={value => library.setSettings(previous => ({ ...previous, autoplay: value }))} /></div>
         <div className="setting-row"><div><strong>Mulai tanpa suara</strong><p>Aktifkan suara kapan pun Anda siap.</p></div><Toggle label="Mulai tanpa suara" checked={library.settings.muted} onChange={value => library.setSettings(previous => ({ ...previous, muted: value }))} /></div>
