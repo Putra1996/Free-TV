@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
+const require_gzip = file => zlib.gzipSync(fs.readFileSync(file)).byteLength;
 
 const app = read('src/App.jsx');
 const card = read('src/components/ChannelCard.jsx');
@@ -106,4 +108,46 @@ test('Bundle: panduan bantuan tidak lagi membebani bundel eager', () => {
   const lazyDialog = fs.readdirSync(assets).filter(name => /^HelpDialog-.*\.js$/.test(name));
   assert.ok(lazyDialog.length === 1, 'chunk panduan terpisah dari bundel eager');
   assert.ok(eager.length >= 3, 'chunk eager inti tetap ada');
+});
+
+test('INP: kotak pencarian terisolasi, katalog diperbarui sebagai transisi', () => {
+  assert.match(app, /const SearchField = memo\(function SearchField\(\{ initialQuery, onQuery, inputRef \}\)/,
+    'input pencarian punya komponen sendiri yang di-memo');
+  assert.match(app, /const \[value, setValue\] = useState\(initialQuery\);/, 'nilai input disimpan lokal supaya ketikan langsung tampil');
+  assert.match(app, /const update = next => \{ setValue\(next\); onQuery\(next\); \}/, 'draft diperbarui segera, katalog menyusul');
+  assert.match(app, /const handleQueryChange = useCallback\(next => \{\s*startTransition\(\(\) => \{/,
+    'perubahan query katalog dijalankan di startTransition');
+  assert.match(app, /<SearchField initialQuery=\{query\} inputRef=\{searchRef\} onQuery=\{handleQueryChange\} \/>/,
+    'topbar memakai SearchField');
+  assert.equal(app.includes("onChange={event => {\n              setQuery(event.target.value);"), false,
+    'input tidak lagi menulis state katalog secara langsung');
+});
+
+test('INP: grid channel di-memo sehingga ganti channel tidak merender ulang semua kartu', () => {
+  assert.match(app, /const ChannelGrid = memo\(function ChannelGrid\(\{ channels, home, listView, loading, favoriteSet, statuses, showQuality, historyMode/, 'grid dipisah dan di-memo');
+  assert.match(app, /const visibleCards = useMemo\(\(\) => \{/, 'potongan kartu yang tampil di-memo');
+  assert.match(app, /<ChannelGrid\s+channels=\{visibleCards\}/, 'grid memakai potongan yang stabil');
+  assert.match(app, /const programmesFor = useCallback\(channel => \{/, 'jadwal per channel memakai cache');
+  assert.match(app, /if \(cache\.key !== key \|\| cache\.guide !== guideProgrammeMap\)/, 'cache jadwal dibuang saat filter/jam berubah');
+  assert.match(card, /memo\(function ChannelCard/, 'kartu tetap memo, jadi cache di atas benar-benar menghemat render');
+});
+
+test('INP: indeks jadwal EPG dibangun bertahap, bukan satu tugas panjang', () => {
+  assert.match(app, /const \[guideProgrammeMap, setGuideProgrammeMap\] = useState\(\(\) => new Map\(\)\);/, 'indeks jadwal berupa state yang diisi bertahap');
+  assert.match(app, /const end = Math\.min\(index \+ 800, catalogChannels\.length\);/, 'diproses per 800 channel');
+  assert.match(app, /globalThis\.requestIdleCallback\(fn, \{ timeout: 1200 \}\)/, 'sisa pekerjaan dijadwalkan saat idle');
+  assert.match(app, /if \(token !== guideBuildToken\.current\) return;/, 'pekerjaan lama dibatalkan bila input berubah');
+});
+
+test('Bundle: halaman Pengaturan pindah ke chunk malas dan anggaran eager tetap jujur', () => {
+  assert.match(app, /const SettingsPanel = lazy\(\(\) => import\('\.\/components\/SettingsPanel\.jsx'\)\);/, 'pengaturan dimuat malas');
+  assert.match(app, /<SettingsPanel\s+library=\{library\}/, 'pengaturan dirender lewat Suspense');
+  const panel = read('src/components/SettingsPanel.jsx');
+  assert.match(panel, /Mode warna aplikasi/, 'isi pengaturan utuh');
+  assert.equal(app.includes('Mode warna aplikasi'), false, 'teks pengaturan keluar dari bundel eager');
+  const html = read('dist/index.html');
+  const eager = [...new Set([...html.matchAll(/<(?:script|link)[^>]*(?:src|href)="\/?assets\/([^"]+\.js)"/g)].map(match => match[1]))];
+  let total = 0;
+  for (const file of eager) total += require_gzip(path.join(root, 'dist/assets', file));
+  assert.ok(total < 144 * 1024, `bundel eager sebenarnya harus < 144 KB gzip, got ${(total / 1024).toFixed(1)} KB`);
 });

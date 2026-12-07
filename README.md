@@ -138,9 +138,11 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - **Skeleton = kartu asli**: kartu placeholder setinggi **167 px** persis (mode daftar 76 px) dan `contain-intrinsic-size: auto 167px` menggantikan nilai lama 208 px yang bikin lompatan saat kartu mulai dirender.
 - **Aksi cepat beranda** tetap satu baris 35 px; label panjang dipotong elipsis dan barisnya bisa digeser mendatar, bukan turun baris ketika nama channel menyusul.
 - **Font jauh lebih ringan**: 10 berkas woff2 di-subset ke Latin (16–20 KB per berkas, **±176 KB** dari sebelumnya **±627 KB**), label format diperbaiki menjadi `format('woff2')`, dan `unicode-range` dideklarasikan. Teks memakai huruf aslinya lebih cepat sehingga tidak ada reflow susulan; karakter di luar subset (mis. CJK) turun ke font sistem.
-- **Mengetik tetap mulus (INP)**: kotak cari memakai `useDeferredValue`, indeks pencarian (haystack + bentuk tanpa aksen) dibangun **sekali per katalog** alih-alih tiap ketikan per channel, dan filter kategori/status/repositori dijalankan di `startTransition` supaya ketikan dan klik dilukis lebih dulu.
+- **Mengetik tetap mulus (INP)**: kotak cari punya komponen sendiri (`SearchField`) yang menyimpan draft lokal — setiap ketikan hanya merender input itu, sedangkan katalog 5.000+ channel diperbarui sebagai `startTransition`. Indeks pencarian (haystack + bentuk tanpa aksen) dibangun **sekali per katalog** alih-alih tiap ketikan per channel, dan filter kategori/status/repositori juga berjalan di `startTransition`.
+- **Ganti channel & buka pemutar tidak merender ulang kartu**: grid dipisah menjadi komponen `memo` dengan potongan daftar (`visibleCards`) dan cache jadwal per channel yang identitasnya stabil, jadi klik kartu, buka pemutar, atau ganti channel hanya menggambar bagian yang berubah.
+- **Indeks jadwal (EPG) dibangun bertahap**: dulu satu tugas sinkron untuk 5.000+ channel (±200–400 ms di ponsel) yang bisa menunda ketukan keyboard; sekarang diproses **800 channel per `requestIdleCallback`** dan dibatalkan bila katalog berubah.
 - **Navigasi panah pada grid** menyimpan daftar tombol dan jumlah kolom per grid (`__channelNavCache`); `getComputedStyle` tidak lagi dipanggil pada setiap tombol panah.
-- **Panduan & pintasan** dipindah ke chunk malas (`HelpDialog`), jadi bundel eager tetap **±143,5 KB gzip**.
+- **Halaman Pengaturan & panduan** dipindah ke chunk malas (`SettingsPanel`, `HelpDialog`). Anggaran eager kini diuji dari **graph nyata** (entry + semua `modulepreload` di `dist/index.html`), bukan dari pola nama berkas: **±139,9 KB gzip** (batas 144 KB).
 
 ### Relay cadangan tambahan
 

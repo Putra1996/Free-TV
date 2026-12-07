@@ -89,8 +89,10 @@ test('CSS benar-benar mematikan efek mahal pada mode ringan', async () => {
 test('aplikasi memakai mode ringan: batch kartu lebih kecil dan pengaturan tersedia', async () => {
   const app = await readFile(new URL('../../src/App.jsx', import.meta.url), 'utf8');
   const main = await readFile(new URL('../../src/main.jsx', import.meta.url), 'utf8');
+  // Halaman Pengaturan dimuat malas (chunk terpisah) agar bundel eager tetap ringan.
+  const settings = await readFile(new URL('../../src/components/SettingsPanel.jsx', import.meta.url), 'utf8');
   assert.match(main, /applyPerfMode\(currentPerfMode\(\)\)/, 'mode dipasang sebelum render pertama');
   assert.match(app, /const cardBatch = liteMode \? 18 : PAGE_SIZE/, 'batch kartu lebih kecil di mode ringan');
-  assert.match(app, /PERF_MODE_OPTIONS\.map/, 'pilihan mode ada di Pengaturan');
+  assert.match(settings, /PERF_MODE_OPTIONS\.map/, 'pilihan mode ada di Pengaturan');
   assert.match(app, /applyPerfMode\(perfMode\)/, 'perubahan mode langsung diterapkan');
 });

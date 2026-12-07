@@ -1,14 +1,14 @@
-import { lazy, startTransition, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, memo, startTransition, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowDownUp, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, ChevronRight, CircleHelp, Clapperboard, ClipboardPaste, Clock3, EyeOff, FileUp, Flame, FolderGit2, Globe2, Heart, History, House, Layers, LayoutGrid, Link2, List, ListVideo, LoaderCircle, Menu, Monitor, MonitorPlay, Moon, Mountain, Music2, Newspaper, Play, Plus, Radar, Radio, RefreshCw, Search, Settings2, ShieldCheck, Shuffle, Smile, Sparkles, Square, Sun, Trash2, Trophy, Tv, Upload, Volleyball, X } from 'lucide-react';
 import ChannelCard, { ChannelSkeleton, navigateChannelGrid } from './components/ChannelCard.jsx';
+import { BrandMark, Toggle } from './components/ui-bits.jsx';
 import ImportDialog from './components/ImportDialog.jsx';
 import Modal from './components/Modal.jsx';
-import StreamingSettings from './components/StreamingSettings.jsx';
 import { useChannelHealth } from './lib/channel-health.js';
 import { categoryOrder, sortRecommended, timeAgo, useLibrary } from './lib/library.js';
 import { PlaybackClient } from './lib/playback-client.js';
 import { installTvNavigation, isRemoteBack } from './lib/tv-navigation.js';
-import { applyPerfMode, currentPerfMode, detectDeviceClass, PERF_MODE_OPTIONS, readPerfPreference, resolvePerfMode, writePerfPreference } from './lib/device-profile.js';
+import { applyPerfMode, detectDeviceClass, readPerfPreference, resolvePerfMode, writePerfPreference } from './lib/device-profile.js';
 import { guideCoverage, useProgrammeGuide } from './lib/use-programme-guide.js';
 import { normalizeProgrammeSearch, programmeMatchesQuery, programmesForChannel, programmeStatus } from '../lib/programme-guide.mjs';
 import { EXAMPLE_SOURCES, canFailoverBetweenChannels, extractLiveEventMeta, findMirroredPlaylistSlug, inferSportDiscipline, isCommunityEventSource, isLiveEventChannel, isUnverifiableEventListing, redactSource } from '../lib/playlist.mjs';
@@ -18,12 +18,62 @@ const PAGE_SIZE = 24;
 const HOME_CARD_LIMIT = 18;
 const sharedPrefetchClient = new PlaybackClient();
 let playerPreloaded = false;
+// Grid channel dipisah dan di-memo: mengetik, membuka pemutar, atau mengganti
+// channel tidak lagi merender ulang puluhan kartu yang isinya sama.
+const ChannelGrid = memo(function ChannelGrid({ channels, home, listView, loading, favoriteSet, statuses, showQuality, historyMode, onFavorite, onPlay, onWarm, onRecheck, programmesFor, now }) {
+  const gridClass = `channel-grid ${!home && listView ? 'list-view' : ''} ${home ? 'home-channel-grid' : ''}`;
+  return <div className={gridClass} onKeyDown={navigateChannelGrid}>
+    {loading
+      ? Array.from({ length: 6 }, (_item, index) => <ChannelSkeleton key={index} />)
+      : channels.map(channel => (
+        <ChannelCard
+          key={channel.id}
+          channel={channel}
+          favorite={favoriteSet.has(channel.id)}
+          healthStatus={statuses?.[channel.id]}
+          onFavorite={onFavorite}
+          onPlay={onPlay}
+          onWarm={onWarm}
+          onRecheck={onRecheck}
+          showQuality={showQuality}
+          watchedAt={historyMode && channel.watchedAt ? timeAgo(channel.watchedAt) : null}
+          programmes={programmesFor(channel)}
+          now={now}
+        />
+      ))}
+  </div>;
+});
+
+// Kotak cari memegang nilainya sendiri: setiap ketikan hanya merender input ini,
+// sementara katalog (ribuan channel) diperbarui sebagai pembaruan non-urgent.
+const SearchField = memo(function SearchField({ initialQuery, onQuery, inputRef }) {
+  const [value, setValue] = useState(initialQuery);
+  useEffect(() => { setValue(current => (current === initialQuery ? current : initialQuery)); }, [initialQuery]);
+  const update = next => { setValue(next); onQuery(next); };
+  return (
+    <div className={`global-search ${value ? 'has-query' : ''}`}>
+      <Search size={17} />
+      <input
+        ref={inputRef}
+        aria-label="Cari channel"
+        placeholder="Cari channel, judul acara, liga, film, atau tim…"
+        value={value}
+        onChange={event => update(event.target.value)}
+      />
+      {value
+        ? <button className="tiny-button" aria-label="Hapus pencarian" onClick={() => { update(''); inputRef.current?.focus(); }}><X size={15} /></button>
+        : <kbd>/</kbd>}
+    </div>
+  );
+});
+
 const preloadPlayer = () => { if (!playerPreloaded) { playerPreloaded = true; import('./components/Player.jsx').catch(() => {}); } };
 const Player = lazy(() => import('./components/Player.jsx'));
 // Panduan acara hanya dipakai di halaman Live Event; dimuat saat dibutuhkan
 // supaya bundel awal tetap ringan di ponsel.
 const ProgrammeGuide = lazy(() => import('./components/ProgrammeGuide.jsx'));
 const HelpDialog = lazy(() => import('./components/HelpDialog.jsx'));
+const SettingsPanel = lazy(() => import('./components/SettingsPanel.jsx'));
 
 const pageNames = {
   home: 'Beranda',
@@ -68,14 +118,6 @@ function sourceShortLabel(source) {
 function isFeaturedCommunityRepo(source) {
   const slug = source?.url ? findMirroredPlaylistSlug(source.url) : null;
   return slug === 'geulistv' || slug === 'bonetv' || slug === 'goblogtv';
-}
-
-function BrandMark({ small = false }) {
-  return <span className={`brand-mark ${small ? 'small' : ''}`} aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="m11 6 5 4 5-4M8 11h16a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V14a3 3 0 0 1 3-3Z" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /><path d="m13 16 7 4-7 4v-8Z" fill="currentColor" /></svg></span>;
-}
-
-function Toggle({ checked, onChange, label }) {
-  return <button type="button" className={`toggle ${checked ? 'on' : ''}`} role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)}><span /></button>;
 }
 
 export default function App() {
@@ -153,13 +195,32 @@ export default function App() {
   const playerChannel = staleActiveCommunity ? { ...activeChannel, name: 'Acara komunitas · jadwal tidak tersedia' } : activeChannel;
   const favoriteChannels = useMemo(() => catalogChannels.filter(channel => favoriteSet.has(channel.id)), [catalogChannels, favoriteSet]);
   const historyChannels = useMemo(() => library.history.map(item => { const channel = channelById.get(item.id); return channel ? { ...channel, watchedAt: item.at } : null; }).filter(Boolean), [channelById, library.history]);
-  const guideProgrammeMap = useMemo(() => {
+  // Indeks jadwal dibangun bertahap di waktu idle. Sebelumnya satu tugas
+  // sinkron untuk 5.000+ channel (±200-400 ms di ponsel) yang bisa menunda
+  // ketukan keyboard dan klik — penyebab INP tinggi saat interaksi.
+  const [guideProgrammeMap, setGuideProgrammeMap] = useState(() => new Map());
+  const guideBuildToken = useRef(0);
+  useEffect(() => {
+    const token = ++guideBuildToken.current;
+    if (!validGuide) { setGuideProgrammeMap(new Map()); return undefined; }
     const result = new Map();
-    for (const channel of catalogChannels) {
-      const programmes = programmesForChannel(channel, validGuide, coarseNow);
-      if (programmes.length) result.set(channel.id, programmes);
-    }
-    return result;
+    let index = 0;
+    const schedule = fn => (typeof globalThis.requestIdleCallback === 'function'
+      ? globalThis.requestIdleCallback(fn, { timeout: 1200 })
+      : setTimeout(fn, 0));
+    const step = () => {
+      if (token !== guideBuildToken.current) return;
+      const end = Math.min(index + 800, catalogChannels.length);
+      for (; index < end; index += 1) {
+        const channel = catalogChannels[index];
+        const programmes = programmesForChannel(channel, validGuide, coarseNow);
+        if (programmes.length) result.set(channel.id, programmes);
+      }
+      if (index < catalogChannels.length) schedule(step);
+      else setGuideProgrammeMap(result);
+    };
+    step();
+    return () => { guideBuildToken.current += 1; };
   }, [catalogChannels, validGuide, coarseNow]);
   // Include every genre with a matching guide, plus sports/event channels even
   // when their schedule is unavailable. A playlist label is not itself a fixture.
@@ -463,6 +524,12 @@ export default function App() {
     return () => observer.disconnect();
   }, [page, filtered.length, visibleCount, cardBatch]);
 
+  const visibleCards = useMemo(() => {
+    if (library.loading) return [];
+    const limit = capCards(page === 'home' ? HOME_CARD_LIMIT : visibleCount);
+    return filtered.slice(0, limit);
+  }, [filtered, library.loading, capCards, page, visibleCount]);
+
   const toggleFavorite = useCallback(id => {
     const wasFavorite = favoriteSet.has(id);
     library.toggleFavorite(id);
@@ -542,6 +609,19 @@ export default function App() {
     preloadPlayer();
     sharedPrefetchClient.prefetch(channel);
   }, [health.statuses]);
+
+  // Ref halaman supaya handler pencarian tetap stabil (tidak dibuat ulang tiap render).
+  const pageRef = useRef(page);
+  useEffect(() => { pageRef.current = page; }, [page]);
+
+  const handleQueryChange = useCallback(next => {
+    startTransition(() => {
+      setQuery(next);
+      if (!['channels', 'live', 'favorites', 'history'].includes(pageRef.current)) {
+        setPage('channels'); setCategory('Semua');
+      }
+    });
+  }, []);
 
   const toggleQuickTheme = useCallback(() => {
     const next = library.resolvedTheme === 'dark' ? 'light' : 'dark';
@@ -702,78 +782,27 @@ export default function App() {
     }}>{isFiltered ? 'Reset semua filter' : page === 'favorites' || page === 'history' || page === 'live' ? 'Jelajahi semua channel' : 'Tambah playlist'}<ArrowRight size={16} /></button></div>;
   };
 
-  const visibleProgrammesFor = channel => {
+  // Program jadwal per channel di-cache: identitas array tetap sama selama
+  // filter/jam tidak berubah, jadi React.memo pada kartu benar-benar bekerja.
+  const programmeCache = useRef({ key: '', guide: null, map: new Map() });
+  const programmesFor = useCallback(channel => {
+    const cache = programmeCache.current;
+    const key = `${scheduleFilter}|${searchScope}|${query}|${now}`;
+    if (cache.key !== key || cache.guide !== guideProgrammeMap) {
+      cache.key = key; cache.guide = guideProgrammeMap; cache.map = new Map();
+    }
+    const cached = cache.map.get(channel.id);
+    if (cached) return cached;
     const all = guideProgrammeMap.get(channel.id) || [];
     const inWindow = scheduleFilter === 'all' ? all : all.filter(item => programmeStatus(item, now) === scheduleFilter);
-    if (!query.trim() || searchScope === 'channel') return inWindow;
-    const matches = inWindow.filter(item => programmeMatchesQuery(item, query));
-    return matches.length ? matches : inWindow;
-  };
-
-  const renderCards = (limit, home = false) => <div className={`channel-grid ${!home && library.view === 'list' ? 'list-view' : ''} ${home ? 'home-channel-grid' : ''}`} onKeyDown={navigateChannelGrid}>
-    {library.loading
-      ? Array.from({ length: 6 }, (_item, index) => <ChannelSkeleton key={index} />)
-      : filtered.slice(0, limit).map(channel => (
-          <ChannelCard
-            key={channel.id}
-            channel={channel}
-            favorite={favoriteSet.has(channel.id)}
-            healthStatus={health.statuses[channel.id]}
-            onFavorite={toggleFavorite}
-            onPlay={playChannel}
-            onWarm={warmChannelToken}
-            onRecheck={handleRecheckChannel}
-            showQuality={library.settings.showQuality}
-            watchedAt={page === 'history' && channel.watchedAt ? timeAgo(channel.watchedAt) : null}
-            programmes={visibleProgrammesFor(channel)}
-            now={now}
-          />
-        ))}
-  </div>;
-
-  const renderSettings = () => <div className="settings-layout">
-    <div className="settings-main">
-      <section className="settings-card">
-        <div className="settings-card-heading">
-          <span>{library.resolvedTheme === 'light' ? <Sun size={20} /> : <Moon size={20} />}</span>
-          <div><h2>Tampilan & Tema</h2><p>Antarmuka minimalis tanpa gambar berat — nyaman dalam Mode Gelap maupun Mode Terang.</p></div>
-        </div>
-        <div className="setting-row theme-setting-row">
-          <div>
-            <strong>Mode warna aplikasi</strong>
-            <p>Saat ini aktif: <b>{library.resolvedTheme === 'light' ? 'Mode Terang' : 'Mode Gelap'}</b>. Tersimpan otomatis di perangkat Anda.</p>
-          </div>
-          <div className="theme-segmented" role="group" aria-label="Pilih tema tampilan">
-            <button type="button" className={library.theme === 'dark' ? 'active' : ''} aria-pressed={library.theme === 'dark'} onClick={() => library.setTheme('dark')}><Moon size={14} /><span>Gelap</span></button>
-            <button type="button" className={library.theme === 'light' ? 'active' : ''} aria-pressed={library.theme === 'light'} onClick={() => library.setTheme('light')}><Sun size={14} /><span>Terang</span></button>
-            <button type="button" className={library.theme === 'system' ? 'active' : ''} aria-pressed={library.theme === 'system'} onClick={() => library.setTheme('system')}><Monitor size={14} /><span>Sistem</span></button>
-          </div>
-        </div>
-        <div className="setting-row">
-          <div><strong>Sembunyikan otomatis saluran Offline</strong><p>Hanya tampilkan channel yang aktif atau belum gagal verifikasi di beranda & katalog.</p></div>
-          <Toggle label="Sembunyikan otomatis saluran Offline" checked={hideOffline} onChange={value => library.setSettings(previous => ({ ...previous, hideOffline: value }))} />
-        </div>
-      </section>
-      <StreamingSettings settings={library.settings} sources={library.sources} channelQualities={library.channelQualities} onSettings={library.setSettings} onChannelQuality={library.setChannelQuality} onGlobalQuality={library.applyGlobalQuality} confirm={setConfirmation} notify={notify} />
-      <section className="settings-card"><div className="settings-card-heading"><span><MonitorPlay size={21} /></span><div><h2>Pemutaran</h2><p>Atur pengalaman menonton yang paling nyaman dan hemat RAM.</p></div></div>
-        <div className="setting-row"><div><strong>Putar otomatis</strong><p>Langsung putar setelah Anda memilih channel Online.</p></div><Toggle label="Putar otomatis" checked={library.settings.autoplay} onChange={value => library.setSettings(previous => ({ ...previous, autoplay: value }))} /></div>
-        <div className="setting-row"><div><strong>Mulai tanpa suara</strong><p>Aktifkan suara kapan pun Anda siap.</p></div><Toggle label="Mulai tanpa suara" checked={library.settings.muted} onChange={value => library.setSettings(previous => ({ ...previous, muted: value }))} /></div>
-        <div className="setting-row"><div><strong>Mode kompatibel otomatis</strong><p>Konversi audio MP2/AC3 ke AAC saat browser memerlukannya.</p></div><Toggle label="Mode kompatibel otomatis" checked={library.settings.compatibility} onChange={value => library.setSettings(previous => ({ ...previous, compatibility: value }))} /></div>
-        <div className="setting-row">
-          <div><strong>Mode tampilan</strong><p>Mode ringan mematikan blur, animasi, dan bayangan berat — untuk TV atau perangkat lambat. Terdeteksi: <em>{deviceClass === 'standard' ? 'perangkat biasa' : 'TV / perangkat lambat'}</em>.</p></div>
-          <select className="form-select" value={perfPreference} onChange={event => { const next = event.target.value; setPerfPreference(next); notify(next === 'auto' ? `Mode tampilan otomatis: ${resolvePerfMode('auto', deviceClass) === 'lite' ? 'ringan' : 'penuh'}.` : `Mode tampilan: ${next === 'lite' ? 'ringan' : 'penuh'}.`); }}>
-            {PERF_MODE_OPTIONS.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
-          </select>
-        </div>
-        <div className="setting-row"><div><strong>Tampilkan label kualitas</strong><p>Tampilkan HD, FHD, dan 4K dari nama channel.</p></div><Toggle label="Tampilkan label kualitas" checked={library.settings.showQuality} onChange={value => library.setSettings(previous => ({ ...previous, showQuality: value }))} /></div>
-      </section>
-      <section className="settings-card"><div className="settings-card-heading"><span><ShieldCheck size={21} /></span><div><h2>Perangkat & privasi</h2><p>Koleksi Anda disimpan di browser ini, bukan akun online.</p></div></div>
-        <div className="setting-row"><div><strong>Riwayat menonton</strong><p>{library.history.length} channel tersimpan di riwayat.</p></div><button className="button button-secondary button-small" disabled={!library.history.length} onClick={() => setConfirmation({ title: 'Bersihkan riwayat menonton?', description: 'Riwayat di perangkat ini akan dihapus. Playlist dan favorit tidak akan berubah.', actionLabel: 'Bersihkan riwayat', action: () => { library.setHistory([]); notify('Riwayat menonton dibersihkan.'); } })}>Bersihkan</button></div>
-        <div className="setting-row"><div><strong>Daftar favorit</strong><p>{library.favorites.length} channel ditandai sebagai favorit.</p></div><button className="button button-secondary button-small" disabled={!library.favorites.length} onClick={() => setConfirmation({ title: 'Kosongkan daftar favorit?', description: 'Semua penanda favorit akan dihapus. Playlist Anda tetap tersimpan.', actionLabel: 'Kosongkan favorit', action: () => { library.setFavorites([]); notify('Daftar favorit dikosongkan.'); } })}>Kosongkan</button></div>
-      </section>
-    </div>
-    <aside className="about-card"><BrandMark /><h2>TV minimalis, fitur penuh.</h2><p>Terintegrasi dengan repositori GeulisTV, Bone TV, Goblog TV &amp; Nusantara dengan pemindai Online/Offline realtime dan arsitektur hemat RAM.</p><div className="about-version"><span>Versi aplikasi</span><strong>2.4.0 · Minimalis</strong></div><div className="about-version"><span>Repositori bundel</span><strong>{EXAMPLE_SOURCES.length} Repo Aktif</strong></div><div className="about-version"><span>Mesin pemutar</span><strong>Multi-Server HLS / DASH / TS</strong></div><div className="about-note"><ShieldCheck size={18} /><p>Hak siar sumber komunitas tidak dijamin. Putra tidak melewati DRM tertutup atau memuat gambar latar berat.</p></div><button className="text-button" onClick={() => setHelpOpen(true)}>Panduan &amp; pintasan<ArrowUpRight size={15} /></button></aside>
-  </div>;
+    let result = inWindow;
+    if (query.trim() && searchScope !== 'channel') {
+      const matches = inWindow.filter(item => programmeMatchesQuery(item, query));
+      if (matches.length) result = matches;
+    }
+    cache.map.set(channel.id, result);
+    return result;
+  }, [scheduleFilter, searchScope, query, now, guideProgrammeMap]);
 
   const renderPlaylists = () => <>
     <div className="playlist-stats"><div><span className="stat-icon"><FolderGit2 size={21} /></span><span><small>Repositori aktif</small><strong>{activeSources.length}<em> / {library.sources.length} repo</em></strong></span></div><div><span className="stat-icon"><Tv size={21} /></span><span><small>Channel tersedia</small><strong>{catalogChannels.length.toLocaleString('id-ID')}<em> channel unik</em></strong></span></div><div><span className="stat-icon"><RefreshCw size={20} /></span><span><small>Sinkronisasi terakhir</small><strong className="stat-text">{library.sources.length ? timeAgo(Math.max(...library.sources.map(source => source.updatedAt))) : 'Belum ada'}</strong></span></div></div>
@@ -894,22 +923,7 @@ export default function App() {
           <strong>{pageNames[page]}</strong>
         </div>
 
-        <div className={`global-search ${query ? 'has-query' : ''}`}>
-          <Search size={17} />
-          <input
-            ref={searchRef}
-            aria-label="Cari channel"
-            placeholder="Cari channel, judul acara, liga, film, atau tim…"
-            value={query}
-            onChange={event => {
-              setQuery(event.target.value);
-              if (!['channels', 'live', 'favorites', 'history'].includes(page)) {
-                startTransition(() => { setPage('channels'); setCategory('Semua'); });
-              }
-            }}
-          />
-          {query ? <button className="tiny-button" aria-label="Hapus pencarian" onClick={() => { setQuery(''); searchRef.current?.focus(); }}><X size={15} /></button> : <kbd>/</kbd>}
-        </div>
+        <SearchField initialQuery={query} inputRef={searchRef} onQuery={handleQueryChange} />
 
         <div className="topbar-right">
           <button
@@ -1166,7 +1180,24 @@ export default function App() {
                 </div>
               )}
             </div>
-            {filtered.length || library.loading ? renderCards(capCards(page === 'home' ? HOME_CARD_LIMIT : visibleCount), page === 'home') : renderEmpty()}
+            {filtered.length || library.loading ? (
+              <ChannelGrid
+                channels={visibleCards}
+                home={page === 'home'}
+                listView={library.view === 'list'}
+                loading={library.loading}
+                favoriteSet={favoriteSet}
+                statuses={health.statuses}
+                showQuality={library.settings.showQuality}
+                historyMode={page === 'history'}
+                onFavorite={toggleFavorite}
+                onPlay={playChannel}
+                onWarm={warmChannelToken}
+                onRecheck={handleRecheckChannel}
+                programmesFor={programmesFor}
+                now={now}
+              />
+            ) : renderEmpty()}
             {page !== 'home' && filtered.length > visibleCount && (
               <div className="load-more" ref={loadMoreRef}>
                 <p>Menampilkan {visibleCount} dari {filtered.length} channel</p>
@@ -1182,7 +1213,20 @@ export default function App() {
         )}
 
         {page === 'playlists' && renderPlaylists()}
-        {page === 'settings' && renderSettings()}
+        {page === 'settings' && (
+          <Suspense fallback={null}>
+            <SettingsPanel
+              library={library}
+              hideOffline={hideOffline}
+              setConfirmation={setConfirmation}
+              notify={notify}
+              perfPreference={perfPreference}
+              setPerfPreference={setPerfPreference}
+              deviceClass={deviceClass}
+              onHelp={() => setHelpOpen(true)}
+            />
+          </Suspense>
+        )}
         <footer className="main-footer"><span><strong>tivora.</strong>Minimalis · Multi-Repo · Hemat RAM.</span><span><ShieldCheck size={13} />Daftar komunitas · ketersediaan dan identitas dapat berubah.</span></footer>
       </main>
 
