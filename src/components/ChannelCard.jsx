@@ -125,12 +125,26 @@ export function ChannelSkeleton() {
   return <div className="channel-card skeleton-card" aria-hidden="true"><div className="skeleton skeleton-logo" /><div className="skeleton skeleton-name" /><div className="skeleton skeleton-meta" /></div>;
 }
 
+const GRID_KEYS = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowDown: 'down', ArrowUp: 'up' };
+
+// Arrow-key navigation runs inside a keydown handler, so it must stay off the
+// layout-critical path: the button list and the column count are cached per grid
+// and only rebuilt when the grid's contents or width actually change.
 export function navigateChannelGrid(event) {
-  if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(event.key) || !event.target.dataset.channelplay) return;
-  const buttons = [...event.currentTarget.querySelectorAll('[data-channelplay]')];
-  const index = buttons.indexOf(event.target);
-  const columns = getComputedStyle(event.currentTarget).gridTemplateColumns.split(' ').length;
-  const offset = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: columns, ArrowUp: -columns }[event.key];
-  const next = buttons[index + offset];
+  const direction = GRID_KEYS[event.key];
+  if (!direction || !event.target.dataset.channelplay) return;
+  const grid = event.currentTarget;
+  const width = grid.clientWidth;
+  let cache = grid.__channelNavCache;
+  if (!cache || cache.width !== width) cache = grid.__channelNavCache = { width, columns: 0, buttons: null, size: -1 };
+  if (!cache.buttons || cache.size !== grid.childElementCount) {
+    cache.buttons = [...grid.querySelectorAll('[data-channelplay]')];
+    cache.size = grid.childElementCount;
+  }
+  if (!cache.columns) cache.columns = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
+  const index = cache.buttons.indexOf(event.target);
+  if (index < 0) return;
+  const step = direction === 'down' ? cache.columns : direction === 'up' ? -cache.columns : direction === 'next' ? 1 : -1;
+  const next = cache.buttons[index + step];
   if (next) { event.preventDefault(); next.focus(); }
 }

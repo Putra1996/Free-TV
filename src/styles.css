@@ -271,7 +271,8 @@ h1 { font-size: 30px; font-weight: 700; letter-spacing: -.9px; line-height: 1.35
 .logo-generic b.long-name { font-size: 14px; line-height: 1.25; letter-spacing: -.3px; }
 .channel-logo.small { transform: scale(.62); transform-origin: center; flex-shrink: 0; width: 95px; max-width: none; }
 .channel-image.small { width: 48px; height: 35px; }
-.skeleton-card { height: 170px; padding: 28px 13px 14px; }
+.skeleton-card { height: 167px; padding: 28px 13px 14px; }
+.list-view .skeleton-card { height: 76px; }
 .skeleton { border-radius: 4px; background: linear-gradient(90deg, #2a3226, #343e2e, #2a3226); background-size: 200% 100%; animation: shimmer 1.5s infinite linear; }
 .skeleton-logo { width: 57%; height: 29px; margin: 13px auto 32px; }
 .skeleton-name { width: 75%; height: 9px; }
@@ -1012,6 +1013,8 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   font-size: 9.5px;
   color: #7e9070;
   margin-left: 1px;
+  min-width: 2.6ch;
+  text-align: center;
 }
 .status-pill:hover {
   border-color: #556847;
@@ -1171,10 +1174,10 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 /* Low-RAM offscreen card containment */
 .channel-card {
   content-visibility: auto;
-  contain-intrinsic-size: 0 164px;
+  contain-intrinsic-size: auto 167px;
 }
 .list-view .channel-card {
-  contain-intrinsic-size: 0 76px;
+  contain-intrinsic-size: auto 76px;
 }
 
 /* Clean, friendly sidebar spacing */
@@ -2593,7 +2596,22 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 35px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.home-quick-actions::-webkit-scrollbar { display: none; }
+.home-quick-actions > * { flex: 0 0 auto; }
+.home-quick-actions .button-compact > span {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .button-compact {
   height: 35px;
@@ -3407,7 +3425,9 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 }
 :root[data-perf="lite"] .channel-card {
   content-visibility: auto;
-  contain-intrinsic-size: 208px;
+}
+:root[data-perf="lite"] .channel-card {
+  contain-intrinsic-size: auto 167px;
 }
 :root[data-perf="lite"] .sidebar,
 :root[data-perf="lite"] .topbar {
@@ -3552,10 +3572,12 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
 .player-layout:fullscreen .channels-reveal-handle,
 .player-layout:-webkit-full-screen .channels-reveal-handle { display: flex; }
 
-/* Ringan saat dibuka: kartu di luar layar tidak dirender sampai mendekat. */
+/* Ringan saat dibuka: kartu di luar layar tidak dirender sampai mendekat.
+   Tinggi intrinsik = tinggi kartu sebenarnya supaya tidak ada lompatan
+   tata letak saat kartu mulai dirender (CLS). */
 .channel-card {
   content-visibility: auto;
-  contain-intrinsic-size: 208px;
+  contain-intrinsic-size: auto 167px;
 }
 
 /* Layar penuh perangkat: pastikan video dan bilah kontrol selalu memenuhi
