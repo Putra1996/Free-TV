@@ -6,6 +6,7 @@ import ImportDialog from './components/ImportDialog.jsx';
 import Modal from './components/Modal.jsx';
 import { useChannelHealth } from './lib/channel-health.js';
 import { categoryOrder, sortRecommended, timeAgo, useLibrary } from './lib/library.js';
+import { LIVE_COMPETITIONS, competitionById, competitionIdsForChannel, liveEventSortRank } from '../lib/live-events.mjs';
 import { PlaybackClient } from './lib/playback-client.js';
 import { installTvNavigation, isRemoteBack } from './lib/tv-navigation.js';
 import { applyPerfMode, detectDeviceClass, readPerfPreference, resolvePerfMode, writePerfPreference } from './lib/device-profile.js';
@@ -150,6 +151,7 @@ export default function App() {
   const [scheduleFilter, setScheduleFilter] = useState('all');
   const [searchScope, setSearchScope] = useState('all');
   const [liveRepoFilter, setLiveRepoFilter] = useState('all');
+  const [liveCompetition, setLiveCompetition] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [sort, setSort] = useState('recommended');
@@ -301,7 +303,7 @@ export default function App() {
     return () => { document.removeEventListener('keydown', listener); document.removeEventListener('mousedown', closeDropdown); };
   }, [hasModal, page, query, sidebarOpen, addMenuOpen, navigate]);
 
-  useEffect(() => { setVisibleCount(cardBatch); }, [cardBatch, category, liveDiscipline, liveRepoFilter, scheduleFilter, searchScope, query, sourceFilter, statusFilter, hideOffline, page]);
+  useEffect(() => { setVisibleCount(cardBatch); }, [cardBatch, category, liveDiscipline, liveCompetition, liveRepoFilter, scheduleFilter, searchScope, query, sourceFilter, statusFilter, hideOffline, page]);
 
   // Terapkan mode tampilan (ringan/penuh) dan simpan pilihan pengguna.
   useEffect(() => {
@@ -343,6 +345,13 @@ export default function App() {
     return tabs;
   }, [liveHubChannels, strictLiveEventCount]);
 
+  // Peta id kanal → kompetisi dihitung sekali per katalog, bukan tiap filter.
+  const competitionIndex = useMemo(() => {
+    const map = new Map();
+    for (const channel of catalogChannels) map.set(channel.id, competitionIdsForChannel(channel));
+    return map;
+  }, [catalogChannels]);
+
   const baseChannels = useMemo(() => {
     const base = page === 'favorites'
       ? favoriteChannels
@@ -352,13 +361,19 @@ export default function App() {
           ? liveHubChannels
           : catalogChannels;
     const bySource = sourceFilter === 'all' ? base : base.filter(channel => channel.sourceIds.includes(sourceFilter));
-    if (page !== 'live' || liveRepoFilter === 'all') return bySource;
-    return bySource.filter(channel => {
-      const meta = extractLiveEventMeta(channel);
-      if (liveRepoFilter === 'other') return meta.repoSources.length === 0;
-      return meta.repoSources.includes(liveRepoFilter);
-    });
-  }, [page, favoriteChannels, historyChannels, liveHubChannels, catalogChannels, sourceFilter, liveRepoFilter]);
+    let result = bySource;
+    if (page === 'live' && liveRepoFilter !== 'all') {
+      result = result.filter(channel => {
+        const meta = extractLiveEventMeta(channel);
+        if (liveRepoFilter === 'other') return meta.repoSources.length === 0;
+        return meta.repoSources.includes(liveRepoFilter);
+      });
+    }
+    if (page === 'live' && liveCompetition !== 'all') {
+      result = result.filter(channel => (competitionIndex.get(channel.id) || competitionIdsForChannel(channel)).includes(liveCompetition));
+    }
+    return result;
+  }, [page, favoriteChannels, historyChannels, liveHubChannels, catalogChannels, sourceFilter, liveRepoFilter, liveCompetition, competitionIndex]);
 
   const allCatalogCategories = useMemo(() => {
     const counts = new Map();
@@ -405,6 +420,27 @@ export default function App() {
       { id: 'Olahraga', label: 'Olahraga Lain', count: otherSportCount, icon: Trophy },
     ].filter(tab => tab.id === 'Semua' || tab.id === 'Match' || tab.count > 0);
   }, [baseChannels]);
+
+  // Kompetisi unggulan selalu tampil (walau hitungannya 0) supaya pengguna
+  // tahu apa yang dipantau; sisanya muncul hanya bila ada salurannya.
+  const liveCompetitionTabs = useMemo(() => {
+    const counts = new Map();
+    for (const channel of baseChannels) {
+      for (const id of competitionIndex.get(channel.id) || competitionIdsForChannel(channel)) {
+        counts.set(id, (counts.get(id) || 0) + 1);
+      }
+    }
+    const alwaysShow = new Set(['voli-korea', 'badminton', 'timnas', 'ucl', 'mls', 'saudi']);
+    const items = LIVE_COMPETITIONS
+      .filter(item => alwaysShow.has(item.id) || (counts.get(item.id) || 0) > 0)
+      .map(item => ({ id: item.id, label: item.label, count: counts.get(item.id) || 0, hint: item.hint }));
+    return [
+      { id: 'all', label: 'Semua Kompetisi', count: baseChannels.length, hint: 'Semua siaran olahraga yang sedang dipantau' },
+      ...items,
+    ];
+  }, [baseChannels, competitionIndex]);
+
+  const activeCompetition = liveCompetition === 'all' ? null : competitionById(liveCompetition);
 
   // Keystrokes stay cheap: the search haystack (and its accent-free form) is
   // built once per catalog instead of being rebuilt for every channel on every
@@ -506,13 +542,19 @@ export default function App() {
         if (aOnline !== bOnline) return aOnline - bOnline;
         const aMatch = isLiveEventChannel(a) ? -1 : 0;
         const bMatch = isLiveEventChannel(b) ? -1 : 0;
-        return aMatch - bMatch;
+        if (aMatch !== bMatch) return aMatch - bMatch;
+        // Pertandingan yang sedang berjalan dulu, lalu kickoff terdekat.
+        const aRank = liveEventSortRank(a, now);
+        const bRank = liveEventSortRank(b, now);
+        if (aRank.bucket !== bRank.bucket) return aRank.bucket - bRank.bucket;
+        if (aRank.at !== bRank.at) return aRank.at - bRank.at;
+        return 0;
       });
     } else if (page !== 'history') {
       result = sortRecommended(result, health.statuses);
     }
     return result;
-  }, [categoryMatched, statusFilter, hideOffline, sort, page, health.statuses]);
+  }, [categoryMatched, statusFilter, hideOffline, sort, page, health.statuses, now]);
 
   // Progressive infinite-scroll sentinel for low DOM memory footprint
   useEffect(() => {
@@ -773,13 +815,13 @@ export default function App() {
 
   const renderEmpty = () => {
     const Icon = query ? Search : page === 'favorites' ? Heart : page === 'history' ? History : page === 'live' ? Radio : ListVideo;
-    const isFiltered = Boolean(query || category !== 'Semua' || liveDiscipline !== 'Semua' || liveRepoFilter !== 'all' || sourceFilter !== 'all' || statusFilter !== 'all' || scheduleFilter !== 'all' || searchScope !== 'all' || hideOffline);
+    const isFiltered = Boolean(query || category !== 'Semua' || liveDiscipline !== 'Semua' || liveCompetition !== 'all' || liveRepoFilter !== 'all' || sourceFilter !== 'all' || statusFilter !== 'all' || scheduleFilter !== 'all' || searchScope !== 'all' || hideOffline);
     const guideNeeded = (scheduleFilter !== 'all' || searchScope === 'programme') && guideStatus !== 'ready';
     const heading = query ? `Belum ketemu “${query}”` : isFiltered ? 'Belum ada siaran yang cocok dengan filter ini' : page === 'favorites' ? 'Yang favorit, lebih dekat.' : page === 'history' ? 'Cerita Anda dimulai di sini.' : page === 'live' ? 'Belum ada acara atau saluran olahraga yang cocok.' : 'Playlist Anda, tontonan Anda.';
     const description = guideNeeded ? 'Panduan acara belum tersedia atau sudah kedaluwarsa. Perbarui jadwal atau pilih Semua waktu.' : query || isFiltered ? 'Coba kata kunci lain, pilih Semua Sumber, atau ubah filter waktu dan status.' : page === 'favorites' ? 'Ketuk ikon hati pada channel untuk menyimpannya di sini.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Jadwal hanya ditampilkan jika ada data berwaktu yang cocok dengan saluran.' : 'Tambahkan playlist M3U atau M3U8 untuk mulai menjelajahi channel Anda.';
     return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{heading}</h3><p>{description}</p><button className="button button-primary" onClick={() => {
       if (isFiltered) {
-        setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setScheduleFilter('all'); setSearchScope('all'); setLiveRepoFilter('all'); setSourceFilter('all'); setStatusFilter('all');
+        setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setLiveCompetition('all'); setScheduleFilter('all'); setSearchScope('all'); setLiveRepoFilter('all'); setSourceFilter('all'); setStatusFilter('all');
         if (hideOffline) library.setSettings(prev => ({ ...prev, hideOffline: false }));
       } else if (page === 'favorites' || page === 'history' || page === 'live') navigate('channels');
       else setImportState({});
@@ -1134,6 +1176,32 @@ export default function App() {
                 ))}
               </div>
             </div>
+
+            <div className="repo-switcher-bar live-competition-bar" role="group" aria-label="Filter kompetisi Live Event">
+              <span className="repo-bar-label"><Trophy size={14} />Kompetisi:</span>
+              <div className="repo-pills-scroll">
+                {liveCompetitionTabs.map(tab => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    className={`repo-pill ${liveCompetition === tab.id ? 'active' : ''}`}
+                    aria-pressed={liveCompetition === tab.id}
+                    title={tab.hint || undefined}
+                    onClick={() => startTransition(() => setLiveCompetition(tab.id))}
+                  >
+                    <span>{tab.label}</span>
+                    <em>{tab.count}</em>
+                  </button>
+                ))}
+              </div>
+            </div>
+            {activeCompetition && (
+              <p className="live-competition-note" role="status">
+                <strong>{activeCompetition.label}</strong> · {activeCompetition.hint}. {categoryMatched.length > 0
+                  ? `${categoryMatched.length} saluran cocok; kanal penyiar ditandai, jadwal tidak dijamin.`
+                  : 'Belum ada server aktif untuk kompetisi ini di sumber Anda. Listing pertandingan biasanya masuk sendiri 1–3 jam sebelum kickoff; coba “Semua Kompetisi” atau perbarui sumber.'}
+              </p>
+            )}
           </>
         )}
 

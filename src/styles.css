@@ -2743,6 +2743,35 @@ kbd { display: inline-flex; align-items: center; justify-content: center; border
 .repo-pills-scroll::-webkit-scrollbar {
   display: none;
 }
+.live-competition-bar {
+  border-top: 1px dashed #262f25;
+  padding-top: 8px;
+  flex-wrap: wrap;
+}
+.live-competition-bar .repo-pill em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #232c22;
+  color: #9fb69a;
+}
+.live-competition-bar .repo-pill.active em {
+  background: #0d1a0c;
+  color: #b7e0a8;
+}
+.live-competition-note {
+  margin: 8px 2px 0;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #93a48d;
+}
+.live-competition-note strong {
+  color: #d7e5d1;
+  font-weight: 650;
+}
+
 .repo-pill {
   display: inline-flex;
   align-items: center;

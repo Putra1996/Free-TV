@@ -146,6 +146,13 @@ Untuk **konversi 4K**, diperlukan `MAX_TRANSCODE_HEIGHT=2160`, budget minimal 4,
 - Semua optimasi di bagian ini memakai CSS/JS yang sama untuk desktop maupun ponsel (Android & iOS); tidak ada jalur khusus per platform selain pengaman iOS di atas.
 - **Halaman Pengaturan & panduan** dipindah ke chunk malas (`SettingsPanel`, `HelpDialog`). Anggaran eager kini diuji dari **graph nyata** (entry + semua `modulepreload` di `dist/index.html`), bukan dari pola nama berkas: **±139,9 KB gzip** (batas 144 KB).
 
+### Live Event: multi-sumber, kompetisi, failover
+
+- Halaman **Live Event** menggabungkan listing dari **Bone TV, Goblog TV, Geulis TV**, sumber komunitas Xoilac, dan kanal olahraga katalog; filter **Kompetisi** membagi ke Bola Voli Korea (SPOTV — Megawati & Boy Arnes), Badminton, Timnas Indonesia, Liga Champions, Liga Inggris, Serie A, La Liga, Bundesliga, Liga 1, MLS, dan Liga Arab (SSC). Tab tanpa server tetap tampil dengan hitungan `0` + penjelasan.
+- Listing bertanggal (`[07/12 20:45 WIB] A vs B (Server 2)`) tampil bila kickoff masih dalam jendela **7 jam sebelum s/d 7 hari sesudah**; tanggal mustahil dan listing tanpa waktu tetap disembunyikan, dan aplikasi **tidak** mengarang jam tayang.
+- Server 1..N untuk pertandingan yang sama menjadi **satu grup** di pemutar, sehingga tombol server dan failover otomatis bekerja antar-repo. Nama identik tanpa tanggal/penanda server tetap **tidak** digabung.
+- Rincian aturan, peta kompetisi, dan bukti verifikasi: **[`docs/live-event-2026-12.md`](docs/live-event-2026-12.md)**.
+
 ### Relay cadangan tambahan
 
 - **Pengaturan → Jembatan HTTPS & Relay Stream → Relay cadangan tambahan**: isi hingga **3 URL https** (satu per baris). Urutan percobaan: Worker Cloudflare → relay bawaan Vercel → **relay cadangan Anda** → gateway publik.
