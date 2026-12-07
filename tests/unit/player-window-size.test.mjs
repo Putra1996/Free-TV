@@ -14,7 +14,7 @@ test('kartu pemutar mode jendela mengisi layar tanpa memotong video', () => {
   assert.match(desktop, /\.player-modal \{ padding: 8px; \}/, 'margin luar kartu 8px');
   // Video 16:9 yang lebih tinggi dari jendela harus dipangkas tingginya,
   // bukan dibiarkan terpotong oleh tepi kartu (bilah kontrol hilang).
-  assert.match(desktop, /\.player-modal \.video-stage \{ max-height: calc\(100dvh - 16px - 65px\); \}/, 'tinggi video dibatasi ruang tersedia');
+  assert.match(desktop, /\.player-modal:not\(\.player-modal-expanded\):not\(\.player-modal-viewport\) \.video-stage \{ max-height: calc\(100dvh - 16px - 65px\); \}/, 'tinggi video dibatasi ruang tersedia pada kartu biasa');
   assert.match(desktop, /\.player-modal-viewport \.video-stage,[\s\S]{0,80}max-height: none/, 'mode layar penuh tidak ikut dipangkas');
 
   // Gambar tidak boleh dipotong: rasio 16:9 + contain tetap dipertahankan.
