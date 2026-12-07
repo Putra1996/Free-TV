@@ -3,7 +3,7 @@ import { CATEGORY_ORDER, COMMUNITY_EVENT_SOURCE, RBTV_EVENT_SOURCE, EXAMPLE_SOUR
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, hasCapableStreamRelay, isEncryptedOxygenStream } from './https-relay.js';
 import { clearChannelHealthCache } from './channel-health.js';
-import { isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
+import { assetUrl, isMissingApiResponse, isStaticHost, markStaticHost } from './runtime.js';
 
 export const DEFAULT_SETTINGS = DEFAULT_STREAM_SETTINGS;
 
@@ -27,6 +27,41 @@ export function useStoredState(key, initial, normalize = identity) {
 
 function decorateStaticChannels(channels) {
   return channels.map(channel => ({ ...channel, logoUrl: channel.logo || '' }));
+}
+
+// Katalog pra-parse: public/katalog/<slug>.json dibuat oleh
+// scripts/build-catalog-json.mjs. Membacanya jauh lebih murah daripada
+// mengunduh M3U lalu memanggil parseM3U() di thread utama ponsel.
+const catalogIndexCache = new Map();
+
+export async function fetchCatalogIndex(slug, { fetchImpl = globalThis.fetch, signal } = {}) {
+  if (!slug) return null;
+  const cached = catalogIndexCache.get(slug);
+  if (cached) return cached;
+  const doFetch = fetchImpl || globalThis.fetch;
+  if (typeof doFetch !== 'function') return null;
+  try {
+    const origin = globalThis.location?.origin || 'https://putra1996.github.io';
+    const response = await doFetch(new URL(assetUrl(`katalog/${slug}.json`), origin).href, {
+      method: 'GET', cache: 'default', credentials: 'omit', referrerPolicy: 'no-referrer', signal,
+    });
+    if (!response?.ok) return null;
+    const payload = await response.json();
+    if (payload?.v !== 1 || !Array.isArray(payload.channels) || !payload.channels.length) return null;
+    const result = {
+      skipped: Number(payload.skipped) || 0,
+      channels: payload.channels.map((channel, index) => ({
+        ...channel,
+        logoUrl: channel.logoUrl || channel.logo || '',
+        headers: channel.headers || {},
+        number: channel.number || index + 1,
+      })),
+    };
+    catalogIndexCache.set(slug, result);
+    return result;
+  } catch {
+    return null;
+  }
 }
 
 function curateCommunitySource(source) {
@@ -65,6 +100,22 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
       throw new Error('Gunakan URL playlist HTTP atau HTTPS tanpa kredensial.');
     }
     const title = typeof name === 'string' ? name.trim().slice(0, 100) : '';
+    const mirrorSlug = findMirroredPlaylistSlug(parsedUrl.href);
+    if (mirrorSlug && !data.fresh) {
+      const index = await fetchCatalogIndex(mirrorSlug, { fetchImpl, signal });
+      if (index) {
+        return curateCommunitySource({
+          id: `pl-${stableId(parsedUrl.href)}`,
+          name: title || parsedUrl.hostname,
+          url: parsedUrl.href,
+          type: 'url',
+          enabled: true,
+          skipped: index.skipped,
+          updatedAt: Date.now(),
+          channels: decorateStaticChannels(index.channels),
+        });
+      }
+    }
     let content;
     let finalUrl = parsedUrl.href;
     try {
@@ -515,6 +566,10 @@ export function useLibrary() {
 
   useEffect(() => {
     if (!initialized) return;
+    // Sinkronisasi 9 preset menghasilkan hingga 9 pembaruan `sources` berturut-turut.
+    // Menulis 1,6 MB JSON ke localStorage pada setiap pembaruan membuat ponsel
+    // tersendat, jadi simpan sekali setelah keadaan tenang.
+    const handle = setTimeout(() => {
     try {
       const persisted = sources.map(compactSourceForStorage);
       localStorage.setItem('tivora.playlists.v1', JSON.stringify(persisted));
@@ -525,6 +580,8 @@ export function useLibrary() {
       }
       setStorageError(false);
     } catch { setStorageError(true); }
+    }, 900);
+    return () => clearTimeout(handle);
   }, [sources, initialized]);
 
   const channels = useMemo(() => {
@@ -738,9 +795,23 @@ export function useLibrary() {
 }
 
 export const categoryOrder = CATEGORY_ORDER;
+const RECOMMENDED_STATIONS = ['TVRI', 'Indosiar', 'RCTI', 'SCTV', 'GTV', 'Metro TV', 'MDTV', 'Moji', 'MNCTV', 'Trans TV', 'Trans7', 'ANTV', 'Kompas TV', 'TVOne', 'CNN Indonesia', 'CNBC Indonesia', 'iNews', 'RTV', 'BTV', 'Nusantara TV', 'DAAI TV', 'BRTV', 'UGTV', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
+const RECOMMENDED_RANK = new Map(RECOMMENDED_STATIONS.map((name, index) => [canonicalChannelBaseKey(name), index]));
+
+// Nama channel berulang ribuan kali; kunci normalisasinya mahal (regex), jadi
+// hasilnya di-cache. Ini memangkas biaya pengurutan katalog 5.000+ channel.
+const canonicalKeyCache = new Map();
+function cachedCanonicalKey(name) {
+  if (typeof name !== 'string') return '';
+  const hit = canonicalKeyCache.get(name);
+  if (hit !== undefined) return hit;
+  if (canonicalKeyCache.size > 8000) canonicalKeyCache.clear();
+  const key = canonicalChannelBaseKey(name);
+  canonicalKeyCache.set(name, key);
+  return key;
+}
+
 export function sortRecommended(channels, statusMap = {}) {
-  const recommendations = ['TVRI', 'Indosiar', 'RCTI', 'SCTV', 'GTV', 'Metro TV', 'MDTV', 'Moji', 'MNCTV', 'Trans TV', 'Trans7', 'ANTV', 'Kompas TV', 'TVOne', 'CNN Indonesia', 'CNBC Indonesia', 'iNews', 'RTV', 'BTV', 'Nusantara TV', 'DAAI TV', 'BRTV', 'UGTV', 'Berita Satu', 'Nat Geo', 'HBO', 'ESPN', 'CNN International', 'Discovery Channel', 'Cartoon Network'];
-  const normalizedRecs = recommendations.map(canonicalChannelBaseKey);
   const staticWithoutCustomRelay = isStaticHost() && !hasCapableStreamRelay();
 
   // Pre-sort so browser-friendly streams (without Referer/Origin header locks) claim the primary recommended slot first
@@ -754,8 +825,8 @@ export function sortRecommended(channels, statusMap = {}) {
 
   const seen = new Set();
   return orderedInput.map(channel => {
-    const name = canonicalChannelBaseKey(channel.name);
-    const index = normalizedRecs.indexOf(name);
+    const name = cachedCanonicalKey(channel.name);
+    const index = RECOMMENDED_RANK.get(name) ?? -1;
     const lockedPenalty = staticWithoutCustomRelay
       ? ((channel.drm?.type === 'widevine' ? 25 : 0) + (isEncryptedOxygenStream(channel.url) ? 18 : 0) + ((channel.headers?.referer || channel.headers?.origin) ? 12 : 0))
       : 0;

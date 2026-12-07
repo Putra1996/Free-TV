@@ -37,11 +37,11 @@ test('status bisa diperbarui setelah pemeriksaan ulang', () => {
 
 test('probe latar belakang dijeda selama pemutar terbuka dan tidak dipaksa ulang', async () => {
   const source = await readFile(new URL('../../src/lib/channel-health.js', import.meta.url), 'utf8');
-  assert.match(source, /\{ realtimeFast = false, paused = false \} = \{\}/, 'hook menerima opsi paused');
+  assert.match(source, /\{ realtimeFast = false, paused = false[^}]*\} = \{\}/, 'hook menerima opsi paused');
   assert.match(source, /if \(!bootReady \|\| paused\) return undefined;/, 'probe terjadwal & berkala berhenti saat paused');
   const periodic = source.slice(source.indexOf('const intervalMs'), source.indexOf('clearInterval(intervalId)'));
   assert.doesNotMatch(periodic, /force: true/, 'penyegaran berkala tidak memaksa semua channel diprobe');
-  assert.match(periodic, /slice\(0, 16\)/, 'batch berkala dibatasi 16 channel');
+  assert.match(periodic, /slice\(0, (?:16|Math\.min\(16, probeLimit\))\)/, 'batch berkala dibatasi 16 channel');
 
   const app = await readFile(new URL('../../src/App.jsx', import.meta.url), 'utf8');
   assert.match(app, /paused: Boolean\(playerChannel\)/, 'App menjeda probe saat pemutar terbuka');

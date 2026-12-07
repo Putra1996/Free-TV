@@ -8,7 +8,7 @@
     "dev": "node server.js",
     "start": "node server.js",
     "start:prod": "NODE_ENV=production node server.js",
-    "build": "vite build && node scripts/sync-pages.mjs",
+    "build": "node scripts/build-catalog-json.mjs && vite build && node scripts/sync-pages.mjs",
     "sync:playlists": "node scripts/sync-playlists.mjs && node scripts/audit-catalog.mjs --write && node scripts/prune-catalog.mjs && node scripts/audit-catalog.mjs",
     "audit:catalog": "node scripts/audit-catalog.mjs",
     "test": "node --test tests/unit/*.test.mjs",
@@ -17,7 +17,8 @@
     "test:production": "npm run build && node tests/production-smoke.mjs",
     "test:media": "node tests/media-integration.mjs",
     "test:audit": "node tests/run-audit-suite.mjs",
-    "audit:live": "npm run build && node tests/audit-adaptive-live.mjs"
+    "audit:live": "npm run build && node tests/audit-adaptive-live.mjs",
+    "catalog:json": "node scripts/build-catalog-json.mjs"
   },
   "dependencies": {
     "cors": "^2.8.6",

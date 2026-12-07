@@ -149,7 +149,7 @@ export async function probeChannelBatch(channels, { signal, fetchImpl = globalTh
   return results;
 }
 
-export function useChannelHealth(visibleChannels = [], { realtimeFast = false, paused = false } = {}) {
+export function useChannelHealth(visibleChannels = [], { realtimeFast = false, paused = false, probeLimit = 28, bootDelay = 850, networkDisabled = false } = {}) {
   const [statuses, setStatuses] = useState({});
   const [probing, setProbing] = useState(false);
   const [scanProgress, setScanProgress] = useState({ active: false, scanned: 0, total: 0, online: 0, offline: 0 });
@@ -163,9 +163,9 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false, p
     const timer = setTimeout(() => {
       bootReadyRef.current = true;
       setBootReady(true);
-    }, 850);
+    }, Math.max(300, Number(bootDelay) || 850));
     return () => clearTimeout(timer);
-  }, []);
+  }, [bootDelay]);
 
   const visibleSignature = useMemo(
     () => (visibleChannels || []).slice(0, 36).map(item => item.id).join(','),
@@ -204,7 +204,10 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false, p
   }, []);
 
   const runProbeForList = useCallback((targets, { force = false, allowRelay = false } = {}) => {
-    const candidates = (targets || []).filter(item => item?.id).slice(0, 28);
+    // Ponsel tidak perlu memeriksa 28 sumber sekaligus: setiap probe memakai
+    // koneksi relay dan mengembalikan satu setState. Batas kecil + penggabungan
+    // hasil menjaga daftar channel tetap responsif saat digulir.
+    const candidates = (targets || []).filter(item => item?.id).slice(0, Math.max(4, Number(probeLimit) || 28));
     if (!candidates.length) return undefined;
 
     if (force) {
@@ -213,6 +216,12 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false, p
 
     const networkTargets = syncPreflightAndCache(candidates);
     if (!networkTargets.length) {
+      setProbing(false);
+      return undefined;
+    }
+    // Koneksi hemat data / 2G: cukup pakai hasil preflight dan cache lokal,
+    // jangan membanjiri relay dengan probe yang memperlambat daftar channel.
+    if (networkDisabled) {
       setProbing(false);
       return undefined;
     }
@@ -230,21 +239,46 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false, p
       return next;
     });
 
+    // Gabungkan hasil probe: satu setState per ±300 ms, bukan satu per channel.
+    // Tanpa ini, 28 probe memicu 28 render ulang katalog penuh di ponsel.
+    let pending = null;
+    let flushTimer = null;
+    const flush = () => {
+      flushTimer = null;
+      if (!pending) return;
+      const patch = pending;
+      pending = null;
+      setStatuses(prev => {
+        let changed = false;
+        for (const [id, status] of Object.entries(patch)) {
+          if (prev[id] !== status) { changed = true; break; }
+        }
+        return changed ? { ...prev, ...patch } : prev;
+      });
+    };
+    const queueProgress = partial => {
+      pending = pending ? { ...pending, ...partial } : { ...partial };
+      if (!flushTimer) flushTimer = setTimeout(flush, 300);
+    };
+
     probeChannelBatch(networkTargets, {
       signal: controller.signal,
       concurrency: 3,
       allowGateways: allowRelay ? hasCapableStreamRelay() : hasBackgroundProbeRelay(),
-      onProgress: partial => {
-        setStatuses(prev => ({ ...prev, ...partial }));
-      },
+      onProgress: queueProgress,
     })
       .catch(() => {})
       .finally(() => {
+        if (flushTimer) clearTimeout(flushTimer);
+        flush();
         if (abortRef.current === controller) setProbing(false);
       });
 
-    return () => controller.abort();
-  }, [syncPreflightAndCache]);
+    return () => {
+      if (flushTimer) clearTimeout(flushTimer);
+      controller.abort();
+    };
+  }, [syncPreflightAndCache, probeLimit, networkDisabled]);
 
   // Synchronous preflight + cache hydration immediately on list change
   useEffect(() => {
@@ -266,7 +300,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false, p
     // sehingga ribuan channel tidak membanjiri relay setiap menit.
     const refreshIfVisible = () => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      runProbeForList((visibleChannels || []).slice(0, 16));
+      runProbeForList((visibleChannels || []).slice(0, Math.min(16, probeLimit)));
     };
     const intervalId = setInterval(refreshIfVisible, intervalMs);
     const onOnline = () => refreshIfVisible();
@@ -282,7 +316,7 @@ export function useChannelHealth(visibleChannels = [], { realtimeFast = false, p
       globalThis.removeEventListener?.('online', onOnline);
       globalThis.document?.removeEventListener?.('visibilitychange', onVisibility);
     };
-  }, [bootReady, realtimeFast, visibleSignature, runProbeForList]);
+  }, [bootReady, realtimeFast, visibleSignature, runProbeForList, probeLimit]);
 
   useEffect(() => () => {
     abortRef.current?.abort();
