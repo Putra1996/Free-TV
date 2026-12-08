@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { inferCategory, parseM3U, redactSource, stableId } from '../../lib/playlist.mjs';
+import { inferCategory, parseM3U, redactSource, stableId, stripUnbalancedTrailingParens } from '../../lib/playlist.mjs';
 import { cleanHeaders, isPublicAddress, resolvePublicUrl } from '../../lib/upstream.mjs';
 
 const base = 'https://media.example.com/dir/playlist.m3u';
@@ -82,4 +82,16 @@ test('only forwards safe playback headers', () => {
   assert.equal(headers.authorization, undefined);
   assert.equal(headers.referer, 'https://example.com/');
   assert.match(headers['user-agent'], /Tivora/);
+});
+
+test('keeps parentheses that belong to the URL and strips only stray closers', () => {
+  // URL sah berakhiran ")" (format HLS MediaKind) tidak boleh dipotong.
+  assert.equal(
+    stripUnbalancedTrailingParens('https://japaneast.av.mk.io/x/index.qfm/manifest(format=m3u8-cmaf)'),
+    'https://japaneast.av.mk.io/x/index.qfm/manifest(format=m3u8-cmaf)',
+  );
+  assert.equal(stripUnbalancedTrailingParens('https://example.com/live.m3u8)'), 'https://example.com/live.m3u8');
+  assert.equal(stripUnbalancedTrailingParens('https://example.com/live)),'), 'https://example.com/live');
+  const { channels } = parseM3U('#EXTM3U\n#EXTINF:-1,Rai 1\nhttps://media.example.com/manifest(format=m3u8-cmaf)');
+  assert.equal(channels[0].url, 'https://media.example.com/manifest(format=m3u8-cmaf)');
 });

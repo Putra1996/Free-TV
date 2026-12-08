@@ -501,6 +501,13 @@ export default function Player({ channel, communityListingStale = false, channel
     [serverGroup, channel.id],
   );
 
+  // Saat gagal, tampilkan host sumber: pengguna bisa membedakan CDN penyedia yang
+  // sedang mati dari masalah perangkat/jaringan, dan tahu server mana yang gagal
+  // sebelum menekan "Server cadangan".
+  const sourceHost = useMemo(() => {
+    try { return new URL(channel?.url || '').hostname; } catch { return ''; }
+  }, [channel?.url]);
+
   const nextAlternate = alternateChannels.find(item => !failedAutoSwitchIds.current.has(item.id) && healthStatuses[item.id] !== 'offline')
     || alternateChannels.find(item => !failedAutoSwitchIds.current.has(item.id))
     || alternateChannels[0]
@@ -1055,6 +1062,7 @@ export default function Player({ channel, communityListingStale = false, channel
                 <span className="video-error-icon"><AlertCircle size={28} /></span>
                 <h3>Channel belum dapat diputar</h3>
                 <p>{playback.error}</p>
+                {sourceHost && <small className="error-source">Sumber: {sourceHost}</small>}
                 {previousVideoError && previousVideoError !== playback.error && <p>Server sebelumnya: {previousVideoError}</p>}
                 <div>
                   <button className="button button-primary" onClick={() => { setPreviousVideoError(''); engineRef.current?.retry(); }}><RefreshCw size={16} />Coba lagi</button>
