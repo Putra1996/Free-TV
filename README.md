@@ -95,6 +95,8 @@ docker run --rm -p 3000:3000 \
   tivora
 ```
 
+Jalur produksi Node/Docker mengirim aset statis dengan **gzip** (JS/CSS/HTML/JSON katalog ±3–5× lebih kecil) dan cache panjang untuk `/assets`; aliran `/api` sengaja tidak dibungkus agar segmen media tetap utuh. Pantau kesehatan proses lewat `GET /api/health` — endpoint yang sama juga tersedia di deployment Vercel (`api/health.js`, runtime edge). Rincian pengukuran ada di **[`docs/audit-teknis-2026-12.md`](docs/audit-teknis-2026-12.md)**.
+
 | Variabel | Default | Keterangan |
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP aplikasi; dipakai juga untuk proxy loopback encoder |

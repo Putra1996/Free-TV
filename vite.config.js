@@ -12,6 +12,7 @@ function tivoraHtmlPlugin() {
         return html
           .replace(/\s*<meta[^>]*data-pages-csp[^>]*>/i, '')
           .replace('href="./public/favicon.svg"', 'href="/favicon.svg"')
+          .replace('href="./public/manifest.webmanifest"', 'href="/manifest.webmanifest"')
           .replace('href="./public/fonts/fonts.css"', 'href="/fonts/fonts.css"')
           .replace(/\s*<link[^>]*data-pages-css[^>]*>/i, '')
           .replace(/<script[^>]*data-pages-boot[^>]*><\/script>/i, '<script type="module" src="/src/main.jsx"></script>');

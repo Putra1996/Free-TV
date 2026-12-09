@@ -1,0 +1,6 @@
+# Putra — pemutar playlist TV (situs publik, satu halaman).
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://free-tv-seven.vercel.app/sitemap.xml

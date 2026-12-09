@@ -1,4 +1,5 @@
 import express from 'express';
+import compression from 'compression';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -74,6 +75,12 @@ export function createApplication({ port = Number(process.env.PORT || 3000), sig
     next();
   });
   compressJson(app);
+  // Aset statis (HTML/CSS/JS/JSON katalog) dilayani tanpa kompresi oleh
+  // express.static. Tanpa middleware ini, Docker/PM2 mengirim bundel 3–4 kali
+  // lebih besar daripada Vercel yang sudah memakai Brotli. Rute /api/ dikecualikan
+  // karena JSON-nya sudah digzip sendiri dan aliran media tidak boleh dibungkus.
+  const staticCompression = compression({ threshold: 1024 });
+  app.use((req, res, next) => (req.path.startsWith('/api') ? next() : staticCompression(req, res, next)));
   app.use(express.json({ limit: '12mb' }));
   app.use('/api', (req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -540,19 +547,26 @@ function friendlyError(error) {
   return error.message || 'Sumber tidak dapat diakses. Coba lagi nanti.';
 }
 
+// Melayani hasil build (dist/) untuk mode produksi maupun cadangan saat Vite
+// tidak tersedia. Dipisah agar bisa diuji tanpa menjalankan proses penuh.
+export function attachStaticServing(app, rootDirectory = directory) {
+  const dist = path.join(rootDirectory, 'dist');
+  const distIndex = path.join(dist, 'index.html');
+  app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y' }));
+  app.use('/fonts', express.static(path.join(dist, 'fonts'), { immutable: true, maxAge: '30d' }));
+  app.use('/images', express.static(path.join(dist, 'images'), { maxAge: '7d' }));
+  app.use(express.static(dist, { index: false, maxAge: '1h' }));
+  app.get('/{*splat}', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(distIndex));
+  return app;
+}
+
 async function start() {
   const port = Number(process.env.PORT || 3000);
   const service = createApplication({ port });
   const server = http.createServer(service.app);
   const distIndex = path.join(directory, 'dist/index.html');
   let vite;
-  const serveBuilt = () => {
-    service.app.use('/assets', express.static(path.join(directory, 'dist/assets'), { immutable: true, maxAge: '1y' }));
-    service.app.use('/fonts', express.static(path.join(directory, 'dist/fonts'), { immutable: true, maxAge: '30d' }));
-    service.app.use('/images', express.static(path.join(directory, 'dist/images'), { maxAge: '7d' }));
-    service.app.use(express.static(path.join(directory, 'dist'), { index: false, maxAge: '1h' }));
-    service.app.get('/{*splat}', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(distIndex));
-  };
+  const serveBuilt = () => attachStaticServing(service.app, directory);
   if (process.env.NODE_ENV === 'production') {
     if (!fs.existsSync(distIndex)) {
       throw new Error('Folder dist/ belum tersedia. Jalankan "npm run build" terlebih dahulu sebelum menjalankan server produksi.');
