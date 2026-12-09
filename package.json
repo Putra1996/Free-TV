@@ -23,7 +23,7 @@
     "catalog:json": "node scripts/build-catalog-json.mjs"
   },
   "dependencies": {
-    "cors": "^2.8.6",
+    "compression": "^1.8.2",
     "express": "^5.3.0",
     "fast-xml-parser": "^5.12.1",
     "hls.js": "^1.7.4",

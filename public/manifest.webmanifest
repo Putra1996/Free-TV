@@ -1,0 +1,22 @@
+{
+  "name": "Putra — TV, dengan cara Anda",
+  "short_name": "Putra TV",
+  "description": "Pemutar playlist M3U/M3U8 dengan pustaka pribadi, pengingat acara, dan relay stream.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121313",
+  "theme_color": "#121313",
+  "categories": ["entertainment", "video"],
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
