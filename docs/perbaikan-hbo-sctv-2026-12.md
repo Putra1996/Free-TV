@@ -136,7 +136,11 @@ dengan kunci karangan.
 4. `vercel.json` — cache `/katalog/*` diturunkan dari 1 jam ke 5 menit
    (`stale-while-revalidate=3600`), supaya perbaikan katalog sampai ke perangkat
    tanpa menunggu cache lama berjam-jam.
-5. Penjaga regresi:
+5. `src/lib/library.js` — paket preset naik `v20` → `v21`. Tanpa ini ponsel yang
+   sudah pernah membuka aplikasi akan terus memakai daftar kanal lama dari
+   `localStorage` (HBO 1/2/Latino/Zone tetap muncul); dengan versi baru, preset
+   disinkronkan ulang sekali dan entri yang sudah dibuang hilang sendiri.
+6. Penjaga regresi:
    - `catalog-regressions.test.mjs` — kanal bernama HBO tidak boleh memakai
      `aiv-cdn.net/…/clients/dash/enc/` atau `a201aivottlinear-a.akamaihd.net`,
      dan feed HBO Vietnam harus tetap ada;
