@@ -79,7 +79,7 @@ test('expired cached entries disappear after a failed refresh instead of claimin
   const oldEvent = eventSource(clock - 16 * 60_000);
   await page.addInitScript(sources => {
     localStorage.setItem('tivora.playlists.v1', JSON.stringify(sources));
-    localStorage.setItem('tivora.preset-pack.v20', JSON.stringify('applied'));
+    localStorage.setItem('tivora.preset-pack.v21', JSON.stringify('applied'));
     localStorage.setItem('tivora.community-events.v1', JSON.stringify('applied'));
   }, [bone(), oldEvent]);
   await mockOnlineProbes(page);
@@ -181,7 +181,7 @@ test('an already installed query variant refreshes in place instead of recreatin
   const existing = { ...eventSource(clock - 20 * 60_000), id: 'pl-original-id', name: 'Daftar acara pribadi', url: variant };
   await page.addInitScript(sources => {
     localStorage.setItem('tivora.playlists.v1', JSON.stringify(sources));
-    localStorage.setItem('tivora.preset-pack.v20', JSON.stringify('applied'));
+    localStorage.setItem('tivora.preset-pack.v21', JSON.stringify('applied'));
   }, [bone(), existing]);
   await mockOnlineProbes(page);
   await page.route('**/api/guide', route => route.fulfill({ status: 503, json: {} }));
@@ -258,7 +258,7 @@ test('disabling a source while its refresh is in flight ignores the late respons
   const initial = eventSource(Date.now());
   await page.addInitScript(sources => {
     localStorage.setItem('tivora.playlists.v1', JSON.stringify(sources));
-    localStorage.setItem('tivora.preset-pack.v20', JSON.stringify('applied'));
+    localStorage.setItem('tivora.preset-pack.v21', JSON.stringify('applied'));
     localStorage.setItem('tivora.community-events.v1', JSON.stringify('applied'));
   }, [bone(), initial]);
   await mockOnlineProbes(page);

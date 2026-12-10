@@ -8,7 +8,7 @@ export async function seedLibrary(page, source) {
   await page.addInitScript(initialSource => {
     if (!localStorage.getItem('tivora.playlists.v1')) {
       localStorage.setItem('tivora.playlists.v1', JSON.stringify([initialSource]));
-      localStorage.setItem('tivora.preset-pack.v20', JSON.stringify('applied'));
+      localStorage.setItem('tivora.preset-pack.v21', JSON.stringify('applied'));
     }
   }, source);
 }
