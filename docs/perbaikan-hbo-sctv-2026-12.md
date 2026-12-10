@@ -164,3 +164,44 @@ Hasil: `npm test` **310/310**, `npm run audit:dom` shell 465 (≤ 560),
 - Feed HBO gratis alternatif sudah dicari dan habis: `useetv` (401), `tvprem`
   (rekaman 2024), `bantel` (403), `onnethn` (encoder berhenti 15:42 UTC),
   `livedoomovies`/`zaltvplayer` (404), `mytvnet` hanya zona `hbo`.
+
+## 7. Menambah kanal HBO yang benar-benar bisa diputar (ClearKey 3BB)
+
+Setelah pembersihan bagian 6, grup HBO tinggal 2 kanal (HBO HD AstaTV dan HBO
+Vietnam). Permintaan berikutnya: HBO kurang, tambah lagi.
+
+Kandidat dicari di sumber yang **sama jenisnya** dengan HBO Vietnam, yaitu MPEG-DASH
+`cenc` dengan kunci ClearKey statis (jalur yang sudah terbukti tampil di aplikasi
+ini), bukan feed berlisensi Widevine/PlayReady seperti Amazon AIV.
+
+Hasilnya, 5 kanal dari **3BB GigaTV (Thailand)**:
+
+| Kanal | Endpoint | KID (di playlist) | Bukti |
+|---|---|---|---|
+| HBO Asia HD | `cnt1-streamer9.cdn.3bbtv.com:8443/3bb/live/103/103.mpd` | `9c5735afb4fd402580360aed8364469c` | probe relay 200; **PSSH MPD memuat KID ini** (cocok) |
+| HBO Signature | `cco-streamer1.cdn.3bbtv.com:8443/3bb/live/104/104.mpd` | `0db89bae851440a5994f5893ad480494` | probe relay 200 |
+| HBO Hits | `cco-streamer1.cdn.3bbtv.com:8443/3bb/live/105/105.mpd` | `7c04b8e7aa524afea879b2ed1aef8242` | probe relay 200 |
+| HBO Family | `cco-streamer1.cdn.3bbtv.com:8443/3bb/live/106/106.mpd` | `07b138f30ad3441ca5a2f476e550af25` | probe relay 200; kunci ini juga muncul identik di dua playlist publik berbeda |
+| Cinemax | `cco-streamer1.cdn.3bbtv.com:8443/3bb/live/107/107.mpd` | `f48caba466394e93b50780f21798787a` | probe relay 200 |
+
+Hasil di katalog: grup HBO kini **HBO HD, HBO Asia HD, HBO Signature, HBO Hits,
+HBO Family, HBO Vietnam** (+ Cinemax sebagai saudara premiumnya) — 5 di antaranya
+berlabel HBO, bukan lagi 2.
+
+Catatan teknis:
+
+- Kelima entri ditulis dengan `#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey`
+  + `license_key=KID:KEY`, format yang sama dengan HBO Vietnam.
+- Ditempatkan di `geulistv` dan `bonetv` (sumber yang tampak di daftar pengguna);
+  URL sama persis sehingga aplikasi menggabungkannya menjadi satu kartu.
+- Paket preset dinaikkan `v21` → `v22` supaya perangkat lama ikut menyinkronkan
+  ulang dan melihat kanal baru.
+- Penjaga regresi baru di `catalog-regressions.test.mjs`: nama, URL, `streamKind`
+  DASH, tipe ClearKey, dan KID wajib persis sama; kunci wajib 32 digit hex.
+
+Batasan jujur: kunci ClearKey 3BB bisa berputar kapan saja. Kalau salah satu kanal
+berhenti, yang perlu diperbarui hanya pasangan KID:KEY pada empat baris KODIPROP —
+bukan URL-nya. Pemutaran nyata tetap tidak bisa diuji di sandbox ini (Chromium
+gagal diunduh), jadi verifikasi di sini adalah probe manifest lewat relay + PSSH
+MPD, ditambah fakta bahwa jalur ClearKey yang sama sudah terbukti memutar HBO
+Vietnam di perangkat Anda.
