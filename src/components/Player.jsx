@@ -82,7 +82,7 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
           const st = healthStatuses[channel.id];
           const isOffline = st === 'offline' && channel.id !== selectedId;
           return (
-            <button
+            <button type="button"
               key={channel.id}
               className={`player-channel-item ${channel.id === selectedId ? 'active' : ''} ${isOffline ? 'is-offline-item' : ''}`}
               aria-disabled={isOffline || undefined}
@@ -100,7 +100,7 @@ const PlayerChannels = memo(function PlayerChannels({ channels, selectedId, heal
           );
         })}
         {filtered.length > visible && (
-          <button className="text-button player-more-channels" onClick={() => setVisible(previous => previous + 48)}>
+          <button type="button" className="text-button player-more-channels" onClick={() => setVisible(previous => previous + 48)}>
             Tampilkan {Math.min(48, filtered.length - visible)} lainnya
           </button>
         )}
@@ -128,6 +128,7 @@ function CastAppIdForm({ appId = '', onSave }) {
     <div className="diagnostic-cast-url">
       <input
         type="text"
+        aria-label="ID aplikasi penerima Cast"
         value={draft}
         onChange={event => { setDraft(event.target.value); setMessage(''); }}
         placeholder={appId === 'CC1AD845' ? 'App ID receiver khusus (8 karakter)' : `Aktif: ${appId}`}
@@ -163,8 +164,8 @@ function Diagnostics({ state, cast = null, castAppId = '', onSaveCastAppId, onDo
       <header>
         <div><Activity size={17} /><h3>Statistik streaming</h3></div>
         <div className="diagnostics-actions">
-          <button className="text-button" onClick={onDownload}><Download size={14} />Unduh diagnostik</button>
-          {onClose && <button className="icon-button" aria-label="Tutup statistik streaming" onClick={onClose}><X size={15} /></button>}
+          <button type="button" className="text-button" onClick={onDownload}><Download size={14} />Unduh diagnostik</button>
+          {onClose && <button type="button" className="icon-button" aria-label="Tutup statistik streaming" onClick={onClose}><X size={15} /></button>}
         </div>
       </header>
       <div className="diagnostic-grid">
@@ -1002,7 +1003,7 @@ export default function Player({ channel, communityListingStale = false, channel
             {expanded ? <Minimize size={13} /> : <Maximize size={13} />}
             <span>{expanded ? 'Kartu' : 'Penuh'}</span>
           </button>
-          <button className="icon-button" onClick={onClose} aria-label="Tutup pemutar"><X size={21} /></button>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Tutup pemutar"><X size={21} /></button>
         </div>
       </div>
 
@@ -1052,7 +1053,7 @@ export default function Player({ channel, communityListingStale = false, channel
             )}
 
             {(status === 'stopped' || (status === 'ready' && playback.paused)) && (
-              <button className="big-play-button" onClick={() => engineRef.current?.resume()} aria-label="Mulai putar">
+              <button type="button" className="big-play-button" onClick={() => engineRef.current?.resume()} aria-label="Mulai putar">
                 <Play size={34} fill="currentColor" />
               </button>
             )}
@@ -1065,25 +1066,25 @@ export default function Player({ channel, communityListingStale = false, channel
                 {sourceHost && <small className="error-source">Sumber: {sourceHost}</small>}
                 {previousVideoError && previousVideoError !== playback.error && <p>Server sebelumnya: {previousVideoError}</p>}
                 <div>
-                  <button className="button button-primary" onClick={() => { setPreviousVideoError(''); engineRef.current?.retry(); }}><RefreshCw size={16} />Coba lagi</button>
-                  {nextAlternate && <button className="button button-secondary" onClick={() => onPlay(nextAlternate)}><Play size={14} fill="currentColor" />Server cadangan</button>}
-                  <button className="button button-secondary" onClick={() => stepChannel(1)}>Channel lain<ArrowRight size={16} /></button>
+                  <button type="button" className="button button-primary" onClick={() => { setPreviousVideoError(''); engineRef.current?.retry(); }}><RefreshCw size={16} />Coba lagi</button>
+                  {nextAlternate && <button type="button" className="button button-secondary" onClick={() => onPlay(nextAlternate)}><Play size={14} fill="currentColor" />Server cadangan</button>}
+                  <button type="button" className="button button-secondary" onClick={() => stepChannel(1)}>Channel lain<ArrowRight size={16} /></button>
                 </div>
               </div>
             )}
 
             {playback.silentAutoplay && status === 'playing' && (
-              <button className="sound-notice" onClick={toggleMute}><VolumeX size={15} />Ketuk untuk mengaktifkan suara</button>
+              <button type="button" className="sound-notice" onClick={toggleMute}><VolumeX size={15} />Ketuk untuk mengaktifkan suara</button>
             )}
 
             <div className="video-controls">
-              <button className="player-control" onClick={toggleStop} aria-label={canResume ? 'Putar siaran' : 'Hentikan siaran'} title={canResume ? 'Putar siaran' : 'Hentikan siaran'} disabled={status === 'error'}>
+              <button type="button" className="player-control" onClick={toggleStop} aria-label={canResume ? 'Putar siaran' : 'Hentikan siaran'} title={canResume ? 'Putar siaran' : 'Hentikan siaran'} disabled={status === 'error'}>
                 {canResume ? <Play size={20} fill="currentColor" /> : <Square size={18} fill="currentColor" />}
               </button>
-              <button className="player-control secondary-control" onClick={() => stepChannel(-1)} aria-label="Channel sebelumnya"><SkipBack size={18} /></button>
-              <button className="player-control" onClick={() => stepChannel(1)} aria-label="Channel berikutnya"><SkipForward size={18} /></button>
+              <button type="button" className="player-control secondary-control" onClick={() => stepChannel(-1)} aria-label="Channel sebelumnya"><SkipBack size={18} /></button>
+              <button type="button" className="player-control" onClick={() => stepChannel(1)} aria-label="Channel berikutnya"><SkipForward size={18} /></button>
               <span className="control-divider" />
-              <button className="player-control" onClick={toggleMute} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
+              <button type="button" className="player-control" onClick={toggleMute} aria-label={muted ? 'Aktifkan suara' : 'Matikan suara'}>
                 {muted || !volume ? <VolumeX size={19} /> : <Volume2 size={19} />}
               </button>
               <input
@@ -1100,21 +1101,21 @@ export default function Player({ channel, communityListingStale = false, channel
                   videoRef.current.muted = value === 0;
                 }}
               />
-              <button className={`live-control ${status === 'playing' ? 'is-playing' : ''}`} disabled={!playback.isLive || !playback.height} onClick={() => engineRef.current?.goLive()} title={communityEvent ? 'Ke bagian terbaru sumber, bukan bukti tayangan langsung' : 'Kembali ke siaran langsung'}>
+              <button type="button" className={`live-control ${status === 'playing' ? 'is-playing' : ''}`} disabled={!playback.isLive || !playback.height} onClick={() => engineRef.current?.goLive()} title={communityEvent ? 'Ke bagian terbaru sumber, bukan bukti tayangan langsung' : 'Kembali ke siaran langsung'}>
                 <span />{playback.isLive ? 'LIVE' : 'VIDEO'}
               </button>
               <div className="control-spacer" />
-              <button className={`player-quality-button ${qualityOpen ? 'active' : ''}`} ref={qualityButtonRef} aria-label="Kualitas streaming" aria-expanded={qualityOpen} onClick={openQualityPanel}>
+              <button type="button" className={`player-quality-button ${qualityOpen ? 'active' : ''}`} ref={qualityButtonRef} aria-label="Kualitas streaming" aria-expanded={qualityOpen} onClick={openQualityPanel}>
                 <SlidersHorizontal size={16} />
                 <span>{playback.height && aligned ? `${playback.height}p` : 'Kualitas'}</span>
                 <ChevronDown size={12} />
               </button>
-              <button className={`player-control ${statsOpen ? 'active' : ''}`} aria-label="Statistik streaming" aria-expanded={statsOpen} onClick={() => { setQualityOpen(false); if (fullscreenRef.current) channelsHiderRef.current?.hideNow(); setStatsOpen(previous => !previous); keepPanelsAlive(); }} title="Statistik streaming">
+              <button type="button" className={`player-control ${statsOpen ? 'active' : ''}`} aria-label="Statistik streaming" aria-expanded={statsOpen} onClick={() => { setQualityOpen(false); if (fullscreenRef.current) channelsHiderRef.current?.hideNow(); setStatsOpen(previous => !previous); keepPanelsAlive(); }} title="Statistik streaming">
                 <Activity size={18} />
               </button>
-              <button className="player-control secondary-control" onClick={pictureInPicture} aria-label="Picture-in-picture"><PictureInPicture2 size={19} /></button>
-              <button className={`player-control fit-screen-control ${aspectMode.id === 'fill' ? 'active' : ''}`} onClick={() => setAspectIndex(aspectMode.id === 'fill' ? 0 : 1)} aria-label={aspectMode.id === 'fill' ? 'Sesuaikan layar' : 'Isi layar'} aria-pressed={aspectMode.id === 'fill'} title={aspectMode.id === 'fill' ? 'Sesuaikan seluruh gambar ke layar' : 'Isi layar (tepi gambar dapat terpotong)'}><Ratio size={19} /></button>
-              <button className="player-control" onClick={toggleFullscreen} aria-label={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}>
+              <button type="button" className="player-control secondary-control" onClick={pictureInPicture} aria-label="Picture-in-picture"><PictureInPicture2 size={19} /></button>
+              <button type="button" className={`player-control fit-screen-control ${aspectMode.id === 'fill' ? 'active' : ''}`} onClick={() => setAspectIndex(aspectMode.id === 'fill' ? 0 : 1)} aria-label={aspectMode.id === 'fill' ? 'Sesuaikan layar' : 'Isi layar'} aria-pressed={aspectMode.id === 'fill'} title={aspectMode.id === 'fill' ? 'Sesuaikan seluruh gambar ke layar' : 'Isi layar (tepi gambar dapat terpotong)'}><Ratio size={19} /></button>
+              <button type="button" className="player-control" onClick={toggleFullscreen} aria-label={fullscreen ? 'Keluar layar penuh' : 'Layar penuh'}>
                 {fullscreen ? <Minimize size={19} /> : <Maximize size={19} />}
               </button>
             </div>
@@ -1169,7 +1170,7 @@ export default function Player({ channel, communityListingStale = false, channel
                 </div>
               )}
             </div>
-            <button className={`button favorite-player ${favorite ? 'active' : ''}`} onClick={() => onFavorite(channel.id)} aria-pressed={favorite}>
+            <button type="button" className={`button favorite-player ${favorite ? 'active' : ''}`} onClick={() => onFavorite(channel.id)} aria-pressed={favorite}>
               <Heart size={17} fill={favorite ? 'currentColor' : 'none'} />
               <span>{favorite ? 'Difavoritkan' : 'Favorit'}</span>
             </button>
@@ -1178,7 +1179,7 @@ export default function Player({ channel, communityListingStale = false, channel
           <div className="playback-quality-summary">
             <span><i />{playback.height && aligned ? `Aktual ${playback.height}p` : 'Mendeteksi resolusi'}</span>
             <span>Preferensi {qualityLabel(quality)} <em>· {Object.hasOwn(channelQualities, channel.id) ? 'channel ini' : 'global'}</em></span>
-            <button onClick={openQualityPanel} aria-expanded={qualityOpen} aria-label="Atur kualitas tampilan">Atur<SlidersHorizontal size={12} /></button>
+            <button type="button" onClick={openQualityPanel} aria-expanded={qualityOpen} aria-label="Atur kualitas tampilan">Atur<SlidersHorizontal size={12} /></button>
           </div>
           {qualityOpen && !floatingPanels && qualityPanel(false)}
           {statsOpen && !floatingPanels && statsPanel(false)}
@@ -1189,7 +1190,7 @@ export default function Player({ channel, communityListingStale = false, channel
               <strong>{playback.mode ? `Mode kompatibel${playback.metrics.reused ? ' · sesi digunakan kembali' : ''}.` : 'Kontrol penuh & multi-server otomatis.'}</strong>
               <p>{playback.mode === 'audio' ? 'Audio dikonversi ke AAC. Video asli tetap dipertahankan.' : playback.mode === 'full' ? `Video H.264 dan audio AAC. Batas hasil konversi ${playback.conversion?.maxHeight || '…'}p; sumber yang lebih rendah tidak diperbesar.` : 'Ketik angka saluran (0–9) untuk pindah cepat seperti TV, atau pilih Server lain bila jaringan padat.'}{qualityHeight(quality) > (playback.conversion?.serverLimit || Infinity) && playback.mode === 'full' ? ' Preferensi lebih tinggi dibatasi kapasitas konversi server ini.' : ''}</p>
               {playback.notice && !isBusy && <p className="playback-notice">{playback.notice}</p>}
-              {playback.conversion?.adaptiveLimited && <button className="text-button accent adaptive-retry" onClick={() => engineRef.current?.retry()}>Coba kualitas pilihan lagi<RefreshCw size={12} /></button>}
+              {playback.conversion?.adaptiveLimited && <button type="button" className="text-button accent adaptive-retry" onClick={() => engineRef.current?.retry()}>Coba kualitas pilihan lagi<RefreshCw size={12} /></button>}
             </div>
           </div>
 

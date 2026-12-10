@@ -62,7 +62,7 @@ const SearchField = memo(function SearchField({ initialQuery, onQuery, inputRef 
         onChange={event => update(event.target.value)}
       />
       {value
-        ? <button className="tiny-button" aria-label="Hapus pencarian" onClick={() => { update(''); inputRef.current?.focus(); }}><X size={15} /></button>
+        ? <button type="button" className="tiny-button" aria-label="Hapus pencarian" onClick={() => { update(''); inputRef.current?.focus(); }}><X size={15} /></button>
         : <kbd>/</kbd>}
     </div>
   );
@@ -745,7 +745,7 @@ export default function App() {
       {liveDisciplineTabs.map(tab => {
         const Icon = tab.icon;
         return (
-          <button key={tab.id} className={`category-tab ${liveDiscipline === tab.id ? 'active' : ''}`} aria-pressed={liveDiscipline === tab.id} onClick={() => startTransition(() => setLiveDiscipline(tab.id))}>
+          <button type="button" key={tab.id} className={`category-tab ${liveDiscipline === tab.id ? 'active' : ''}`} aria-pressed={liveDiscipline === tab.id} onClick={() => startTransition(() => setLiveDiscipline(tab.id))}>
             <Icon size={15} />
             <span>{tab.label}</span>
             {tab.count > 0 && <em>{tab.count}</em>}
@@ -758,7 +758,7 @@ export default function App() {
       {(library.loading ? ['Semua', 'TV Indonesia', 'Live Event', 'Sepak Bola', 'Berita', 'Film', 'Anak-anak'].map(name => ({ name, count: 0 })) : categories).map(item => {
         const Icon = categoryIcons[item.name] || Tv;
         return (
-          <button key={item.name} className={`category-tab ${category === item.name ? 'active' : ''}`} aria-pressed={category === item.name} onClick={() => startTransition(() => setCategory(item.name))}>
+          <button type="button" key={item.name} className={`category-tab ${category === item.name ? 'active' : ''}`} aria-pressed={category === item.name} onClick={() => startTransition(() => setCategory(item.name))}>
             <Icon size={15} />
             <span>{item.name}</span>
             {!library.loading && item.count > 0 && <em>{item.count}</em>}
@@ -819,7 +819,7 @@ export default function App() {
     const guideNeeded = (scheduleFilter !== 'all' || searchScope === 'programme') && guideStatus !== 'ready';
     const heading = query ? `Belum ketemu “${query}”` : isFiltered ? 'Belum ada siaran yang cocok dengan filter ini' : page === 'favorites' ? 'Yang favorit, lebih dekat.' : page === 'history' ? 'Cerita Anda dimulai di sini.' : page === 'live' ? 'Belum ada acara atau saluran olahraga yang cocok.' : 'Playlist Anda, tontonan Anda.';
     const description = guideNeeded ? 'Panduan acara belum tersedia atau sudah kedaluwarsa. Perbarui jadwal atau pilih Semua waktu.' : query || isFiltered ? 'Coba kata kunci lain, pilih Semua Sumber, atau ubah filter waktu dan status.' : page === 'favorites' ? 'Ketuk ikon hati pada channel untuk menyimpannya di sini.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Jadwal hanya ditampilkan jika ada data berwaktu yang cocok dengan saluran.' : 'Tambahkan playlist M3U atau M3U8 untuk mulai menjelajahi channel Anda.';
-    return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{heading}</h3><p>{description}</p><button className="button button-primary" onClick={() => {
+    return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{heading}</h3><p>{description}</p><button type="button" className="button button-primary" onClick={() => {
       if (isFiltered) {
         setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setLiveCompetition('all'); setScheduleFilter('all'); setSearchScope('all'); setLiveRepoFilter('all'); setSourceFilter('all'); setStatusFilter('all');
         if (hideOffline) library.setSettings(prev => ({ ...prev, hideOffline: false }));
@@ -853,8 +853,8 @@ export default function App() {
   const renderPlaylists = () => <>
     <div className="playlist-stats"><div><span className="stat-icon"><FolderGit2 size={21} /></span><span><small>Repositori aktif</small><strong>{activeSources.length}<em> / {library.sources.length} repo</em></strong></span></div><div><span className="stat-icon"><Tv size={21} /></span><span><small>Channel tersedia</small><strong>{catalogChannels.length.toLocaleString('id-ID')}<em> channel unik</em></strong></span></div><div><span className="stat-icon"><RefreshCw size={20} /></span><span><small>Sinkronisasi terakhir</small><strong className="stat-text">{library.sources.length ? timeAgo(Math.max(...library.sources.map(source => source.updatedAt))) : 'Belum ada'}</strong></span></div></div>
     <div className="section-heading playlist-section-heading"><h2>Repositori &amp; Sumber Tontonan <span className="count-label">{library.sources.length}</span></h2><button type="button" className="text-button accent" disabled={Boolean(refreshing)} onClick={async () => { setRefreshing('pack'); try { await handleLoadRecommendedPack(); } finally { setRefreshing(null); } }}><Sparkles size={14} />{refreshing === 'pack' ? 'Menyinkronkan semua repo…' : `Muat lengkap ${EXAMPLE_SOURCES.length} repo (GeulisTV, Bone TV, Goblog TV+)`}</button></div>
-    <div className="playlist-list">{library.sources.map(source => <article className={`source-card ${!source.enabled ? 'disabled-source' : ''} ${isFeaturedCommunityRepo(source) ? 'featured-repo-card' : ''}`} key={source.id}><div className="source-card-main"><span className="source-icon"><FolderGit2 size={24} /></span><div className="source-card-info"><div><h3>{source.name}</h3>{isFeaturedCommunityRepo(source) && <span className="repo-mini-badge">{sourceShortLabel(source)}</span>}<span className={`source-status ${source.syncing ? '' : source.lastError ? 'warning' : !source.enabled ? 'off' : ''}`}><i />{source.syncing ? 'Menyinkronkan…' : source.lastError ? 'Perlu disinkronkan' : source.enabled ? 'Aktif' : 'Nonaktif'}</span></div><p title={source.type === 'url' ? redactSource(source.url) : source.filename}>{source.type === 'url' ? <Link2 size={12} /> : <Upload size={12} />}{source.type === 'url' ? redactSource(source.url) : source.filename}</p><div className="source-details"><span><Tv size={13} />{source.syncing && !source.channels.length ? 'Memuat daftar channel…' : `${source.channels.length} channel`}</span><span><Clock3 size={13} />{timeAgo(source.updatedAt)}</span><span className="format-tag">{source.type === 'url' ? 'REPO M3U' : 'FILE LOKAL'}</span></div></div><div className="source-card-actions"><Toggle label={`${source.enabled ? 'Nonaktifkan' : 'Aktifkan'} ${source.name}`} checked={source.enabled} onChange={() => library.toggleSource(source.id)} /><button className="icon-button" aria-label={`Hapus playlist ${source.name}`} title="Hapus playlist" onClick={() => removeSource(source)}><Trash2 size={17} /></button></div></div>{source.lastError && !source.syncing && <div className="source-error"><AlertCircle size={15} />{source.lastError}{source.channels.length > 0 ? ' Daftar channel terakhir tetap disimpan.' : ''}</div>}<div className="source-card-footer"><span><ShieldCheck size={14} />{source.type === 'url' ? 'Tersanitasi HTTPS & siap multi-server' : 'Diimpor dari perangkat Anda'}</span><div>{source.type === 'url' && <button className="text-button" disabled={Boolean(refreshing) || Boolean(source.syncing)} onClick={() => refresh(source)}><RefreshCw size={14} className={refreshing === source.id || source.syncing ? 'spin' : ''} />{refreshing === source.id || source.syncing ? 'Menyinkronkan…' : 'Sinkronkan'}</button>}<button className="text-button accent" onClick={() => openSource(source.id)} disabled={!source.enabled || !source.channels.length}>Buka channel<ArrowRight size={15} /></button></div></div></article>)}</div>
-    <button className="add-source-card" onClick={() => setImportState({})}><span><Plus size={24} /></span><div><strong>Tambahkan repositori GitHub atau playlist baru.</strong><p>Mendukung URL M3U/M3U8, GeulisTV, Bone TV, Goblog TV, unggah file, atau stream langsung.</p></div><ArrowRight size={20} /></button>
+    <div className="playlist-list">{library.sources.map(source => <article className={`source-card ${!source.enabled ? 'disabled-source' : ''} ${isFeaturedCommunityRepo(source) ? 'featured-repo-card' : ''}`} key={source.id}><div className="source-card-main"><span className="source-icon"><FolderGit2 size={24} /></span><div className="source-card-info"><div><h3>{source.name}</h3>{isFeaturedCommunityRepo(source) && <span className="repo-mini-badge">{sourceShortLabel(source)}</span>}<span className={`source-status ${source.syncing ? '' : source.lastError ? 'warning' : !source.enabled ? 'off' : ''}`}><i />{source.syncing ? 'Menyinkronkan…' : source.lastError ? 'Perlu disinkronkan' : source.enabled ? 'Aktif' : 'Nonaktif'}</span></div><p title={source.type === 'url' ? redactSource(source.url) : source.filename}>{source.type === 'url' ? <Link2 size={12} /> : <Upload size={12} />}{source.type === 'url' ? redactSource(source.url) : source.filename}</p><div className="source-details"><span><Tv size={13} />{source.syncing && !source.channels.length ? 'Memuat daftar channel…' : `${source.channels.length} channel`}</span><span><Clock3 size={13} />{timeAgo(source.updatedAt)}</span><span className="format-tag">{source.type === 'url' ? 'REPO M3U' : 'FILE LOKAL'}</span></div></div><div className="source-card-actions"><Toggle label={`${source.enabled ? 'Nonaktifkan' : 'Aktifkan'} ${source.name}`} checked={source.enabled} onChange={() => library.toggleSource(source.id)} /><button type="button" className="icon-button" aria-label={`Hapus playlist ${source.name}`} title="Hapus playlist" onClick={() => removeSource(source)}><Trash2 size={17} /></button></div></div>{source.lastError && !source.syncing && <div className="source-error"><AlertCircle size={15} />{source.lastError}{source.channels.length > 0 ? ' Daftar channel terakhir tetap disimpan.' : ''}</div>}<div className="source-card-footer"><span><ShieldCheck size={14} />{source.type === 'url' ? 'Tersanitasi HTTPS & siap multi-server' : 'Diimpor dari perangkat Anda'}</span><div>{source.type === 'url' && <button type="button" className="text-button" disabled={Boolean(refreshing) || Boolean(source.syncing)} onClick={() => refresh(source)}><RefreshCw size={14} className={refreshing === source.id || source.syncing ? 'spin' : ''} />{refreshing === source.id || source.syncing ? 'Menyinkronkan…' : 'Sinkronkan'}</button>}<button type="button" className="text-button accent" onClick={() => openSource(source.id)} disabled={!source.enabled || !source.channels.length}>Buka channel<ArrowRight size={15} /></button></div></div></article>)}</div>
+    <button type="button" className="add-source-card" onClick={() => setImportState({})}><span><Plus size={24} /></span><div><strong>Tambahkan repositori GitHub atau playlist baru.</strong><p>Mendukung URL M3U/M3U8, GeulisTV, Bone TV, Goblog TV, unggah file, atau stream langsung.</p></div><ArrowRight size={20} /></button>
     <div className="playlist-disclaimer"><ShieldCheck size={19} /><p>Playlist berasal dari komunitas. Status Online berarti sumber merespons, bukan jaminan identitas, codec, hak siar, atau pemutaran.</p></div>
   </>;
 
@@ -863,10 +863,10 @@ export default function App() {
   const wibClockLive = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: 'Asia/Jakarta' }).format(now).replaceAll('.', ':');
 
   return <div className="app-shell">
-    {sidebarOpen && <button className="sidebar-backdrop" aria-label="Tutup navigasi" onClick={() => setSidebarOpen(false)} />}
+    {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Tutup navigasi" onClick={() => setSidebarOpen(false)} />}
     <aside id="primary-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Navigasi utama" aria-hidden={isMobile && !sidebarOpen} inert={isMobile && !sidebarOpen}>
       <div className="sidebar-header-row">
-        <button className="brand" onClick={() => navigate('home')} aria-label="Putra beranda"><BrandMark /><span className="brand-word">PUTRA<i className="brand-a-tv" aria-hidden="true" /></span></button>
+        <button type="button" className="brand" onClick={() => navigate('home')} aria-label="Putra beranda"><BrandMark /><span className="brand-word">PUTRA<i className="brand-a-tv" aria-hidden="true" /></span></button>
       </div>
 
       <div className="sidebar-section-label">MENU UTAMA</div>
@@ -878,7 +878,7 @@ export default function App() {
           { id: 'favorites', icon: Heart, count: favoriteChannels.length },
           { id: 'history', icon: History, count: historyChannels.length },
         ].map(item => (
-          <button
+          <button type="button"
             key={item.id}
             className={`nav-item ${page === item.id ? 'active' : ''} ${item.liveDot ? 'nav-item-live' : ''}`}
             onClick={() => navigate(item.id)}
@@ -900,7 +900,7 @@ export default function App() {
             const Icon = categoryIcons[item.name] || Tv;
             const isSelected = (item.name === 'Live Event' && page === 'live') || (page === 'channels' && category === item.name && sourceFilter === 'all');
             return (
-              <button key={item.name} className={isSelected ? 'selected' : ''} onClick={() => openCategory(item.name)}>
+              <button type="button" key={item.name} className={isSelected ? 'selected' : ''} onClick={() => openCategory(item.name)}>
                 <Icon size={15} />
                 <span>{item.name}</span>
                 <em>{item.count}</em>
@@ -921,7 +921,7 @@ export default function App() {
         <div className="sidebar-section-label">REPOSITORI CEPAT</div>
         <div className="sidebar-categories sidebar-repos">
           {activeSources.slice(0, 5).map(src => (
-            <button
+            <button type="button"
               key={src.id}
               className={page === 'channels' && sourceFilter === src.id ? 'selected' : ''}
               onClick={() => openSource(src.id)}
@@ -937,11 +937,11 @@ export default function App() {
       <div className="sidebar-bottom">
         <div className="sidebar-divider sidebar-bottom-divider" />
         <div className="sidebar-section-label">PUSTAKA &amp; SISTEM</div>
-        <button className="nav-item nav-item-accent" onClick={() => { setSidebarOpen(false); setImportState({}); }}>
+        <button type="button" className="nav-item nav-item-accent" onClick={() => { setSidebarOpen(false); setImportState({}); }}>
           <Plus size={17} strokeWidth={2} />
           <span>Tambah Repo / M3U</span>
         </button>
-        <button className={`nav-item ${page === 'playlists' ? 'active' : ''}`} onClick={() => navigate('playlists')} aria-current={page === 'playlists' ? 'page' : undefined}>
+        <button type="button" className={`nav-item ${page === 'playlists' ? 'active' : ''}`} onClick={() => navigate('playlists')} aria-current={page === 'playlists' ? 'page' : undefined}>
           <Layers size={18} strokeWidth={1.75} />
           <span>Kelola Repositori</span>
           {library.sources.length > 0 && <em>{activeSources.length}</em>}
@@ -950,11 +950,11 @@ export default function App() {
           {library.resolvedTheme === 'light' ? <Moon size={18} strokeWidth={1.75} /> : <Sun size={18} strokeWidth={1.75} />}
           <span>{library.resolvedTheme === 'light' ? 'Mode Gelap' : 'Mode Terang'}</span>
         </button>
-        <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}>
+        <button type="button" className={`nav-item ${page === 'settings' ? 'active' : ''}`} onClick={() => navigate('settings')}>
           <Settings2 size={18} strokeWidth={1.75} />
           <span>Pengaturan</span>
         </button>
-        <button className="nav-item" onClick={() => { setSidebarOpen(false); setHelpOpen(true); }}>
+        <button type="button" className="nav-item" onClick={() => { setSidebarOpen(false); setHelpOpen(true); }}>
           <CircleHelp size={18} strokeWidth={1.75} />
           <span>Panduan &amp; Pintasan</span>
         </button>
@@ -964,7 +964,7 @@ export default function App() {
     <div className="main-shell">
       <header className="topbar">
         <div className="topbar-location">
-          <button className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Buka navigasi" aria-expanded={sidebarOpen} aria-controls="primary-sidebar"><Menu size={21} /></button>
+          <button type="button" className="icon-button mobile-menu" onClick={() => setSidebarOpen(true)} aria-label="Buka navigasi" aria-expanded={sidebarOpen} aria-controls="primary-sidebar"><Menu size={21} /></button>
           <span className="desktop-breadcrumb">Putra<ChevronRight size={13} /></span>
           <strong>{pageNames[page]}</strong>
         </div>
@@ -984,24 +984,24 @@ export default function App() {
           </button>
 
           <div className="topbar-add-menu" ref={addMenuRef}>
-            <button className={`topbar-add-trigger ${addMenuOpen ? 'open' : ''}`} aria-label="Menu tambah playlist" aria-haspopup="menu" aria-expanded={addMenuOpen} onClick={() => setAddMenuOpen(previous => !previous)}>
+            <button type="button" className={`topbar-add-trigger ${addMenuOpen ? 'open' : ''}`} aria-label="Menu tambah playlist" aria-haspopup="menu" aria-expanded={addMenuOpen} onClick={() => setAddMenuOpen(previous => !previous)}>
               <Plus size={15} /><span>Tambah</span><ChevronDown size={13} />
             </button>
             {addMenuOpen && (
               <div className="topbar-dropdown" role="menu" aria-label="Pilihan tambah playlist">
-                <button role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'url' }); }}><Link2 size={15} /><div><strong>Dari URL / Repo GitHub</strong><small>Impor tautan M3U, GeulisTV, Bone TV, Goblog TV</small></div></button>
-                <button role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'file' }); }}><FileUp size={15} /><div><strong>Unggah file lokal</strong><small>Pilih file .m3u / .m3u8 dari perangkat</small></div></button>
-                <button role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'text' }); }}><ClipboardPaste size={15} /><div><strong>Tempel teks M3U</strong><small>Salin &amp; tempel daftar channel langsung</small></div></button>
-                <button role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'channel' }); }}><Radio size={15} /><div><strong>Tambah stream langsung</strong><small>Masukkan satu URL siaran HLS / DASH</small></div></button>
+                <button type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'url' }); }}><Link2 size={15} /><div><strong>Dari URL / Repo GitHub</strong><small>Impor tautan M3U, GeulisTV, Bone TV, Goblog TV</small></div></button>
+                <button type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'file' }); }}><FileUp size={15} /><div><strong>Unggah file lokal</strong><small>Pilih file .m3u / .m3u8 dari perangkat</small></div></button>
+                <button type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'text' }); }}><ClipboardPaste size={15} /><div><strong>Tempel teks M3U</strong><small>Salin &amp; tempel daftar channel langsung</small></div></button>
+                <button type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'channel' }); }}><Radio size={15} /><div><strong>Tambah stream langsung</strong><small>Masukkan satu URL siaran HLS / DASH</small></div></button>
                 <div className="dropdown-divider" />
-                <button role="menuitem" onClick={() => { setAddMenuOpen(false); navigate('playlists'); }}><FolderGit2 size={15} /><div><strong>Kelola semua repositori</strong><small>{library.sources.length} sumber tersimpan</small></div></button>
+                <button type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); navigate('playlists'); }}><FolderGit2 size={15} /><div><strong>Kelola semua repositori</strong><small>{library.sources.length} sumber tersimpan</small></div></button>
               </div>
             )}
           </div>
 
           <div className="topbar-clock"><Clock3 size={15} /><span>{wibClockShort}<small>WIB</small></span></div>
           <span className="topbar-divider" />
-          <button className="topbar-profile" title="Pengaturan & tema" aria-label="Buka pengaturan" onClick={() => navigate('settings')}><Settings2 size={15} /></button>
+          <button type="button" className="topbar-profile" title="Pengaturan & tema" aria-label="Buka pengaturan" onClick={() => navigate('settings')}><Settings2 size={15} /></button>
         </div>
       </header>
 
@@ -1125,7 +1125,7 @@ export default function App() {
                 <span>{library.liveSyncing || health.probing ? 'Memperbarui…' : 'Perbarui sumber'}</span>
               </button>
             ) : page !== 'settings' && (
-              <button className="button button-primary add-playlist-button" onClick={() => setImportState({})}>
+              <button type="button" className="button button-primary add-playlist-button" onClick={() => setImportState({})}>
                 <Plus size={18} />
                 <span>Tambah repo / M3U</span>
               </button>
@@ -1134,7 +1134,7 @@ export default function App() {
         )}
 
         {library.storageError && <div className="inline-alert warning storage-alert" role="alert"><AlertCircle size={18} /><span>Penyimpanan browser penuh atau diblokir. Perubahan sesi ini mungkin tidak tersimpan saat halaman ditutup.</span></div>}
-        {library.bootstrapError && <div className="inline-alert error bootstrap-alert" role="alert"><AlertCircle size={18} /><div><strong>Repositori bawaan belum dapat dimuat.</strong><p>{library.bootstrapError}</p></div><button className="text-button" onClick={library.loadDefault} disabled={library.loading}><RefreshCw size={15} />Coba lagi</button></div>}
+        {library.bootstrapError && <div className="inline-alert error bootstrap-alert" role="alert"><AlertCircle size={18} /><div><strong>Repositori bawaan belum dapat dimuat.</strong><p>{library.bootstrapError}</p></div><button type="button" className="text-button" onClick={library.loadDefault} disabled={library.loading}><RefreshCw size={15} />Coba lagi</button></div>}
         {/\bantv\b/i.test(query) && (
           <aside className="antv-notice" role="status">
             <AlertCircle size={18} />
@@ -1226,7 +1226,7 @@ export default function App() {
                   {sourceFilter !== 'all' && (
                     <button type="button" className="text-button" onClick={() => setSourceFilter('all')}>Reset repo</button>
                   )}
-                  <button className="text-button see-all" onClick={() => { setPage('channels'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Semua ({filtered.length})<ArrowRight size={16} /></button>
+                  <button type="button" className="text-button see-all" onClick={() => { setPage('channels'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Semua ({filtered.length})<ArrowRight size={16} /></button>
                 </div>
               ) : (
                 <div className="channel-toolbar">
@@ -1246,8 +1246,8 @@ export default function App() {
                     </select>
                   </div>
                   <div className="view-switch" role="group" aria-label="Tampilan channel">
-                    <button className={library.view === 'grid' ? 'active' : ''} onClick={() => library.setView('grid')} aria-label="Tampilan grid" aria-pressed={library.view === 'grid'}><LayoutGrid size={16} /></button>
-                    <button className={library.view === 'list' ? 'active' : ''} onClick={() => library.setView('list')} aria-label="Tampilan daftar" aria-pressed={library.view === 'list'}><List size={17} /></button>
+                    <button type="button" className={library.view === 'grid' ? 'active' : ''} onClick={() => library.setView('grid')} aria-label="Tampilan grid" aria-pressed={library.view === 'grid'}><LayoutGrid size={16} /></button>
+                    <button type="button" className={library.view === 'list' ? 'active' : ''} onClick={() => library.setView('list')} aria-label="Tampilan daftar" aria-pressed={library.view === 'list'}><List size={17} /></button>
                   </div>
                 </div>
               )}
@@ -1273,12 +1273,12 @@ export default function App() {
             {page !== 'home' && filtered.length > visibleCount && (
               <div className="load-more" ref={loadMoreRef}>
                 <p>Menampilkan {visibleCount} dari {filtered.length} channel</p>
-                <button className="button button-secondary" onClick={() => setVisibleCount(previous => previous + cardBatch)}>Tampilkan lebih banyak<ChevronDown size={16} /></button>
+                <button type="button" className="button button-secondary" onClick={() => setVisibleCount(previous => previous + cardBatch)}>Tampilkan lebih banyak<ChevronDown size={16} /></button>
               </div>
             )}
             {page === 'history' && historyChannels.length > 0 && (
               <div className="history-clear">
-                <button className="text-button" onClick={() => setConfirmation({ title: 'Bersihkan riwayat menonton?', description: 'Riwayat akan dihapus dari perangkat ini. Channel dan playlist tetap tersimpan.', actionLabel: 'Bersihkan riwayat', action: () => { library.setHistory([]); notify('Riwayat menonton dibersihkan.'); } })}><Trash2 size={14} />Bersihkan riwayat</button>
+                <button type="button" className="text-button" onClick={() => setConfirmation({ title: 'Bersihkan riwayat menonton?', description: 'Riwayat akan dihapus dari perangkat ini. Channel dan playlist tetap tersimpan.', actionLabel: 'Bersihkan riwayat', action: () => { library.setHistory([]); notify('Riwayat menonton dibersihkan.'); } })}><Trash2 size={14} />Bersihkan riwayat</button>
               </div>
             )}
           </section>
@@ -1314,7 +1314,7 @@ export default function App() {
     {importState && <ImportDialog onClose={() => setImportState(null)} onImported={handleImport} onLoadRecommendedPack={handleLoadRecommendedPack} initialSource={importState} />}
     {playerChannel && <Suspense fallback={<div className="player-lazy-loading"><LoaderCircle className="spin" size={30} /><span>Menyiapkan pemutar…</span></div>}><Player channel={playerChannel} communityListingStale={staleActiveCommunity} channels={recommended} favorites={library.favorites} healthStatuses={health.statuses} onHealthUpdate={health.markChannelStatus} onProbeAlternates={health.probeTargetsQuietly} onFavorite={toggleFavorite} onPlay={selectChannelDirect} onClose={() => setActiveChannel(null)} settings={library.settings} channelQualities={library.channelQualities} onChannelQuality={library.setChannelQuality} onGlobalQuality={library.applyGlobalQuality} onSettings={library.setSettings} onWatched={library.markWatched} notify={notify} /></Suspense>}
     {helpOpen && <Suspense fallback={null}><HelpDialog onClose={() => setHelpOpen(false)} /></Suspense>}
-    {confirmation && <Modal title={confirmation.title} description={confirmation.description} onClose={() => setConfirmation(null)} className="confirm-modal"><div className="modal-actions"><button className="button button-secondary" onClick={() => setConfirmation(null)}>Batal</button><button className="button button-danger" onClick={() => { confirmation.action(); setConfirmation(null); }}><Trash2 size={16} />{confirmation.actionLabel}</button></div></Modal>}
-    <div className="toast-stack" aria-live="polite">{toasts.map(toast => <div key={toast.id} className={`toast toast-${toast.type}`} role="status">{toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <CircleHelp size={18} />}<span>{toast.message}</span><button className="tiny-button" aria-label="Tutup notifikasi" onClick={() => setToasts(previous => previous.filter(item => item.id !== toast.id))}><X size={15} /></button></div>)}</div>
+    {confirmation && <Modal title={confirmation.title} description={confirmation.description} onClose={() => setConfirmation(null)} className="confirm-modal"><div className="modal-actions"><button type="button" className="button button-secondary" onClick={() => setConfirmation(null)}>Batal</button><button type="button" className="button button-danger" onClick={() => { confirmation.action(); setConfirmation(null); }}><Trash2 size={16} />{confirmation.actionLabel}</button></div></Modal>}
+    <div className="toast-stack" aria-live="polite">{toasts.map(toast => <div key={toast.id} className={`toast toast-${toast.type}`} role="status">{toast.type === 'success' ? <CheckCircle2 size={18} /> : toast.type === 'error' ? <AlertCircle size={18} /> : <CircleHelp size={18} />}<span>{toast.message}</span><button type="button" className="tiny-button" aria-label="Tutup notifikasi" onClick={() => setToasts(previous => previous.filter(item => item.id !== toast.id))}><X size={15} /></button></div>)}</div>
   </div>;
 }

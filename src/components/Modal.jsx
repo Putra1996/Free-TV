@@ -45,7 +45,7 @@ export default function Modal({ title, description, onClose, onBack, children, c
 
   return createPortal(<div className={`modal-backdrop ${className}`} onMouseDown={event => { if (closeOnBackdrop && event.target === event.currentTarget && !locked) onClose(); }}>
     <section className="modal-panel" role="dialog" aria-modal="true" aria-labelledby={hideHeader ? undefined : titleId} aria-label={hideHeader ? title : undefined} ref={panel}>
-      {!hideHeader && <header className="modal-heading"><div><h2 id={titleId}>{title}</h2>{description && <p>{description}</p>}</div><button className="icon-button" onClick={onClose} disabled={locked} aria-label="Tutup dialog"><X size={20} /></button></header>}
+      {!hideHeader && <header className="modal-heading"><div><h2 id={titleId}>{title}</h2>{description && <p>{description}</p>}</div><button type="button" className="icon-button" onClick={onClose} disabled={locked} aria-label="Tutup dialog"><X size={20} /></button></header>}
       {children}
     </section>
   </div>, document.body);
