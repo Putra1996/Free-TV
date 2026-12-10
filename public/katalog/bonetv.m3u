@@ -2132,14 +2132,8 @@ https://ctrl.laotv.la/live/DongsenMovie/index.m3u8
 https://delivery.tvprem.net/stream/galaxy/playlist.m3u8?token=dtkuvo&v=20200807
 #EXTINF:-1 data-source="Bone TV" group-title="Film",Galaxy Premium
 https://delivery.tvprem.net/stream/galaxy_premium/playlist.m3u8?token=dtkuvo&v=20200807
-#EXTINF:-1 tvg-id="hboasia.sg" data-source="Bone TV" group-title="Film",HBO
-https://delivery.tvprem.net/stream/hbo/playlist.m3u8?token=dtkuvo&v=20200807
-#EXTINF:-1 tvg-id="hbofamilyasia.sg" data-source="Bone TV" group-title="Film",HBO family
-https://delivery.tvprem.net/stream/hbo_family/playlist.m3u8?token=dtkuvo&v=20200807
-#EXTINF:-1 tvg-id="hbohitsasia.sg" data-source="Bone TV" group-title="Film",HBO Hits
-https://delivery.tvprem.net/stream/hbo_hits/playlist.m3u8?token=dtkuvo&v=20200807
-#EXTINF:-1 tvg-id="hbosignatureasia.sg" data-source="Bone TV" group-title="Film",HBO Signature
-https://delivery.tvprem.net/stream/hbo_signature/playlist.m3u8?token=dtkuvo&v=20200807
+#EXTINF:-1 tvg-id="HBO.id" data-source="Bone TV" group-title="Film",HBO HD
+https://astatv.karaa.web.id/api/s/956.m3u8
 #EXTINF:-1 tvg-id="HITSMovies" data-source="Bone TV" group-title="Film",HITS Movies
 https://delivery.tvprem.net/stream/hits_movies/playlist.m3u8?token=dtkuvo&v=20200807
 #EXTINF:-1 tvg-id="LaRuntimeAccion" data-source="Bone TV" group-title="Film",La | Runtime Accion
