@@ -349,3 +349,33 @@ test('stopping during a DASH retry prevents a late relay player from being attac
     globalThis.shaka = previousShaka;
   }
 }));
+
+test('host relay-only yang menolak permintaan langsung tidak dicoba ulang untuk setiap segmen', async () => withPages(async () => {
+  const sctv = 'https://cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8';
+  const media = '#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXT-X-MEDIA-SEQUENCE:7\n#EXTINF:3,\nseg1.ts\n#EXTINF:3,\nseg2.ts\n';
+  const requests = [];
+  const fetchImpl = async url => {
+    const href = String(url);
+    requests.push(href);
+    if (href.startsWith(relay)) {
+      const target = new URL(href).searchParams.get('url');
+      if (target.endsWith('index.m3u8')) {
+        return new Response(media, { headers: { 'content-type': 'application/vnd.apple.mpegurl', 'x-final-url': target } });
+      }
+      return new Response(new Uint8Array([0x47, 1]), { headers: { 'content-type': 'video/mp2t' } });
+    }
+    // CDN Oxygen menolak permintaan tanpa User-Agent ExoPlayer: 500 langsung.
+    if (href === sctv) return new Response('upstream error', { status: 500 });
+    throw new TypeError('Failed to fetch');
+  };
+
+  const manifest = await fetchResourceViaBridge(sctv, { fetchImpl, expectManifest: true });
+  assert.equal(manifest.via, 'edge-relay');
+  assert.equal(requests[0], sctv, 'permintaan pertama tetap mencoba jalur langsung');
+
+  requests.length = 0;
+  const segment = await fetchResourceViaBridge(new URL('seg1.ts', sctv).href, { fetchImpl, binary: true });
+  assert.equal(segment.via, 'edge-relay');
+  assert.equal(requests.length, 1, 'origin yang menolak langsung diingat, bukan diulang tiap segmen');
+  assert.match(requests[0], /^https:\/\/free-tv-seven\.vercel\.app\/api\/relay\?/, 'segmen langsung ke relay cadangan');
+}));

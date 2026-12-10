@@ -1,53 +1,53 @@
 {
-  "updatedAt": "2026-12-03T13:41:19.111Z",
+  "updatedAt": "2026-12-10T15:23:51.412Z",
   "sources": {
     "utama": {
       "slug": "utama",
       "channels": 455,
       "status": "ok",
-      "syncedAt": "2026-12-03T13:41:19.111Z"
+      "syncedAt": "2026-12-10T15:23:51.329Z"
     },
     "nusantara": {
       "slug": "nusantara",
       "channels": 256,
       "status": "ok",
-      "syncedAt": "2026-12-03T13:41:19.111Z"
+      "syncedAt": "2026-12-10T15:23:51.351Z"
     },
     "daerah": {
       "slug": "daerah",
       "channels": 269,
       "status": "ok",
-      "syncedAt": "2026-12-03T13:41:19.111Z"
+      "syncedAt": "2026-12-10T15:23:51.362Z"
     },
     "hiburan": {
       "slug": "hiburan",
       "channels": 161,
       "status": "ok",
-      "syncedAt": "2026-12-03T13:41:19.111Z"
+      "syncedAt": "2026-12-10T15:23:51.371Z"
     },
     "olahraga": {
       "slug": "olahraga",
       "channels": 254,
       "status": "ok",
-      "syncedAt": "2026-12-07T11:40:00.000Z"
+      "syncedAt": "2026-12-10T15:23:51.382Z"
     },
     "berita": {
       "slug": "berita",
       "channels": 252,
       "status": "ok",
-      "syncedAt": "2026-12-03T13:41:19.111Z"
+      "syncedAt": "2026-12-10T15:23:51.394Z"
     },
     "publik": {
       "slug": "publik",
       "channels": 281,
       "status": "ok",
-      "syncedAt": "2026-12-03T13:41:19.111Z"
+      "syncedAt": "2026-12-10T15:23:51.406Z"
     },
     "dokumenter": {
       "slug": "dokumenter",
       "channels": 110,
       "status": "ok",
-      "syncedAt": "2026-12-03T13:41:19.111Z"
+      "syncedAt": "2026-12-10T15:23:51.412Z"
     }
   }
 }

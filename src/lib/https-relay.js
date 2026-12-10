@@ -104,6 +104,15 @@ const corsBlockedOrigins = new Set();
 // Origins where a direct (tanpa relay) fetch already succeeded — dipakai untuk
 // melewati relay pada host yang sebenarnya bisa diputar langsung.
 const directOkOrigins = new Set();
+// Origin yang menolak permintaan langsung (4xx/5xx) padahal host-nya memang
+// butuh header khusus. Dicatat sekali agar setiap segmen berikutnya tidak
+// membayar satu permintaan gagal lagi — penting untuk siaran Oxygen (SCTV,
+// Indosiar, JTV) yang segmennya hanya 3 detik.
+function noteBlockedOrigin(origin) {
+  if (!origin) return;
+  if (corsBlockedOrigins.size >= 200) corsBlockedOrigins.clear();
+  corsBlockedOrigins.add(origin);
+}
 // Relay yang sedang gagal (kuota/timeout/5xx) untuk host tertentu. Cloudflare
 // adalah relay utama dan Vercel cadangan; entri ini membuat pemilihan otomatis
 // memakai cadangan tanpa mencoba relay yang sedang bermasalah.
@@ -662,6 +671,12 @@ export async function fetchResourceViaBridge(rawUrl, {
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
         }
         lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status, via: candidate.id });
+        if ((candidate.id === 'direct' || candidate.id === 'https-upgrade')
+          && (requiresRelayAutoHeaders(parsed.href) || hasLockedHeaders)) {
+          // Host relay-only menolak setiap segmen dengan cara yang sama; catat
+          // sekali agar pemutaran tidak mengulang kegagalan itu per segmen.
+          noteBlockedOrigin(safeOrigin(candidate.upstreamUrl || candidate.requestUrl));
+        }
         if ((candidate.id === 'edge-relay' || candidate.id === 'edge-relay-backup') && (response.status === 429 || response.status >= 500)) {
           markRelayDown(candidate.id);
         }

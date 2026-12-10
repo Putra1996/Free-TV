@@ -36,3 +36,32 @@ test('JTV and TVMu aliases group together while preserving regional server label
   assert.equal(channels[3].name, 'JTV HD (DensTV)');
   assert.equal(canonicalChannelBaseKey(channels[4].name), canonicalChannelBaseKey(channels[5].name));
 });
+
+test('HBO punya sumber AstaTV terverifikasi dan bebas endpoint yang mati/menyesatkan', () => {
+  const root = path.join(process.cwd(), 'public/katalog');
+  // Diuji lewat relay produksi 2026-12-10: cdn.useetv.com/live/hbo* menjawab 401
+  // (sisanya bukan manifest), dan delivery.tvprem.net/stream/hbo* dialihkan ke
+  // satu rekaman 2024 di cdn.macan.tv — bukan siaran langsung.
+  const deadHbo = /(?:cdn\.useetv\.com\/live\/(?:hbo|hbofam|hbohits|hbosig)|delivery\.tvprem\.net\/stream\/hbo(?:_family|_hits|_signature)?\/)/i;
+  const hboSource = /^https:\/\/astatv\.karaa\.web\.id\/api\/s\/956\.m3u8$/;
+  for (const slug of ['utama', 'hiburan', 'olahraga', 'goblogtv', 'geulistv', 'bonetv']) {
+    const channels = parseM3U(fs.readFileSync(path.join(root, `${slug}.m3u`), 'utf8')).channels;
+    const hbo = channels.filter(ch => /HBO/i.test(ch.name));
+    assert.ok(hbo.length >= 1, `${slug}: grup HBO hilang`);
+    assert.ok(hbo.some(ch => hboSource.test(ch.url)), `${slug}: HBO tanpa sumber AstaTV yang bisa diputar`);
+    for (const ch of hbo) assert.doesNotMatch(ch.url, deadHbo, `${slug}: ${ch.name} memakai endpoint HBO yang mati`);
+  }
+});
+
+test('SCTV tetap memakai server Oxygen multi-region dan tidak memakai jebakan SAMPLE-AES AstaTV', () => {
+  const root = path.join(process.cwd(), 'public/katalog');
+  for (const slug of ['utama', 'geulistv', 'bonetv', 'olahraga', 'goblogtv']) {
+    const channels = parseM3U(fs.readFileSync(path.join(root, `${slug}.m3u`), 'utf8')).channels;
+    const sctv = channels.filter(ch => /^SCTV/i.test(ch.name));
+    const oxygen = sctv.filter(ch => /mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url));
+    assert.ok(oxygen.length >= 4, `${slug}: SCTV butuh >= 4 server Oxygen`);
+    for (const ch of sctv) {
+      assert.doesNotMatch(ch.url, /astatv\.karaa\.web\.id\/api\/s\/871\.m3u8/i, `${slug}: SCTV AstaTV 871 terenkripsi SAMPLE-AES`);
+    }
+  }
+});
