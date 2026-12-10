@@ -129,7 +129,7 @@ test('same-URL identity conflicts remain hidden even when another playlist names
   ];
   await page.addInitScript(initialSources => {
     localStorage.setItem('tivora.playlists.v1', JSON.stringify(initialSources));
-    localStorage.setItem('tivora.preset-pack.v21', JSON.stringify('applied'));
+    localStorage.setItem('tivora.preset-pack.v22', JSON.stringify('applied'));
   }, sources);
   await mockOnlineProbes(page);
   await page.route('**/api/guide', route => route.fulfill({ status: 503, body: '' }));

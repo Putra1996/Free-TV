@@ -64,6 +64,33 @@ test('HBO hanya berisi sumber yang benar-benar bisa diputar', () => {
   assert.ok(bone.some(ch => vietnamHbo.test(ch.url)), 'bonetv: feed HBO Vietnam (ClearKey asli) hilang');
 });
 
+test('HBO Signature/Hits/Family dan Cinemax memakai ClearKey 3BB yang KID-nya cocok', () => {
+  // Pengguna hanya melihat 2 kanal HBO. Tambahan ini diambil dari 3BB GigaTV
+  // (Thailand) yang memakai DASH + CENC ClearKey — jalur yang sama dengan HBO
+  // Vietnam yang terbukti tampil. KID di playlist harus sama dengan KID di MPD;
+  // HBO Asia (103) sudah dicek langsung lewat relay (PSSH memuat 9c5735af…).
+  const expected = {
+    'HBO Asia HD': ['9c5735afb4fd402580360aed8364469c', 'https://cnt1-streamer9.cdn.3bbtv.com:8443/3bb/live/103/103.mpd'],
+    'HBO Signature': ['0db89bae851440a5994f5893ad480494', 'https://cco-streamer1.cdn.3bbtv.com:8443/3bb/live/104/104.mpd'],
+    'HBO Hits': ['7c04b8e7aa524afea879b2ed1aef8242', 'https://cco-streamer1.cdn.3bbtv.com:8443/3bb/live/105/105.mpd'],
+    'HBO Family': ['07b138f30ad3441ca5a2f476e550af25', 'https://cco-streamer1.cdn.3bbtv.com:8443/3bb/live/106/106.mpd'],
+    'Cinemax': ['f48caba466394e93b50780f21798787a', 'https://cco-streamer1.cdn.3bbtv.com:8443/3bb/live/107/107.mpd'],
+  };
+  const root = path.join(process.cwd(), 'public/katalog');
+  for (const slug of ['geulistv', 'bonetv']) {
+    const channels = parseM3U(fs.readFileSync(path.join(root, `${slug}.m3u`), 'utf8')).channels;
+    for (const [name, [kid, url]] of Object.entries(expected)) {
+      const channel = channels.find(ch => ch.name === name);
+      assert.ok(channel, `${slug}: ${name} hilang`);
+      assert.equal(channel.url, url, `${slug}: ${name} URL berubah`);
+      assert.equal(channel.streamKind, 'dash', `${slug}: ${name} bukan DASH`);
+      assert.equal(channel.drm?.type, 'clearkey', `${slug}: ${name} bukan ClearKey`);
+      assert.ok(channel.drm.clearKeys[kid], `${slug}: ${name} KID ${kid} tidak ada di license_key`);
+      assert.match(channel.drm.clearKeys[kid], /^[0-9a-f]{32}$/, `${slug}: ${name} kunci bukan 128-bit hex`);
+    }
+  }
+});
+
 test('SCTV tetap memakai server Oxygen multi-region dan tidak memakai jebakan SAMPLE-AES AstaTV', () => {
   const root = path.join(process.cwd(), 'public/katalog');
   for (const slug of ['utama', 'geulistv', 'bonetv', 'olahraga', 'goblogtv']) {
