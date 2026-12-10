@@ -52,6 +52,10 @@ const ChannelLogo = memo(function ChannelLogo({ channel, small = false }) {
         className={`channel-image ${small ? 'small' : ''}`}
         src={candidates[attempt]}
         alt=""
+        // Dimensi eksplisit: browser sudah tahu kotak logo sebelum CSS/gambar
+        // tiba, sehingga tidak ada pergeseran tata letak saat lambat jaringan.
+        width={small ? 48 : 110}
+        height={small ? 35 : 58}
         loading="lazy"
         decoding="async"
         onError={() => setAttempt(prev => prev + 1)}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_ORDER, COMMUNITY_EVENT_SOURCE, RBTV_EVENT_SOURCE, EXAMPLE_SOURCES, UNSAFE_STATIC_HOST_RE, canonicalChannelBaseKey, carryForwardCommunityEventDates, communityEventChannelId, curateCommunityEventChannels, duplicateChannelsConflict, findMirroredPlaylistSlug, inferCategory, isCleanStaticStreamUrl, isCommunityEventSource, isLiveEventChannel, isQuarantinedStreamUrl, isUnverifiableEventListing, knownCatalogIdentity, parseM3U, resolveIndonesianStationIdentity, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 import { DEFAULT_STREAM_SETTINGS, normalizeSettings, normalizeChannelQualities, normalizeQuality } from '../../lib/streaming.mjs';
 import { fetchPlaylistViaBridge, hasCapableStreamRelay, isEncryptedOxygenStream } from './https-relay.js';
@@ -277,10 +277,22 @@ function seedCommunityEventSource(sources) {
   return needsSync.length ? needsSync : null;
 }
 
-export function useLibrary() {
-  // Lazy initializer upgrades legacy external URLs to clean same-origin mirrors
-  // and ensures all 6 default playlists populate with real channels.
-  const [bootState] = useState(() => {
+// Serialisasi 1,6 MB daftar kanal memblokir main thread ±30–200 ms. Setelah
+// jeda tenang, pekerjaan itu dijadwalkan saat browser idle agar tidak menabrak
+// input pengguna atau animasi.
+function scheduleIdle(callback) {
+  const idle = globalThis.requestIdleCallback;
+  if (typeof idle === 'function') idle(callback, { timeout: 2000 });
+  else setTimeout(callback, 0);
+}
+
+const EMPTY_BOOT_STATE = { sources: [], needsPresetSync: false, forceFreshPresets: false, needsCommunitySync: null };
+
+// Pekerjaan boot yang berat: membaca hingga 1,6 MB JSON dari localStorage,
+// memigrasikan sumber, dan menghidrasi ribuan kanal. Fungsi ini sengaja dipanggil
+// dari useEffect (setelah paint pertama), bukan dari initializer useState, supaya
+// hero — elemen LCP — tidak menunggu pekerjaan tersebut selesai.
+function computeBootState() {
     try {
       localStorage.removeItem('tivora.preset-pack.v2');
       localStorage.removeItem('tivora.preset-pack.v3');
@@ -384,11 +396,35 @@ export function useLibrary() {
     }
     const needsCommunitySync = seedCommunityEventSource(seeded);
     return { sources: seeded, needsPresetSync: true, forceFreshPresets: !packApplied, needsCommunitySync };
-  });
+}
 
-  const [sources, setSources] = useState(() => bootState.sources);
-  const [initialized, setInitialized] = useState(true);
-  const [loading, setLoading] = useState(() => bootState.sources.every(item => item.channels.length === 0));
+export function useLibrary() {
+  // Dimulai dari keadaan kosong: render pertama hanya menyiapkan kerangka
+  // (hero, navigasi, skeleton). Data tersimpan baru dibaca di effect di bawah,
+  // setelah browser sempat melukis layar.
+  const [bootState, setBootState] = useState(EMPTY_BOOT_STATE);
+  const [sources, setSources] = useState(() => EMPTY_BOOT_STATE.sources);
+  const [initialized, setInitialized] = useState(false);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    // Satu-satunya tempat pekerjaan boot berat dijalankan. startTransition
+    // menjaga render kerangka tetap bisa diinterupsi, dan pembacaan localStorage
+    // yang gagal (mode privat/korup) tidak membuat halaman putih.
+    let boot;
+    try {
+      boot = computeBootState();
+    } catch {
+      boot = { ...EMPTY_BOOT_STATE, needsPresetSync: true, forceFreshPresets: true };
+    }
+    persistedSourcesRef.current = boot.sources;
+    startTransition(() => {
+      setBootState(boot);
+      setSources(boot.sources);
+      setInitialized(true);
+      setLoading(boot.sources.every(item => item.channels.length === 0));
+    });
+  }, []);
+
   const [bootstrapError, setBootstrapError] = useState('');
   const [storageError, setStorageError] = useState(false);
   const [favorites, setFavorites, favoriteStorageError] = useStoredState('tivora.favorites.v1', [], asIds);
@@ -403,6 +439,9 @@ export function useLibrary() {
   const liveSyncBusyRef = useRef(false);
   const liveSyncCursorRef = useRef(0);
   const sourceSyncGenerationRef = useRef(new Map());
+  // Sumber yang isinya sudah sama dengan yang ada di localStorage: menulis
+  // ulang 1,6 MB pada setiap kunjungan hanya membuang CPU.
+  const persistedSourcesRef = useRef(null);
   const sourcesRef = useRef(sources);
   sourcesRef.current = sources;
   const booted = useRef(false);
@@ -566,20 +605,26 @@ export function useLibrary() {
 
   useEffect(() => {
     if (!initialized) return;
+    // Isi yang baru dibaca dari localStorage tidak perlu ditulis ulang: itulah
+    // jalur paling umum (kunjungan berulang) dan paling mahal (1,6 MB JSON).
+    if (sources === persistedSourcesRef.current) return;
     // Sinkronisasi 9 preset menghasilkan hingga 9 pembaruan `sources` berturut-turut.
     // Menulis 1,6 MB JSON ke localStorage pada setiap pembaruan membuat ponsel
     // tersendat, jadi simpan sekali setelah keadaan tenang.
     const handle = setTimeout(() => {
-    try {
-      const persisted = sources.map(compactSourceForStorage);
-      localStorage.setItem('tivora.playlists.v1', JSON.stringify(persisted));
-      // Record the one-time offer only after the source itself is durable.
-      // Removing or disabling it later must remain the viewer's choice.
-      if (sources.some(source => source.type === 'url' && isCommunityEventSource(source.url))) {
-        localStorage.setItem(COMMUNITY_EVENT_MIGRATION_KEY, JSON.stringify('applied'));
-      }
-      setStorageError(false);
-    } catch { setStorageError(true); }
+      scheduleIdle(() => {
+        try {
+          const persisted = sources.map(compactSourceForStorage);
+          localStorage.setItem('tivora.playlists.v1', JSON.stringify(persisted));
+          persistedSourcesRef.current = sources;
+          // Record the one-time offer only after the source itself is durable.
+          // Removing or disabling it later must remain the viewer's choice.
+          if (sources.some(source => source.type === 'url' && isCommunityEventSource(source.url))) {
+            localStorage.setItem(COMMUNITY_EVENT_MIGRATION_KEY, JSON.stringify('applied'));
+          }
+          setStorageError(false);
+        } catch { setStorageError(true); }
+      });
     }, 900);
     return () => clearTimeout(handle);
   }, [sources, initialized]);
