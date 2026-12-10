@@ -87,6 +87,76 @@ diulang.
 - Pemutaran nyata di browser tidak bisa dijalankan di lingkungan ini (Chromium
   gagal diunduh), jadi bukti di atas adalah uji manifest→segmen lewat relay yang
   sama dengan pemutar, bukan tangkapan layar pemutaran.
-- `HBO 1/2/Boxing/Comedy/Latino/Zone` masih bergantung pada kunci ClearKey dari
-  playlist. Kalau salah satunya gagal di perangkat Anda, itu bukan endpoint mati
-  melainkan lisensi DRM — sebutkan pesan errornya agar bisa ditelusuri.
+- `HBO 1/2/Boxing/Comedy/Latino/Zone` ternyata **tidak** bisa diputar (lihat
+  bagian 6). Semuanya sudah dibuang dari katalog pada ronde lanjutan, bukan
+  dibiarkan sebagai kartu "Online" yang menipu.
+
+## 6. Ronde lanjutan (2026-12-11): kartu "Online" tetapi tidak bisa dibuka
+
+Laporan pengguna: dari seluruh daftar HBO hanya **HBO HD** dan **HBO Vietnam**
+yang benar-benar menampilkan gambar; HBO 1, HBO 2, HBO Latino, HBO Zone (juga
+Boxing dan Comedy) berlabel hijau "Online" tetapi tidak pernah terbuka.
+
+### 6.1 Kenapa label "Online" menipu
+
+Status sehat kanal hanya memeriksa **manifest**. Keenam entri DASH di atas
+menjawab HTTP 200 pada `cenc.mpd`, jadi badge menyala — padahal video tetap tidak
+akan pernah muncul.
+
+### 6.2 Bukti: isi MPD tidak sama dengan klaim playlist
+
+| Entri katalog | Endpoint | Isi MPD (dibaca lewat relay) | keyId di playlist | Hasil |
+|---|---|---|---|---|
+| HBO 1 | `otte…aiv-cdn.net/iad-nitro/…/xrs2ntety1/…/cenc.mpd` | PSSH Widevine (`edef8ba9…`) + PlayReady, `LA_URL` `prls.atv-ps.amazon.com/cdp` | `3fafc244…` | tidak terbuka |
+| HBO 2 | `…/zilmviiwo5/…/cenc.mpd` | idem | `e8c6a262…` (= KID di PSSH) | tidak terbuka |
+| HBO Boxing | `…/dub-nitro/…/cmtyd9kpfe/…/cenc.mpd` | idem | `a4b2fe10…` (= KID di PSSH) | tidak terbuka |
+| HBO Comedy | `…/iad-nitro/clients/dash/enc/f6ns8qsqde/…/cenc.mpd` | idem | `217624a3…` | tidak terbuka |
+| HBO Latino | `a201aivottlinear-a.akamaihd.net/OTTB/…/pybcooahnm/…/cenc.mpd` | idem | `440df5a5…` | tidak terbuka |
+| HBO Zone | `…/u7xfabrc5b/…/cenc.mpd` | idem | `0b380bec…` (= KID di PSSH) | tidak terbuka |
+| HBO Vietnam | `s2129134.cdn.mytvnet.vn/pkg20/live_dzones/hbo.smil/manifest.mpd` | PSSH PlayReady/Widevine, `AESCTR` | `09ddfe3d…` | **terbuka** (dikonfirmasi pengguna) |
+| HBO HD | `astatv.karaa.web.id/api/s/956.m3u8` | HLS bersih, tanpa `EXT-X-KEY` | – | **terbuka** |
+
+Kesimpulan: jalur ClearKey di pemutar **tidak** rusak (HBO Vietnam memakai jalur
+yang sama dan tampil). Kerusakannya ada di keenam endpoint Amazon AIV/akamaihd:
+MPD hanya menyediakan lisensi Widevine + PlayReady milik Amazon, sedangkan
+`license_type=org.w3.clearkey` di playlist hanyalah tempelan — pasangan kuncinya
+tidak membuka stream. Tidak ada cara legal maupun teknis membuat browser
+mendekripsi feed berlisensi itu, jadi entri tersebut dibuang, bukan "diperbaiki"
+dengan kunci karangan.
+
+### 6.3 Yang dikerjakan
+
+1. `lib/known-misleading-streams.mjs` — enam stream id AIV/akamaihd keluarga HBO
+   masuk karantina (`HBO_DRM_ONLY_DASH_ID_RE`), sehingga sync katalog berikutnya
+   tidak memunculkannya lagi.
+2. `node scripts/prune-catalog.mjs` → **7 entri** hilang (6 di `geulistv`,
+   1 di `bonetv`); `public/katalog/*.json` dibangun ulang (katalog 5.214 kanal).
+3. Sisa entri HBO di seluruh katalog: **HBO HD** (AstaTV 956, semua playlist) dan
+   **HBO Vietnam** (`bonetv`) — keduanya yang memang bisa dibuka pengguna.
+4. `vercel.json` — cache `/katalog/*` diturunkan dari 1 jam ke 5 menit
+   (`stale-while-revalidate=3600`), supaya perbaikan katalog sampai ke perangkat
+   tanpa menunggu cache lama berjam-jam.
+5. Penjaga regresi:
+   - `catalog-regressions.test.mjs` — kanal bernama HBO tidak boleh memakai
+     `aiv-cdn.net/…/clients/dash/enc/` atau `a201aivottlinear-a.akamaihd.net`,
+     dan feed HBO Vietnam harus tetap ada;
+   - `catalog-identity-audit.test.mjs` — enam URL itu wajib terkarantina,
+     sedangkan entri AIV lain (beIN, FOX Sports, TNT) **tidak** ikut dikarantina
+     karena belum diuji satu per satu.
+
+Hasil: `npm test` **310/310**, `npm run audit:dom` shell 465 (≤ 560),
+`npm run audit:playability` 0 temuan pemblokir, `npm run audit:catalog`
+0 konflik.
+
+### 6.4 Catatan jujur
+
+- Pemutaran di browser tetap tidak bisa diuji di sandbox (Chromium gagal
+  diunduh); bukti di sini adalah isi MPD/PSSH lewat relay yang sama dengan
+  pemutar plus konfirmasi pengguna bahwa HBO HD & HBO Vietnam tampil.
+- `otte.live.fly.ww.aiv-cdn.net` masih dipakai 95 kanal lain (beIN, FOX Sports,
+  TNT, NBA TV, dst.) dengan pola ClearKey serupa. Belum dikarantina massal:
+  butuh uji per kanal. Kalau ada yang juga "Online tapi tidak terbuka", laporkan
+  nama kanalnya dan pola yang sama akan diterapkan.
+- Feed HBO gratis alternatif sudah dicari dan habis: `useetv` (401), `tvprem`
+  (rekaman 2024), `bantel` (403), `onnethn` (encoder berhenti 15:42 UTC),
+  `livedoomovies`/`zaltvplayer` (404), `mytvnet` hanya zona `hbo`.

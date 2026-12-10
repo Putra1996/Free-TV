@@ -22,6 +22,23 @@ test('verified ANTV impostor and a misleading beIN endpoint stay blocked even in
   assert.equal(isKnownMisleadingStreamUrl('https://dens.tv.attacker.example/s/s07/01.m3u8'), false);
   assert.equal(isKnownMisleadingStreamUrl('https://cdn.nng.cloudns.us/live/m3u8/id/other.m3u8'), false);
   assert.equal(isKnownMisleadingStreamUrl('https://cdn.nng.cloudns.us.attacker.example/live/m3u8/id/b630a001384603f.m3u8'), false);
+  // HBO 1/2/Boxing/Comedy/Latino/Zone: playlist mengaku ClearKey, MPD hanya
+  // Widevine + PlayReady (lisensi Amazon) — badge "Online" tapi tidak pernah main.
+  const hboDrmOnly = [
+    'https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/xrs2ntety1/out/v1/31355dd2ffc64c9dae72ac6fc37dde5a/cenc.mpd',
+    'https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/zilmviiwo5/out/v1/fe78320a319045d99299fb05208d90af/cenc.mpd',
+    'https://otte.live.fly.ww.aiv-cdn.net/dub-nitro/live/clients/dash/enc/cmtyd9kpfe/out/v1/813bba04214e4f4dab57f0129365635a/cenc.mpd',
+    'https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/clients/dash/enc/f6ns8qsqde/out/v1/0827e077a8224107a1e6137627cc8198/cenc.mpd',
+    'https://a201aivottlinear-a.akamaihd.net/OTTB/iad-nitro/live/clients/dash/enc/pybcooahnm/out/v1/d5a5fd1cd9074da3b20ebdf8ebfaecb6/cenc.mpd',
+    'https://otte.live.fly.ww.aiv-cdn.net/iad-nitro/live/clients/dash/enc/u7xfabrc5b/out/v1/67371e988d6649afbde43ba1e9747550/cenc.mpd',
+  ];
+  for (const url of hboDrmOnly) assert.equal(isKnownMisleadingStreamUrl(url), true, url);
+  // Entri AIV lain (beIN, FOX Sports, ...) belum diuji satu per satu: jangan
+  // dikarantina massal hanya karena satu keluarga HBO bermasalah.
+  assert.equal(isKnownMisleadingStreamUrl('https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/3ynrpdanq2/out/v1/81fd4c26584044d2b1a1cc5b32fa9af0/cenc.mpd'), false);
+  // Dua feed HBO yang benar-benar diputar pengguna tidak boleh ikut terkarantina.
+  assert.equal(isKnownMisleadingStreamUrl('https://astatv.karaa.web.id/api/s/956.m3u8'), false);
+  assert.equal(isKnownMisleadingStreamUrl('https://s2129134.cdn.mytvnet.vn/pkg20/live_dzones/hbo.smil/manifest.mpd'), false);
   for (const file of fs.readdirSync('public/katalog').filter(name => name.endsWith('.m3u'))) {
     const channels = parseM3U(fs.readFileSync(`public/katalog/${file}`, 'utf8'), { deduplicate: false }).channels;
     assert.equal(channels.some(ch => isKnownMisleadingStreamUrl(ch.url)), false, `${file} contains a known misleading source`);
