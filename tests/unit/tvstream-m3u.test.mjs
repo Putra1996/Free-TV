@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTvstreamPlaylist, wibStamp } from '../../lib/tvstream.mjs';
-import handler, { emptyPlaylist } from '../../api/tvstream.m3u.js';
+import handler from '../../api/tvstream.js';
 
 const kickoff = Date.UTC(2026, 11, 11, 4, 30); // 11 Des 11:30 WIB
 const sample = {
@@ -141,7 +141,13 @@ test('handler tidak pernah membuat aplikasi error ketika situs sumber mati', asy
   } finally {
     globalThis.fetch = originalFetch;
   }
-  const fallback = emptyPlaylist('status 503');
-  assert.equal(fallback.headers.get('x-tivora-error'), 'status 503');
-  assert.equal(fallback.status, 200);
+  const originalStatus = globalThis.fetch;
+  globalThis.fetch = async () => new Response('err', { status: 503 });
+  try {
+    const fallback = await handler(new Request('https://example.test/api/tvstream.m3u'));
+    assert.equal(fallback.status, 200);
+    assert.equal(fallback.headers.get('x-tivora-error'), 'status 503');
+  } finally {
+    globalThis.fetch = originalStatus;
+  }
 });
