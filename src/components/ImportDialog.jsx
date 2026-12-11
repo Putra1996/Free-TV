@@ -3,6 +3,14 @@ import { AlertCircle, ArrowUpRight, Check, ClipboardPaste, Download, FileUp, Lin
 import Modal from './Modal.jsx';
 import { api } from '../lib/library.js';
 import { EXAMPLE_SOURCES, inferCategory, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
+// Live event harian dari tvstreamindonesia.my.id, disajikan sebagai M3U oleh
+// /api/tvstream.m3u di deployment Vercel (lihat lib/tvstream.mjs). URL ditulis
+// langsung di sini supaya buildernya tidak ikut ke chunk eager.
+const LIVE_EVENT_FEED = {
+  name: 'Live Event TVStream',
+  repoTag: 'TVStream',
+  url: 'https://free-tv-seven.vercel.app/api/tvstream.m3u',
+};
 
 export default function ImportDialog({ onClose, onImported, onLoadRecommendedPack, initialSource }) {
   const [tab, setTab] = useState(initialSource?.tab || 'url');
@@ -108,7 +116,7 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
       {tab === 'url' ? <>
         <label className="field-label" htmlFor="playlist-url">URL playlist</label>
         <div key="url-entry" className="input-with-icon"><Link2 size={18} /><input id="playlist-url" data-autofocus className="form-input" value={url} onChange={event => setUrl(event.target.value)} onBlur={() => { if (url.trim()) setUrl(sanitizePlaylistUrlInput(url)); }} placeholder="https://contoh.com/playlist.m3u8 atau .../get.php" autoComplete="off" spellCheck={false} disabled={busy} required /></div>
-        <p className="field-hint">Mendukung M3U, M3U8, tautan `.php`, shortlink, dan Xtream `m3u_plus`.</p>
+        <p className="field-hint">Mendukung M3U, M3U8, `.php`, shortlink & Xtream `m3u_plus`.</p>
         <div className="example-sources">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
             <p style={{ margin: 0 }}>REPO TERINTEGRASI & PLAYLIST PILIHAN</p>
@@ -118,7 +126,7 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
               </button>
             )}
           </div>
-          {EXAMPLE_SOURCES.map(source => <button key={source.url} type="button" disabled={busy} onClick={() => { setUrl(source.url); setName(source.name); setError(''); setProtectedDownloadUrl(''); }}><span className="example-source-icon"><ListVideo size={17} /></span><span><b>{source.name}{source.repoTag && <em className="repo-mini-badge">{source.repoTag}</em>}</b><small>{source.description || 'Playlist M3U / M3U8'}</small></span><ArrowUpRight size={16} /></button>)}
+          {[...EXAMPLE_SOURCES, LIVE_EVENT_FEED].map(source => <button key={source.url} type="button" disabled={busy} onClick={() => { setUrl(source.url); setName(source.name); setError(''); setProtectedDownloadUrl(''); }}><span className="example-source-icon"><ListVideo size={17} /></span><span><b>{source.name}{source.repoTag && <em className="repo-mini-badge">{source.repoTag}</em>}</b><small>{source.description || 'Playlist M3U / M3U8'}</small></span><ArrowUpRight size={16} /></button>)}
         </div>
       </> : tab === 'file' ? <>
         <label className="field-label">File playlist</label>
