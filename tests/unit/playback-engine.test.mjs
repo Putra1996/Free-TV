@@ -698,3 +698,23 @@ test('penyegaran playlist hanya untuk kegagalan segmen setelah manifest terbaca'
     assert.equal(engine.refreshLivePlaylist(pipeline, { details: 'fragLoadError', response: { code: 404 } }, 404), true);
   } finally { engine.dispose(); }
 });
+
+test('anggaran pemulihan habis: pipeline dibangun ulang sekali, lalu gagal jujur (tidak diam di 3/3)', async () => {
+  const { engine } = harness();
+  try {
+    engine.switch(channel('sctv'), {});
+    await delay(30);
+    const pipeline = engine.current;
+    pipeline.manifestParsed = true;
+    const now = engine.now();
+    pipeline.context.recoveryTimes = [now, now, now];
+    engine.networkFailure(pipeline, { details: 'fragLoadError', response: { code: 0 } });
+    await delay(80);
+    assert.notEqual(engine.state.status, 'error', 'tidak langsung dimatikan');
+    assert.equal(FakeHls.instances.length, 2, 'satu pembangunan ulang penuh dengan sesi baru');
+    engine.networkFailure(engine.current, { details: 'fragLoadError', response: { code: 0 } });
+    await delay(80);
+    assert.equal(engine.state.status, 'error', 'berakhir pada pesan yang punya tombol coba lagi');
+    assert.match(engine.state.error, /Coba lagi|server lain/i);
+  } finally { engine.dispose(); }
+});

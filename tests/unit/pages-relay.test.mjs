@@ -379,3 +379,37 @@ test('host relay-only yang menolak permintaan langsung tidak dicoba ulang untuk 
   assert.equal(requests.length, 1, 'origin yang menolak langsung diingat, bukan diulang tiap segmen');
   assert.match(requests[0], /^https:\/\/free-tv-seven\.vercel\.app\/api\/relay\?/, 'segmen langsung ke relay cadangan');
 }));
+
+test('relay yang ditolak penyedia untuk satu host dilewati sementara untuk host itu saja', async () => withPages(async () => {
+  const oxygen = 'https://cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8';
+  const other = 'https://cdn1-reg3.mm.oxygen.id/hls/sctv/index.m3u8';
+  const requests = [];
+  const fakeFetch = async url => {
+    const href = String(url);
+    requests.push(href);
+    if (href.startsWith(relay)) {
+      const target = new URL(href).searchParams.get('url');
+      if (target === oxygen) return new Response('diblokir penyedia', { status: 403 });
+      return new Response(live, { headers: { 'content-type': 'application/vnd.apple.mpegurl', 'x-final-url': target } });
+    }
+    throw new TypeError('CORS blocked');
+  };
+
+  await assert.rejects(
+    () => fetchResourceViaBridge(oxygen, { fetchImpl: fakeFetch, expectManifest: true }),
+    /diblokir|Status sumber 403|tidak dapat/i,
+  );
+  assert.ok(requests.some(url => url.startsWith(relay)), 'relay dicoba pada percobaan pertama');
+
+  // Percobaan kedua untuk host yang sama tidak boleh mengulang relay yang sama:
+  // penyedia memblokir rentang IP-nya, mengulang hanya membuang waktu.
+  requests.length = 0;
+  await assert.rejects(() => fetchResourceViaBridge(oxygen, { fetchImpl: fakeFetch, expectManifest: true }));
+  const repeatedRelay = requests.filter(url => url.startsWith(relay) && new URL(url).searchParams.get('url') === oxygen);
+  assert.deepEqual(repeatedRelay, [], 'relay yang diblokir untuk host ini tidak diulang');
+
+  // Host lain tetap memakai relay tersebut: blokir bersifat per host.
+  requests.length = 0;
+  const bridged = await fetchResourceViaBridge(other, { fetchImpl: fakeFetch, expectManifest: true });
+  assert.equal(bridged.via, 'edge-relay');
+}));

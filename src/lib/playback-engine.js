@@ -414,6 +414,7 @@ export class PlaybackEngine {
     }
     pipeline.videoWaitSince = null;
     pipeline.missingVideo = false;
+    pipeline.context.hardRebuild = false;
     clearTimeout(pipeline.startupTimer);
     if (pipeline.stallAt !== null) { pipeline.context.metrics.rebufferMs += this.now() - pipeline.stallAt; pipeline.stallAt = null; }
     if (!pipeline.hasPlayed) {
@@ -879,13 +880,17 @@ export class PlaybackEngine {
     if (this.refreshLivePlaylist(pipeline, data, status)) return;
     if ([401, 403, 404, 410, 429].includes(status) && !pipeline.conversion) {
       this.fail(pipeline, status === 403 || status === 429
-        ? `Penyedia menolak sementara (${status}). Tunggu atau pilih server lain.`
+        ? `Penyedia menolak (${status}). Tunggu atau pilih server lain.`
         : message);
       return;
     }
     if (globalThis.navigator?.onLine === false) { this.emit({ status: 'recovering', online: false, notice: 'Menunggu koneksi internet…' }); return; }
     if (!this.recoveryAllowed(pipeline.context)) {
-      this.fail(pipeline, pipeline.source?.direct ? message : 'Sumber tetap terputus setelah 3 upaya pemulihan. Coba lagi atau pilih channel lain.');
+      // Anggaran habis: bangun ulang pipeline sekali lewat modul ringan, lalu
+      // berakhir di pesan jujur — bukan diam di hitungan "upaya 3/3".
+      import('./recovery-restart.js')
+        .then(module => module.restart(this, pipeline, message))
+        .catch(() => this.fail(pipeline, message));
       return;
     }
     const delay = Math.min(3000, 750 * 2 ** (pipeline.context.recoveryTimes.length - 1));
