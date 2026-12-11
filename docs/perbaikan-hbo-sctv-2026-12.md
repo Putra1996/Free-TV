@@ -269,3 +269,70 @@ bukti di sini adalah struktur playlist Oxygen lewat relay, perilaku kode pada
 simulasi hls.js, dan laporan pengguna. Kalau setelah ini masih "kambuh", kemungkinan
 berikutnya adalah pembatasan IP oleh Oxygen (`lancartech-status/banned`) yang
 butuh penanganan terpisah.
+
+## 9. Tindak lanjut: berhenti di "Menyambungkan kembali · upaya 3/3"
+
+Bukti pengguna setelah rilis 8: SCTV HD Oxygen Reg2 berhenti dengan video beku dan
+overlay "Menyambungkan kembali… upaya 3/3". Artinya siaran **tidak** dimatikan
+(perbaikan 8 bekerja), tetapi pemulihan berhenti di hitungan ketiga dan tidak pernah
+berubah lagi.
+
+### 9.1 Sebab
+
+1. `recoveryAllowed()` memakai anggaran 3 upaya / 60 detik. Setelah anggaran habis,
+   `networkFailure()` langsung `fail()`. Masalahnya: kalau `hls.js` tidak lagi
+   memancarkan event error (umum setelah `startLoad(-1)` tidak menemukan live edge),
+   tidak ada kode yang memanggil `fail()` — status tertahan di `recovering` dengan
+   hitungan 3/3 selamanya. Inilah yang terlihat sebagai video beku.
+2. Jalur `refreshLivePlaylist` hanya menangani status 404 dan 403/429 pada
+   `fragLoadError`. Kegagalan jaringan berstatus `0` (`fragLoadError` tanpa kode
+   HTTP, timeout segmen) jatuh ke jalur pemulihan umum dan menghabiskan anggaran
+   lebih cepat tanpa menyegarkan playlist.
+3. `orderedGateways()` tidak mengingat bahwa sebuah relay baru saja **ditolak
+   penyedia untuk host tertentu**. Worker Cloudflare dan fungsi Vercel memakai
+   rentang IP berbeda; Oxygen memblokir salah satunya secara bergiliran, sehingga
+   permintaan berikutnya mengulang jalur yang sama dan gagal dengan pola yang sama.
+
+### 9.2 Perbaikan
+
+- `src/lib/recovery-restart.js` (modul malas, di luar chunk `Player`):
+  saat anggaran habis, satu **pembangunan ulang penuh** dilakukan — instance
+  hls.js dibuang, sesi/playlist baru dibuat lewat `startHlsPipeline`. Pengawas
+  waktu 12 detik memastikan bila siaran tetap tidak berjalan, status berubah
+  menjadi `error` dengan pesan jujur, sehingga tombol **Coba lagi**,
+  **Server cadangan**, dan **Channel lain** muncul. Tidak ada lagi diam di 3/3.
+- Bendera `context.hardRebuild` direset begitu siaran benar-benar berjalan
+  (`confirmPlaying`), jadi pemulihan berikutnya tetap mendapat satu kesempatan
+  bangun ulang.
+- `src/lib/https-relay.js`: cooldown **per pasangan relay + host** selama 3 menit
+  saat relay menerima 401/402/403/429. `orderedGateways()` melewati pasangan itu
+  untuk host tersebut saja, lalu kembali memakainya setelah cooldown habis atau
+  halaman dimuat ulang. `resetRelayState()` ikut membersihkannya. Relay `custom`
+  dan relay ekstra milik pengguna tidak disaring — konfigurasi eksplisit pengguna
+  tidak boleh diam-diam dilewati.
+
+### 9.3 Penjaga regresi
+
+- `tests/unit/playback-engine.test.mjs`: anggaran habis → pipeline dibangun ulang
+  sekali (instance hls kedua) dan tidak langsung `error`; kegagalan berikutnya
+  berakhir `error` dengan pesan yang menawarkan Coba lagi/server lain.
+- `tests/unit/pages-relay.test.mjs`: relay yang menerima 403 untuk host Oxygen
+  tidak dicoba ulang untuk host itu, sementara host Oxygen lain tetap memakai relay
+  yang sama (blokir bersifat per host, bukan mematikan relay global).
+
+### 9.4 Verifikasi
+
+- `npm test` **317/317** lulus.
+- `npm run audit:dom` shell 465 elemen (kartu ≤15, varian ≤23) → OK.
+- `npm run audit:playability` 0 pemblokir; `audit:catalog` 5226 entri, 0 konflik.
+- `Player-*.js` 81.910 byte (< 80 KB), bundel eager 147.443 byte gzip
+  (< 144 KB). **Sisa margin hanya belasan byte** — penambahan logika pemutar
+  berikutnya wajib lewat modul malas seperti `recovery-restart.js`.
+
+### 9.5 Batasan jujur
+
+Pemutaran nyata tidak diuji di sandbox (unduhan Chromium gagal). Yang terbukti:
+playlist Oxygen bergulir lewat Worker/Vercel (HTTP 200, `MEDIA-SEQUENCE` naik),
+segmen di-rewrite ke Worker, dan perilaku pemulihan pada simulasi hls.js. Kalau
+Oxygen memblokir **semua** relay sekaligus, hasilnya kini pesan jujur + tombol
+pindah server, bukan pemulihan otomatis — itu batas penyedia, bukan bug pemutar.

@@ -100,6 +100,13 @@ let preferredManifestGatewayId = 'allorigins';
 let preferredSegmentGatewayId = 'allorigins';
 let pagesRelayEnabledInMemory = true;
 const segmentBlockedGateways = new Set();
+// Penyedia bisa menolak satu relay untuk host tertentu saja (Worker Cloudflare
+// dan fungsi Vercel memakai rentang IP berbeda). Tanpa cooldown per pasangan
+// relay+origin, permintaan berikutnya mengulang jalur yang baru saja diblokir —
+// inilah "sudah jalan lalu mati" pada SCTV.
+const relayCooldown = new Map();
+const relayBlocked = (id, origin) => (relayCooldown.get(`${id}|${origin}`) || 0) > Date.now();
+const blockRelay = (id, origin) => relayCooldown.set(`${id}|${origin}`, Date.now() + 18e4);
 const corsBlockedOrigins = new Set();
 // Origins where a direct (tanpa relay) fetch already succeeded — dipakai untuk
 // melewati relay pada host yang sebenarnya bisa diputar langsung.
@@ -178,6 +185,7 @@ function resetRelayState() {
   preferredManifestGatewayId = 'allorigins';
   preferredSegmentGatewayId = 'allorigins';
   segmentBlockedGateways.clear();
+  relayCooldown.clear();
   corsBlockedOrigins.clear();
   directOkOrigins.clear();
   for (const id of Object.keys(relayDownUntil)) delete relayDownUntil[id];
@@ -461,6 +469,9 @@ function appendCustomRelayHeaders(baseBuiltUrl, upstreamHeaders, { rewrite = fal
 export function orderedGateways({ binary = false, upstreamHeaders = null, targetProtocol = '', targetUrl = '', rewrite = false, includePublicGateways = true } = {}) {
   const custom = getCustomRelayUrl();
   const edgeRelay = resolveEdgeRelayUrl(targetUrl);
+  let targetOrigin = '';
+  try { targetOrigin = targetUrl ? new URL(targetUrl).origin : ''; } catch {}
+  const usable = id => !relayBlocked(id, targetOrigin);
   const capableEntries = [];
   if (custom && /^https?:\/\//i.test(custom)) {
     capableEntries.push({
@@ -475,7 +486,7 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
       },
     });
   }
-  if (edgeRelay && !segmentBlockedGateways.has('edge-relay')) {
+  if (edgeRelay && !segmentBlockedGateways.has('edge-relay') && usable('edge-relay')) {
     // Di deployment Vercel, relay same-origin hanyalah cadangan: beri proxy=1 agar
     // fungsi edge tidak mengalihkan permintaan balik ke Worker yang sedang gagal.
     const standby = edgeRelay === getSameOriginEdgeRelayUrl() ? '&proxy=1' : '';
@@ -502,6 +513,7 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
     if (binary && gw.textOnly) return false;
     if (targetProtocol === 'https:' && gw.httpsCapable === false) return false;
     if (binary && segmentBlockedGateways.has(gw.id)) return false;
+    if (!usable(gw.id)) return false;
     return true;
   });
   const sorted = [...available].sort((a, b) => (a.id === preferredId ? -1 : b.id === preferredId ? 1 : 0));
@@ -669,6 +681,9 @@ export async function fetchResourceViaBridge(rawUrl, {
         if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && [401, 402, 403, 429].includes(response.status)) {
           const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol, targetUrl: parsed.href }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
+        }
+        if (candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && [401, 402, 403, 429].includes(response.status)) {
+          blockRelay(candidate.id, parsed.origin);
         }
         lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status, via: candidate.id });
         if ((candidate.id === 'direct' || candidate.id === 'https-upgrade')
@@ -901,7 +916,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
         }
 
         if (communityFeed && !isCommunityEventSource(resolvedUrl)) {
-          throw new Error('Sumber acara komunitas mengalihkan ke alamat yang tidak dikenal.');
+          throw new Error('Sumber komunitas mengalihkan ke alamat tak dikenal.');
         }
         const unwrapped = unwrapPlaylistPayload(rawText);
         if (isRecognizedPlaylist(unwrapped)) {
@@ -960,7 +975,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
   if (signal?.aborted) throw Object.assign(new Error('Permintaan dibatalkan.'), { name: 'AbortError' });
 
   if (communityFeed) {
-    throw new Error('Playlist acara komunitas tidak dapat diambil langsung. Coba lagi nanti.');
+    throw new Error('Playlist komunitas tidak dapat diambil. Coba lagi nanti.');
   }
   if (sawHtmlBlock || lastError?.status === 403 || lastError?.status === 401) {
     throw Object.assign(
