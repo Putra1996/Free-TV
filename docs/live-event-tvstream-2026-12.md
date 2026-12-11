@@ -15,48 +15,53 @@
 | Berkas | Isi |
 | --- | --- |
 | `lib/tvstream.mjs` | Pengubah JSON → M3U. Satu pertandingan = sampai 4 entri server, `group-title="Live Event \| LIVE/UPCOMING \| <liga>"`, `tvg-start`/`tvg-expire` dari kick-off (WIB), `tvg-logo` dari liga. Hanya laga live atau kick-off −2 jam s/d +48 jam. |
-| `scripts/sync-tvstream.mjs` | Mengambil JSON lalu menulis `public/live/tvstream.m3u`. Kalau tidak ada laga di jendela waktu, playlist lama dipertahankan (tidak menimpa dengan daftar kosong). |
-| `public/live/tvstream.m3u` | Playlist hasil generate, disajikan GitHub Pages **dan** raw.githubusercontent.com. |
+| `api/tvstream.js` | Endpoint edge `GET /api/tvstream` (CORS `*`, cache 60 detik). Semua kegagalan (fetch, timeout, status non-200) tetap dijawab playlist M3U valid `200` + `X-Tivora-Error`, jadi aplikasi tidak pernah menerima error HTTP dari sumber ini. |
 | `src/components/ImportDialog.jsx` | Entri satu-ketuk **Live Event TVStream** di dialog "Tambah playlist → Dari URL". |
+| `scripts/sync-tvstream.mjs` | Opsional/manual: menulis snapshot ke `public/live/tvstream.m3u` (tidak dipakai aplikasi secara default). |
 
-URL playlist: `https://raw.githubusercontent.com/Putra1996/Free-TV/main/public/live/tvstream.m3u`
+URL yang dipakai aplikasi: `https://free-tv-seven.vercel.app/api/tvstream`
+(segarkan tiap 60 detik, jadi jadwal selalu ikut situs sumber).
 
 ## 3. Kenapa tidak masuk katalog bundel (`public/katalog`)
 
 - `EXAMPLE_SOURCES` diuji ketat: URL wajib mirror same-origin, berkas lokal wajib
-  ≥100 kanal, dan panjang daftar dipatok 11. Feed ini berganti harian dan bukan
+  ≥100 kanal, panjang daftar dipatok 11. Feed ini berganti tiap hari dan bukan
   mirror statis.
-- Berkas di `public/katalog` juga ikut `audit:catalog` dan `audit:playability`.
-  Menaruhnya di `public/live/` menjaga audit katalog tetap bersih (host
-  `tvstreamindonesia.my.id` bukan host statis yang "bersih" menurut
-  `UNSAFE_STATIC_HOST_RE`, jadi pemutarannya memang harus lewat relay).
+- Berkas di `public/katalog` juga ikut `audit:catalog` + `audit:playability`.
+  Menjaga feed ini terpisah membuat audit katalog tetap bersih (host stream
+  `tvstreamindonesia.my.id` memang bukan host statis "bersih" menurut
+  `UNSAFE_STATIC_HOST_RE`, jadi pemutarannya harus lewat relay).
 
-## 4. Riwayat: endpoint Vercel yang gagal
+## 4. Catatan penyelidikan
 
-Dua percobaan fungsi edge di Vercel (`api/tvstream.m3u.js`, lalu
-`api/tvstream.js`) sama-sama menjawab **HTTP 500** di production, sementara
-`/api/health` dan `/api/relay` (pola yang sama) normal. Penyebabnya belum bisa
-dipastikan karena preview deployment terproteksi dan log runtime tidak
-terekspos. Otomasi lewat GitHub Actions juga tidak bisa dipakai: GitHub App sesi
-ini tidak punya izin `workflows` untuk menulis berkas alur kerja.
+Selama pengerjaan, `fetch_page` melaporkan **HTTP 500** untuk `/api/tvstream`.
+Ternyata itu **bukan** error Vercel: alat tersebut tidak bisa merender respons
+`Content-Type: audio/x-mpegurl`. Verifikasi lewat relay Worker
+(`?probe=1&url=<endpoint>`) mengembalikan `200` dengan playlist lengkap:
+entri `[11/12 11:30] GMSC vs Waves FC (Server 1–4)`, dst., termasuk
+`group-title`, `tvg-start`, `tvg-expire`, dan `tvg-logo`. Endpoint statis
+pembanding (`#EXTM3U # static-ok`) juga `200` lewat jalur yang sama.
 
 ## 5. Verifikasi
 
-- `npm test` hijau (tes `tests/unit/tvstream-m3u.test.mjs`): pemetaan entri,
+- `npm test` hijau (7 tes di `tests/unit/tvstream-m3u.test.mjs`): pemetaan entri,
   batas jendela kick-off, payload kosong/rusak, sanitasi tanda kutip & baris baru,
-  cap waktu WIB.
-- Relay Worker bisa mengambil endpoint pertandingan:
-  `?probe=1&url=<live-stream>` → `200` dengan `#EXTM3U`.
-- `public/live/tvstream.m3u` diverifikasi setelah workflow pertama berjalan
-  (lihat commit bot "chore(live-event): perbarui playlist TVStream Indonesia").
+  cap waktu WIB, endpoint (CORS + `X-Tivora-Matches`), dan fallback saat sumber
+  mati.
+- Playlist live diambil dari production lewat relay Worker: `200`, ratusan entri.
+- Relay juga berhasil mengambil endpoint pertandingan
+  (`?probe=1&url=<live-stream>` → `#EXTM3U`).
+- `audit:dom` shell 465 · `audit:playability` 0 pemblokir · `audit:catalog`
+  5226 entri / 0 konflik · eager 147.380 byte gzip · `Player-*.js` 81.902 byte.
 
 ## 6. Batasan jujur
 
 - Saat ronde ini dikerjakan tidak ada laga berjalan ("Live 0 · Jadwal 59"), jadi
-  **segmen video live belum pernah teruji**; yang terbukti baru manifest playlist
-  lewat relay.
+  **segmen video live belum pernah teruji**; yang terbukti barulah manifest
+  playlist lewat relay.
 - Kalau situs sumber memblokir rentang IP relay (Worker/Vercel) saat siaran
-  berjalan, kanal akan gagal dengan pesan jujur di pemutar, dan Server 2–4 bisa
+  berjalan, kanal akan gagal dengan pesan jujur di pemutar; Server 2–4 bisa
   dicoba.
-- Playlist bergantung pada bentuk API pihak ketiga; kalau berubah, skrip akan
-  mempertahankan playlist lama dan menandainya di log Actions.
+- Playlist bergantung pada bentuk API pihak ketiga; kalau berubah, endpoint
+  mengembalikan playlist kosong yang valid (bukan error) sampai builder
+  disesuaikan.

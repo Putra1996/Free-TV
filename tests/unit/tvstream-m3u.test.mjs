@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTvstreamPlaylist, wibStamp } from '../../lib/tvstream.mjs';
+import handler from '../../api/tvstream.js';
 
 const kickoff = Date.UTC(2026, 11, 11, 4, 30); // 11 Des 11:30 WIB
 const sample = {
@@ -111,4 +112,31 @@ test('nama dengan tanda kutip atau baris baru tidak merusak atribut M3U', () => 
 test('cap waktu WIB dihitung dari UTC+7', () => {
   assert.equal(wibStamp(Date.UTC(2026, 11, 11, 4, 30)), '11/12 11:30 WIB');
   assert.equal(wibStamp(Date.UTC(2026, 11, 11, 17, 5)), '12/12 00:05 WIB');
+});
+
+test('endpoint /api/tvstream menjawab M3U dengan CORS dan jumlah pertandingan', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify(sample), { status: 200 });
+  try {
+    const response = await handler(new Request('https://example.test/api/tvstream'));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), '*');
+    assert.equal(response.headers.get('x-tivora-matches'), '5');
+    assert.match(await response.text(), /#EXTINF:-1 tvg-id="match-soon_srv1"/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('endpoint tetap 200 + M3U valid ketika sumber mati', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new TypeError('down'); };
+  try {
+    const response = await handler(new Request('https://example.test/api/tvstream'));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('x-tivora-error'), 'fetch gagal');
+    assert.equal((await response.text()).startsWith('#EXTM3U'), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
