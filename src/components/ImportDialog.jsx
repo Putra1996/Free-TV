@@ -13,7 +13,7 @@ const LIVE_EVENT_FEED = {
 const ETV_FEED = {
   name: '1TV ETV Lite',
   repoTag: '1TV',
-  url: 'https://nonton.mcmc.my.id/playlist.m3u',
+  url: 'https://free-tv-seven.vercel.app/api/mcmc',
 };
 
 export default function ImportDialog({ onClose, onImported, onLoadRecommendedPack, initialSource }) {
