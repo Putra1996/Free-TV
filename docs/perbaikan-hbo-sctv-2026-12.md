@@ -336,3 +336,45 @@ playlist Oxygen bergulir lewat Worker/Vercel (HTTP 200, `MEDIA-SEQUENCE` naik),
 segmen di-rewrite ke Worker, dan perilaku pemulihan pada simulasi hls.js. Kalau
 Oxygen memblokir **semua** relay sekaligus, hasilnya kini pesan jujur + tombol
 pindah server, bukan pemulihan otomatis — itu batas penyedia, bukan bug pemutar.
+
+## 10. Koreksi: cooldown relay per host dibatalkan
+
+Rilis #79 menambahkan cooldown **per pasangan relay + host**: relay yang menjawab
+401/402/403/429 untuk sebuah origin *dilewati* selama 3 menit. Laporan pengguna
+setelah rilis itu: SCTV tampil **offline dan tidak bisa diputar**.
+
+### 10.1 Sebab
+
+pemeriksaan status channel (`probeStreamViaBridge`) memakai
+`fetchResourceViaBridge` → `orderedGateways()`. Ketika satu relay (mis. Worker
+Cloudflare) sekali saja menjawab 403 untuk host Oxygen, relay itu **dihapus** dari
+daftar kandidat untuk host tersebut. Kalau jalur lain (langsung/CORS, gateway
+publik) juga tidak tersedia, daftar kandidat menjadi kosong → pemeriksaan status
+gagal → channel ditandai `offline`, dan percobaan putar berikutnya juga gagal
+sebelum sempat menyentuh segmen.
+
+Kesalahannya ada pada keputusan **membuang** jalur, bukan pada idenya
+"jangan mengulang jalur yang baru ditolak".
+
+### 10.2 Tindakan
+
+- Seluruh perubahan cooldown di `src/lib/https-relay.js` **dikembalikan** ke
+  perilaku sebelum #79 (perilaku yang sama dengan rilis #78). Tidak ada jalur yang
+  dihapus dari daftar kandidat; `segmentBlockedGateways` yang lama tetap memakai
+  penjaga `otherBinaryAvailable` sehingga jalur terakhir tidak pernah dibuang.
+- Perbaikan pemulihan di sisi pemutar (bagian 9) **dipertahankan**: anggaran habis
+  → satu pembangunan ulang → bila tetap gagal, pesan jujur + tombol Coba lagi /
+  Server cadangan / Channel lain. Pengawas waktunya dilonggarkan dari 12 ke 18 detik.
+- Bendera `hardRebuild` dipindah dari `context` ke objek `pipeline` supaya tidak
+  bergantung pada `context` yang mungkin tidak ada pada jalur tertentu.
+
+### 10.3 Pelajaran
+
+Heuristik urutan relay hanya boleh **menurunkan prioritas**, tidak boleh
+mengurangi daftar kandidat, dan tidak boleh memengaruhi probe status: probe yang
+gagal berarti channel tampak "offline" padahal penyedianya hidup. Setiap
+perubahan semacam ini harus diuji lewat `probeStreamViaBridge`, bukan hanya
+`fetchResourceViaBridge`.
+
+Anggaran ukuran setelah koreksi: `Player-*.js` 81.902 byte (< 80 KB), eager
+147.370 byte gzip (< 144 KB), `npm test` **316/316**.

@@ -414,7 +414,7 @@ export class PlaybackEngine {
     }
     pipeline.videoWaitSince = null;
     pipeline.missingVideo = false;
-    pipeline.context.hardRebuild = false;
+    pipeline.hardRebuild = false;
     clearTimeout(pipeline.startupTimer);
     if (pipeline.stallAt !== null) { pipeline.context.metrics.rebufferMs += this.now() - pipeline.stallAt; pipeline.stallAt = null; }
     if (!pipeline.hasPlayed) {
