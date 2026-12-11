@@ -122,7 +122,8 @@ test('endpoint /api/tvstream menjawab M3U dengan CORS dan jumlah pertandingan', 
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('access-control-allow-origin'), '*');
     assert.equal(response.headers.get('x-tivora-matches'), '5');
-    assert.match(await response.text(), /#EXTINF:-1 tvg-id="match-soon_srv1"/);
+    // Laga berstatus live selalu masuk, tidak bergantung jam saat tes berjalan.
+    assert.match(await response.text(), /#EXTINF:-1 tvg-id="match-live_srv1"/);
   } finally {
     globalThis.fetch = originalFetch;
   }

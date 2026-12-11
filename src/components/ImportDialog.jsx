@@ -3,13 +3,17 @@ import { AlertCircle, ArrowUpRight, Check, ClipboardPaste, Download, FileUp, Lin
 import Modal from './Modal.jsx';
 import { api } from '../lib/library.js';
 import { EXAMPLE_SOURCES, inferCategory, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
-// Live event harian dari tvstreamindonesia.my.id, disajikan sebagai M3U oleh
-// Disajikan endpoint edge /api/tvstream (lihat lib/tvstream.mjs). URL ditulis
-// langsung di sini supaya buildernya tidak ikut ke chunk eager.
+// Feed tambahan di luar EXAMPLE_SOURCES (yang diuji dengan panjang tetap).
+// URL ditulis langsung supaya builder/lib-nya tidak ikut ke chunk eager.
 const LIVE_EVENT_FEED = {
   name: 'Live Event TVStream',
   repoTag: 'TVStream',
   url: 'https://free-tv-seven.vercel.app/api/tvstream',
+};
+const ETV_FEED = {
+  name: '1TV ETV Lite',
+  repoTag: '1TV',
+  url: 'https://nonton.mcmc.my.id/playlist.m3u',
 };
 
 export default function ImportDialog({ onClose, onImported, onLoadRecommendedPack, initialSource }) {
@@ -126,7 +130,7 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
               </button>
             )}
           </div>
-          {[...EXAMPLE_SOURCES, LIVE_EVENT_FEED].map(source => <button key={source.url} type="button" disabled={busy} onClick={() => { setUrl(source.url); setName(source.name); setError(''); setProtectedDownloadUrl(''); }}><span className="example-source-icon"><ListVideo size={17} /></span><span><b>{source.name}{source.repoTag && <em className="repo-mini-badge">{source.repoTag}</em>}</b><small>{source.description || 'Playlist M3U / M3U8'}</small></span><ArrowUpRight size={16} /></button>)}
+          {[...EXAMPLE_SOURCES, LIVE_EVENT_FEED, ETV_FEED].map(source => <button key={source.url} type="button" disabled={busy} onClick={() => { setUrl(source.url); setName(source.name); setError(''); setProtectedDownloadUrl(''); }}><span className="example-source-icon"><ListVideo size={17} /></span><span><b>{source.name}{source.repoTag && <em className="repo-mini-badge">{source.repoTag}</em>}</b><small>{source.description || 'Playlist M3U / M3U8'}</small></span><ArrowUpRight size={16} /></button>)}
         </div>
       </> : tab === 'file' ? <>
         <label className="field-label">File playlist</label>
