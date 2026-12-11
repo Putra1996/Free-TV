@@ -16,7 +16,6 @@
 | --- | --- |
 | `lib/tvstream.mjs` | Pengubah JSON → M3U. Satu pertandingan = sampai 4 entri server, `group-title="Live Event \| LIVE/UPCOMING \| <liga>"`, `tvg-start`/`tvg-expire` dari kick-off (WIB), `tvg-logo` dari liga. Hanya laga live atau kick-off −2 jam s/d +48 jam. |
 | `scripts/sync-tvstream.mjs` | Mengambil JSON lalu menulis `public/live/tvstream.m3u`. Kalau tidak ada laga di jendela waktu, playlist lama dipertahankan (tidak menimpa dengan daftar kosong). |
-| `.github/workflows/live-events-tvstream.yml` | Menjalankan skrip tiap 15 menit (`workflow_dispatch` juga tersedia) dan meng-commit hasilnya bila berubah. |
 | `public/live/tvstream.m3u` | Playlist hasil generate, disajikan GitHub Pages **dan** raw.githubusercontent.com. |
 | `src/components/ImportDialog.jsx` | Entri satu-ketuk **Live Event TVStream** di dialog "Tambah playlist → Dari URL". |
 
@@ -34,11 +33,12 @@ URL playlist: `https://raw.githubusercontent.com/Putra1996/Free-TV/main/public/l
 
 ## 4. Riwayat: endpoint Vercel yang gagal
 
-Percobaan pertama memakai fungsi edge `api/tvstream` di Vercel. Di production
-endpoint itu menjawab **HTTP 500** dan penyebabnya tidak bisa dibaca dari luar
-(preview deployment terproteksi, log runtime tidak terekspos). Fungsi itu
-**dihapus** dan diganti jalur statis + GitHub Actions di atas, yang bisa
-diverifikasi langsung dari berkas hasil generate.
+Dua percobaan fungsi edge di Vercel (`api/tvstream.m3u.js`, lalu
+`api/tvstream.js`) sama-sama menjawab **HTTP 500** di production, sementara
+`/api/health` dan `/api/relay` (pola yang sama) normal. Penyebabnya belum bisa
+dipastikan karena preview deployment terproteksi dan log runtime tidak
+terekspos. Otomasi lewat GitHub Actions juga tidak bisa dipakai: GitHub App sesi
+ini tidak punya izin `workflows` untuk menulis berkas alur kerja.
 
 ## 5. Verifikasi
 
