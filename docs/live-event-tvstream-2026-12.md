@@ -15,11 +15,11 @@ Karena itu ditambahkan dua hal:
 | Berkas | Isi |
 | --- | --- |
 | `lib/tvstream.mjs` | Pengubah JSON → M3U. Satu pertandingan = sampai 4 entri server, `group-title="Live Event \| LIVE/UPCOMING \| <liga>"`, `tvg-start`/`tvg-expire` dari jam kick-off (WIB), `tvg-logo` dari liga. Hanya pertandingan live atau kick-off dalam ±2 jam ke belakang s/d 48 jam ke depan. |
-| `api/tvstream.m3u.js` | Endpoint edge Vercel `GET /api/tvstream.m3u` yang mengambil JSON lalu menyajikan M3U (`Cache-Control: s-maxage=60`). CORS `*` supaya bisa dibaca aplikasi di GitHub Pages. Kalau situs sumber mati, yang dikembalikan tetap playlist M3U valid (kosong) plus header `X-Tivora-Error` — aplikasi tidak ikut error. |
+| `api/tvstream.js` | Endpoint edge Vercel `GET /api/tvstream` yang mengambil JSON lalu menyajikan M3U (`Cache-Control: s-maxage=60`). CORS `*` supaya bisa dibaca aplikasi di GitHub Pages. Kalau situs sumber mati, yang dikembalikan tetap playlist M3U valid (kosong) plus header `X-Tivora-Error` — aplikasi tidak ikut error. |
 
 Di aplikasi, feed ini muncul di dialog **Tambah playlist → Dari URL** sebagai
 entri **Live Event TVStream**, satu ketuk untuk memasukkan
-`https://free-tv-seven.vercel.app/api/tvstream.m3u` sebagai sumber.
+`https://free-tv-seven.vercel.app/api/tvstream` sebagai sumber.
 
 ## 2. Kenapa tidak otomatis masuk katalog bundel
 
