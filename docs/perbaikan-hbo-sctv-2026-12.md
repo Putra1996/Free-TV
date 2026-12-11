@@ -378,3 +378,33 @@ perubahan semacam ini harus diuji lewat `probeStreamViaBridge`, bukan hanya
 
 Anggaran ukuran setelah koreksi: `Player-*.js` 81.902 byte (< 80 KB), eager
 147.370 byte gzip (< 144 KB), `npm test` **316/316**.
+
+---
+
+## 11. Audit liveness varian SCTV (11 Des 2026)
+
+Semua varian SCTV di katalog adalah jalur yang sama di CDN Oxygen
+(`/hls/sctv/index.m3u8`), diulang di 9 berkas mirror. Diperiksa satu per satu
+lewat relay Worker (`?probe=1&url=<url>`) karena sandbox tidak punya akses
+jaringan langsung:
+
+| Varian | URL | Hasil |
+| --- | --- | --- |
+| SCTV HD (Oxygen Reg2) | `https://cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8` | **200**, jendela geser hidup (`#EXT-X-MEDIA-SEQUENCE` naik terus) |
+| SCTV HD (Oxygen Reg3) | `https://cdn1-reg3.mm.oxygen.id/hls/sctv/index.m3u8` | **200**, jendela geser hidup |
+| SCTV HD (Oxygen Reg4) | `https://cdn1-reg4.mm.oxygen.id/hls/sctv/index.m3u8` | **200** (dua percobaan pertama gagal acak, percobaan ketiga berhasil) |
+| SCTV HD (Oxygen Reg2-B) | `https://cdn3-reg2.mm.oxygen.id/hls/sctv/index.m3u8` | **200** (percobaan pertama gagal acak, kedua berhasil) |
+
+Kesimpulan: **tidak ada varian yang mati**, jadi tidak ada yang dipangkas dari
+katalog — pemangkasan berdasarkan probe tunggal akan salah, karena relay sesekali
+gagal acak. Ini juga mengonfirmasi aturan dari bagian 10: probe yang gagal
+sesaat bukan bukti kanal mati.
+
+Catatan: entri berlabel "SCTV" lain di katalog (`SCTV3`…`SCTV22`, `SCTV Phim`)
+adalah kanal Vietnam dari `vtvprime.vn`, **bukan** SCTV Indonesia.
+
+Pencarian server SCTV Indonesia tambahan dari sumber publik: daftar
+`iptv-org/iptv` (`streams/id.m3u`, 11 Des 2026) **tidak memuat entri SCTV**
+sama sekali, jadi tidak ada server pembanding publik yang bisa ditambahkan.
+SCTV dari portal `nonton.mcmc.my.id` (kanal 201, penyedia Vidio) berada di balik
+login + proteksi DevTools, sehingga tidak dipakai.
