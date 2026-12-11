@@ -3,6 +3,11 @@ import { unplayableHlsManifest, unplayableHlsUrl } from '../../lib/hls-validatio
 import { createStaticBridgeHlsLoader, fetchResourceViaBridge, getCustomRelayUrl, getPlaybackEdgeRelayUrl, hasCapableStreamRelay, requiresRelayAutoHeaders, usesPagesFallbackRelay, wrapUrlForHttpsPlayback } from './https-relay.js';
 import { PlaybackClient } from './playback-client.js';
 
+// Siaran HLS langsung memakai playlist bergulir (Oxygen/SCTV: segmen 3 detik
+// dengan prefix sesi yang berganti). Segmen bisa kedaluwarsa sebelum terunduh
+// (404/410) atau penyedia menolak sementara (403). Keduanya sementara: segarkan
+// playlist dan lanjut dari live edge, jangan matikan siaran.
+
 let shakaPromise = null;
 function loadShakaPlayer({ importShaka = () => import('shaka-player') } = {}) {
   if (globalThis.shaka?.Player) return Promise.resolve(globalThis.shaka);
@@ -786,6 +791,34 @@ export class PlaybackEngine {
     return true;
   }
 
+  // Playlist siaran langsung bergulir cepat: daftar segmen bisa basi sebelum
+  // sempat diunduh. Menyegarkan playlist (lompat ke live edge, lalu bangun ulang
+  // instance hls.js bila perlu) memulihkan siaran tanpa menandai kanal Offline
+  // dan tanpa memaksa pengguna memilih server lain. Anggarannya dibatasi supaya
+  // penyedia yang benar-benar mati tetap berakhir di pesan error yang jujur.
+  refreshLivePlaylist(pipeline, data, status = 0) {
+    if (!pipeline?.hls || pipeline.source?.kind !== 'hls' || pipeline.conversion) return false;
+    if (!pipeline.manifestParsed && !pipeline.hasPlayed) return false;
+    if (!/fragLoad/i.test(data?.details || '')) return false;
+    const throttled = status === 403 || status === 429;
+    if (!throttled && status !== 404) return false;
+    const now = this.now();
+    const times = pipeline.refreshTimes = (pipeline.refreshTimes || []).filter(at => now - at < 60000);
+    if (times.length >= 3) return false;
+    times.push(now);
+    this.emit({ status: 'recovering', notice: throttled ? `Penyedia membatasi (${status}) — muat ulang playlist…` : 'Segmen basi — muat ulang playlist…' });
+    const timer = setTimeout(() => {
+      pipeline.timers.delete(timer);
+      if (!this.active(pipeline) || !pipeline.hls) return;
+      if (times.length < 2) { try { pipeline.hls.startLoad(-1); } catch {} return; }
+      try { pipeline.hls.destroy?.(); } catch {}
+      pipeline.hls = null;
+      if (this.active(pipeline)) this.startHlsPipeline(pipeline);
+    }, 400 * times.length);
+    pipeline.timers.add(timer);
+    return true;
+  }
+
   networkFailure(pipeline, data = {}) {
     if (!this.active(pipeline)) return;
     const status = data.response?.code || data.networkDetails?.status || 0;
@@ -841,7 +874,15 @@ export class PlaybackEngine {
       message = data.response.text;
     }
     try { const body = JSON.parse(data.networkDetails?.responseText || data.response?.data || '{}'); if (body.error) message = body.error; } catch {}
-    if ([401, 403, 404, 410].includes(status) && !pipeline.conversion) { this.fail(pipeline, message); return; }
+    // Playlist HLS bergulir: 404/410 pada segmen lama atau 403 saat penyedia
+    // membatasi bukan alasan mematikan siaran. Segarkan playlist dulu.
+    if (this.refreshLivePlaylist(pipeline, data, status)) return;
+    if ([401, 403, 404, 410, 429].includes(status) && !pipeline.conversion) {
+      this.fail(pipeline, status === 403 || status === 429
+        ? `Penyedia menolak sementara (${status}). Tunggu atau pilih server lain.`
+        : message);
+      return;
+    }
     if (globalThis.navigator?.onLine === false) { this.emit({ status: 'recovering', online: false, notice: 'Menunggu koneksi internet…' }); return; }
     if (!this.recoveryAllowed(pipeline.context)) {
       this.fail(pipeline, pipeline.source?.direct ? message : 'Sumber tetap terputus setelah 3 upaya pemulihan. Coba lagi atau pilih channel lain.');
