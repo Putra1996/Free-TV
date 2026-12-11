@@ -3,8 +3,8 @@
 // sesi HLS baru, lalu pengawas waktu memastikan pengguna tidak dibiarkan diam
 // di "upaya 3/3" bila penyedia tetap menolak.
 export function restart(engine, pipeline, message) {
-  if (pipeline.context.hardRebuild) { engine.fail(pipeline, message); return; }
-  pipeline.context.hardRebuild = true;
+  if (pipeline.hardRebuild) { engine.fail(pipeline, message); return; }
+  pipeline.hardRebuild = true;
   engine.emit({ status: 'recovering', notice: 'Menyambungkan ulang siaran dari awal…' });
   try { pipeline.hls?.destroy?.(); } catch {}
   pipeline.hls = null;
@@ -14,6 +14,6 @@ export function restart(engine, pipeline, message) {
     if (engine.active(pipeline) && engine.state.status !== 'playing') {
       engine.fail(pipeline, 'Penyedia menutup sambungan berulang. Tekan Coba lagi atau pilih server lain.');
     }
-  }, 12000);
+  }, 18000);
   pipeline.timers.add(guard);
 }
