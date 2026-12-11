@@ -1,60 +1,62 @@
 # Live Event TVStream Indonesia (Des 2026)
 
-## 1. Apa yang ditambahkan
+## 1. Dari mana datanya
 
-Situs `tvstreamindonesia.my.id` tidak punya file `.m3u`. Isinya:
+`tvstreamindonesia.my.id` tidak punya file `.m3u`. Yang tersedia:
 
 - `GET https://tvstreamindonesia.my.id/api/matches` → JSON daftar pertandingan
   (`matchId`, `matchTime`, `status`, `leagueName`, `home/awayName`, `liveList[]`).
 - `GET https://tvstreamindonesia.my.id/api/live-stream?matchId=<id>&serverIndex=0..3`
-  → manifest HLS untuk server tersebut (kosong dengan `#EXT-X-ENDLIST` sebelum
-  kick-off, terisi saat siaran berjalan).
+  → manifest HLS server tersebut (kosong `#EXT-X-ENDLIST` sebelum kick-off,
+  terisi saat siaran berjalan).
 
-Karena itu ditambahkan dua hal:
+## 2. Yang ditambahkan
 
 | Berkas | Isi |
 | --- | --- |
-| `lib/tvstream.mjs` | Pengubah JSON → M3U. Satu pertandingan = sampai 4 entri server, `group-title="Live Event \| LIVE/UPCOMING \| <liga>"`, `tvg-start`/`tvg-expire` dari jam kick-off (WIB), `tvg-logo` dari liga. Hanya pertandingan live atau kick-off dalam ±2 jam ke belakang s/d 48 jam ke depan. |
-| `api/tvstream.js` | Endpoint edge Vercel `GET /api/tvstream` yang mengambil JSON lalu menyajikan M3U (`Cache-Control: s-maxage=60`). CORS `*` supaya bisa dibaca aplikasi di GitHub Pages. Kalau situs sumber mati, yang dikembalikan tetap playlist M3U valid (kosong) plus header `X-Tivora-Error` — aplikasi tidak ikut error. |
+| `lib/tvstream.mjs` | Pengubah JSON → M3U. Satu pertandingan = sampai 4 entri server, `group-title="Live Event \| LIVE/UPCOMING \| <liga>"`, `tvg-start`/`tvg-expire` dari kick-off (WIB), `tvg-logo` dari liga. Hanya laga live atau kick-off −2 jam s/d +48 jam. |
+| `scripts/sync-tvstream.mjs` | Mengambil JSON lalu menulis `public/live/tvstream.m3u`. Kalau tidak ada laga di jendela waktu, playlist lama dipertahankan (tidak menimpa dengan daftar kosong). |
+| `.github/workflows/live-events-tvstream.yml` | Menjalankan skrip tiap 15 menit (`workflow_dispatch` juga tersedia) dan meng-commit hasilnya bila berubah. |
+| `public/live/tvstream.m3u` | Playlist hasil generate, disajikan GitHub Pages **dan** raw.githubusercontent.com. |
+| `src/components/ImportDialog.jsx` | Entri satu-ketuk **Live Event TVStream** di dialog "Tambah playlist → Dari URL". |
 
-Di aplikasi, feed ini muncul di dialog **Tambah playlist → Dari URL** sebagai
-entri **Live Event TVStream**, satu ketuk untuk memasukkan
-`https://free-tv-seven.vercel.app/api/tvstream` sebagai sumber.
+URL playlist: `https://raw.githubusercontent.com/Putra1996/Free-TV/main/public/live/tvstream.m3u`
 
-## 2. Kenapa tidak otomatis masuk katalog bundel
+## 3. Kenapa tidak masuk katalog bundel (`public/katalog`)
 
-`EXAMPLE_SOURCES` (repo bundel) diuji ketat: URL wajib mirror
-`https://putra1996.github.io/Free-TV/public/katalog/<slug>.m3u`, file lokal wajib
-ada dengan ≥100 kanal, dan `EXAMPLE_SOURCES.length` dipatok 11. Feed TVStream
-berganti tiap hari dan bukan mirror statis, sehingga memasukkannya ke daftar itu
-akan memalsukan invarian tersebut.
+- `EXAMPLE_SOURCES` diuji ketat: URL wajib mirror same-origin, berkas lokal wajib
+  ≥100 kanal, dan panjang daftar dipatok 11. Feed ini berganti harian dan bukan
+  mirror statis.
+- Berkas di `public/katalog` juga ikut `audit:catalog` dan `audit:playability`.
+  Menaruhnya di `public/live/` menjaga audit katalog tetap bersih (host
+  `tvstreamindonesia.my.id` bukan host statis yang "bersih" menurut
+  `UNSAFE_STATIC_HOST_RE`, jadi pemutarannya memang harus lewat relay).
 
-Menambah *seed* otomatis di `src/lib/library.js` juga memakan anggaran bundel
-eager yang saat ini tersisa **±72 byte**: heuristik seed + konstanta + pemeriksaan
-host ≈ 90–120 byte gzip. Pilihannya: menurunkan kualitas teks UI lebih jauh, atau
-satu ketukan di dialog. Untuk ronde ini dipilih yang kedua; kalau diinginkan
-otomatis, langkah berikutnya adalah memindahkan seed event ke modul malas dan
-memangkas anggaran lain lebih dulu.
+## 4. Riwayat: endpoint Vercel yang gagal
 
-## 3. Verifikasi
+Percobaan pertama memakai fungsi edge `api/tvstream` di Vercel. Di production
+endpoint itu menjawab **HTTP 500** dan penyebabnya tidak bisa dibaca dari luar
+(preview deployment terproteksi, log runtime tidak terekspos). Fungsi itu
+**dihapus** dan diganti jalur statis + GitHub Actions di atas, yang bisa
+diverifikasi langsung dari berkas hasil generate.
 
-- `npm test` **323/323** (7 tes baru di `tests/unit/tvstream-m3u.test.mjs`):
-  pemetaan entri, batas jendela kick-off, payload kosong/rusak, sanitasi tanda
-  kutip & baris baru, cap waktu WIB, handler (CORS, `X-Tivora-Matches`), dan
-  perilaku saat situs sumber mati.
+## 5. Verifikasi
+
+- `npm test` hijau (tes `tests/unit/tvstream-m3u.test.mjs`): pemetaan entri,
+  batas jendela kick-off, payload kosong/rusak, sanitasi tanda kutip & baris baru,
+  cap waktu WIB.
 - Relay Worker bisa mengambil endpoint pertandingan:
-  `?probe=1&url=<live-stream>` → `200` dengan `#EXTM3U` (kosong sebelum kick-off,
-  sesuai jadwal).
-- `audit:dom` shell 465 · `audit:playability` 0 pemblokir · `audit:catalog`
-  5226 entri / 0 konflik · `Player-*.js` 81.902 byte · eager 147.384 byte gzip.
+  `?probe=1&url=<live-stream>` → `200` dengan `#EXTM3U`.
+- `public/live/tvstream.m3u` diverifikasi setelah workflow pertama berjalan
+  (lihat commit bot "chore(live-event): perbarui playlist TVStream Indonesia").
 
-## 4. Batasan jujur
+## 6. Batasan jujur
 
-- Belum ada pertandingan yang sedang live saat ronde ini dikerjakan
-  ("Live 0 · Jadwal 59"), jadi **segmen video live belum pernah teruji** — yang
-  terbukti baru manifest playlist-nya lewat relay.
-- Kalau situs sumber memblokir rentang IP Worker/Vercel saat siaran berjalan,
-  kanal akan gagal dengan pesan jujur di pemutar (bukan diam), dan server
-  cadangan 2–4 bisa dicoba.
-- Playlist ini bergantung pada situs pihak ketiga; kalau API-nya berubah bentuk,
-  `buildTvstreamPlaylist` akan mengembalikan playlist kosong sampai disesuaikan.
+- Saat ronde ini dikerjakan tidak ada laga berjalan ("Live 0 · Jadwal 59"), jadi
+  **segmen video live belum pernah teruji**; yang terbukti baru manifest playlist
+  lewat relay.
+- Kalau situs sumber memblokir rentang IP relay (Worker/Vercel) saat siaran
+  berjalan, kanal akan gagal dengan pesan jujur di pemutar, dan Server 2–4 bisa
+  dicoba.
+- Playlist bergantung pada bentuk API pihak ketiga; kalau berubah, skrip akan
+  mempertahankan playlist lama dan menandainya di log Actions.
