@@ -205,3 +205,67 @@ bukan URL-nya. Pemutaran nyata tetap tidak bisa diuji di sandbox ini (Chromium
 gagal diunduh), jadi verifikasi di sini adalah probe manifest lewat relay + PSSH
 MPD, ditambah fakta bahwa jalur ClearKey yang sama sudah terbukti memutar HBO
 Vietnam di perangkat Anda.
+
+## 8. SCTV "kambuh": segmen bergulir disegarkan, bukan dimatikan
+
+Laporan: SCTV sempat jalan, lalu beberapa saat kemudian error dan tidak bisa
+diputar sama sekali.
+
+### 8.1 Temuan (relay produksi, 2026-12-11)
+
+| Uji | Hasil |
+|---|---|
+| `cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8` | 200, `MEDIA-SEQUENCE 29948` |
+| `cdn1-reg3.mm.oxygen.id/hls/sctv/index.m3u8` (±1 menit kemudian) | 200, `MEDIA-SEQUENCE 29955` |
+| Panjang segmen | 3 detik; jendela playlist hanya ±20 segmen (±60 detik) |
+| Segmen yang sudah lewat jendela (dari playlist sebelumnya) | 404/500 lewat relay |
+
+Artinya endpoint **tidak mati**: playlist terus maju dan nama segmen memakai prefix
+sesi (`jy776qk2bu.ts`, `jy776qk3y9.ts`, …) yang berganti. Penyebab "kambuh":
+kegagalan **segmen** (404 karena sudah lewat jendela, atau 403/429 saat penyedia
+membatasi) diperlakukan sebagai kegagalan permanen — `networkFailure` langsung
+memanggil `fail()` untuk status 401/403/404/410, kanal ditandai Offline, lalu
+pemutar berpindah server. Karena keempat region Oxygen berbagi sesi yang sama,
+server cadangan pun kena hal yang sama → "tidak bisa diplay".
+
+### 8.2 Perbaikan
+
+`src/lib/playback-engine.js` — metode baru `refreshLivePlaylist()` dipanggil dari
+`networkFailure()` **sebelum** keputusan gagal:
+
+- hanya untuk HLS yang sudah pernah membaca manifest/berputar dan gagal di
+  **segmen** (`fragLoadError`), bukan playlist/manifest — playlist yang menolak
+  tetap failover server seperti sebelumnya;
+- status 404 (segmen basi) dan 403/429 (penyedia membatasi) memicu penyegaran:
+  percobaan pertama `hls.startLoad(-1)` (lompat ke ujung siaran, playlist baru),
+  percobaan kedua membangun ulang instance hls.js dengan sesi/prefix baru;
+- anggaran **3 penyegaran per 60 detik**; setelah habis siaran dinyatakan gagal
+  supaya failover server tetap terjadi (tidak ada loop tanpa akhir);
+- pesan dibuat jujur: "Segmen basi — muat ulang playlist…", "Penyedia membatasi
+  (403) — muat ulang playlist…", dan bila benar-benar habis: "Penyedia menolak
+  sementara (403). Tunggu atau pilih server lain."
+- selama pemulihan status tetap `recovering`, jadi kanal **tidak** ditandai
+  Offline dan pemutaran tidak berpindah server tanpa perlu.
+
+### 8.3 Penjaga regresi
+
+`tests/unit/playback-engine.test.mjs`:
+
+- segmen 404 → status `recovering`, `startLoad` dipanggil, instance hls tidak
+  dibangun ulang pada percobaan pertama;
+- 403 → tetap `recovering` dengan pesan pembatasan;
+- anggaran habis setelah 3 percobaan → barulah `error`;
+- kegagalan playlist/manifest, DASH, dan kanal yang belum pernah membaca manifest
+  **tidak** memakai jalur ini.
+
+Anggaran ukuran tetap dijaga: chunk `Player-*.js` 81.9 KB (< 80 KB… diukur ulang
+oleh `ui-overhaul-audit`), `npm test` **315/315**, `audit:dom` shell 465,
+`audit:playability` 0 pemblokir.
+
+### 8.4 Batasan jujur
+
+Pemutaran nyata tetap tidak bisa diuji di sandbox (Chromium gagal diunduh);
+bukti di sini adalah struktur playlist Oxygen lewat relay, perilaku kode pada
+simulasi hls.js, dan laporan pengguna. Kalau setelah ini masih "kambuh", kemungkinan
+berikutnya adalah pembatasan IP oleh Oxygen (`lancartech-status/banned`) yang
+butuh penanganan terpisah.

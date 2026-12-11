@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PlaybackEngine, applyHlsQuality, effectivePlaybackQuality } from '../../src/lib/playback-engine.js';
+
+// Anggaran penyegaran playlist siaran bergulir (lihat refreshLivePlaylist).
+const LIVE_PLAYLIST_REFRESH_LIMIT = 3;
 import { normalizeSettings } from '../../lib/streaming.mjs';
 
 const delay = (ms = 15) => new Promise(resolve => setTimeout(resolve, ms));
@@ -627,5 +630,71 @@ test('a temporary adaptive cap is lifted once the buffer recovers', () => {
 
     assert.equal(engine.restoreAdaptedQuality({ ...pipeline, context: { ...pipeline.context, performanceCap: 360 } }, 90000, { bufferSeconds: 8 }), true);
     assert.equal(engine.restoreAdaptedQuality({ ...pipeline, context: { ...pipeline.context, performanceCap: 360, restores: 2 } }, 120000, { bufferSeconds: 8 }), false, 'restores are capped so it cannot flap forever');
+  } finally { engine.dispose(); }
+});
+
+test('segmen siaran langsung yang kedaluwarsa (404) menyegarkan playlist, bukan mematikan siaran', async () => {
+  const { engine } = harness();
+  try {
+    engine.switch(channel('sctv'), {});
+    await delay(30);
+    const hls = FakeHls.instances[0];
+    assert.ok(hls, 'hls.js dipakai untuk sumber HLS');
+
+    // Segmen rolling play-list sudah lewat jendela: 404 pada fragLoadError.
+    hls.emit('error', { fatal: true, type: 'network', details: 'fragLoadError', response: { code: 404 } });
+    assert.notEqual(engine.state.status, 'error', 'siaran tidak boleh langsung dimatikan');
+    assert.equal(engine.state.status, 'recovering');
+    assert.match(engine.state.notice, /muat ulang playlist/i);
+
+    await delay(600);
+    assert.ok(hls.restarts > 0, 'playlist diminta ulang dan disetel ke live edge');
+    assert.equal(FakeHls.instances.length, 1, 'percobaan pertama cukup tanpa membangun ulang pipeline');
+  } finally { engine.dispose(); }
+});
+
+test('pembatasan sementara penyedia (403) juga disegarkan dan pesannya jujur', async () => {
+  const { engine } = harness();
+  try {
+    engine.switch(channel('sctv'), {});
+    await delay(30);
+    const hls = FakeHls.instances[0];
+    hls.emit('error', { fatal: true, type: 'network', details: 'fragLoadError', response: { code: 403 } });
+    assert.equal(engine.state.status, 'recovering');
+    assert.match(engine.state.notice, /membatasi \(403\)/);
+    assert.notEqual(engine.state.status, 'error');
+  } finally { engine.dispose(); }
+});
+
+test('penyegaran playlist dibatasi, lalu berakhir pada error jujur untuk server yang benar-benar mati', async () => {
+  const { engine } = harness();
+  try {
+    engine.switch(channel('sctv'), {});
+    await delay(30);
+    for (let i = 0; i < LIVE_PLAYLIST_REFRESH_LIMIT; i++) {
+      const hls = FakeHls.instances.at(-1);
+      hls.emit('error', { fatal: true, type: 'network', details: 'fragLoadError', response: { code: 404 } });
+      assert.notEqual(engine.state.status, 'error', `percobaan ${i + 1} masih dipulihkan`);
+      await delay(60);
+    }
+    const stalling = FakeHls.instances.at(-1);
+    stalling.emit('error', { fatal: true, type: 'network', details: 'fragLoadError', response: { code: 404 } });
+    assert.equal(engine.state.status, 'error', 'setelah anggaran habis barulah siaran dinyatakan gagal');
+  } finally { engine.dispose(); }
+});
+
+test('penyegaran playlist hanya untuk kegagalan segmen setelah manifest terbaca', () => {
+  const { engine } = harness();
+  try {
+    const pipeline = { source: { kind: 'hls' }, hls: new FakeHls({}), manifestParsed: false, hasPlayed: false, timers: new Set() };
+    // Belum ada manifest/putar: bukan playlist bergulir.
+    assert.equal(engine.refreshLivePlaylist(pipeline, { details: 'fragLoadError', response: { code: 404 } }, 404), false);
+    // Kegagalan playlist (bukan segmen) tetap menjadi urusan failover server.
+    pipeline.manifestParsed = true;
+    assert.equal(engine.refreshLivePlaylist(pipeline, { details: 'levelLoadError', response: { code: 403 } }, 403), false);
+    // DASH tidak pernah memakai jalur ini.
+    assert.equal(engine.refreshLivePlaylist({ ...pipeline, source: { kind: 'dash' } }, { details: 'fragLoadError', response: { code: 404 } }, 404), false);
+    // Segmen basi pada siaran yang sudah jalan: dipulihkan.
+    assert.equal(engine.refreshLivePlaylist(pipeline, { details: 'fragLoadError', response: { code: 404 } }, 404), true);
   } finally { engine.dispose(); }
 });
