@@ -4,12 +4,13 @@ import Modal from './Modal.jsx';
 import { api } from '../lib/library.js';
 import { EXAMPLE_SOURCES, inferCategory, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
 // Live event harian dari tvstreamindonesia.my.id, disajikan sebagai M3U oleh
-// /api/tvstream di deployment Vercel (lihat lib/tvstream.mjs). URL ditulis
-// langsung di sini supaya buildernya tidak ikut ke chunk eager.
+// Berkas M3U yang diperbarui GitHub Actions tiap 15 menit (lihat
+// scripts/sync-tvstream.mjs). URL ditulis langsung di sini supaya buildernya
+// tidak ikut ke chunk eager.
 const LIVE_EVENT_FEED = {
   name: 'Live Event TVStream',
   repoTag: 'TVStream',
-  url: 'https://free-tv-seven.vercel.app/api/tvstream',
+  url: 'https://raw.githubusercontent.com/Putra1996/Free-TV/main/public/live/tvstream.m3u',
 };
 
 export default function ImportDialog({ onClose, onImported, onLoadRecommendedPack, initialSource }) {

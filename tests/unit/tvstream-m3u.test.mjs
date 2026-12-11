@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTvstreamPlaylist, wibStamp } from '../../lib/tvstream.mjs';
-import handler from '../../api/tvstream.js';
 
 const kickoff = Date.UTC(2026, 11, 11, 4, 30); // 11 Des 11:30 WIB
 const sample = {
@@ -112,42 +111,4 @@ test('nama dengan tanda kutip atau baris baru tidak merusak atribut M3U', () => 
 test('cap waktu WIB dihitung dari UTC+7', () => {
   assert.equal(wibStamp(Date.UTC(2026, 11, 11, 4, 30)), '11/12 11:30 WIB');
   assert.equal(wibStamp(Date.UTC(2026, 11, 11, 17, 5)), '12/12 00:05 WIB');
-});
-
-test('handler mengembalikan M3U dengan CORS dan header jumlah pertandingan', async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify(sample), { status: 200, headers: { 'content-type': 'application/json' } });
-  try {
-    const response = await handler(new Request('https://example.test/api/tvstream.m3u'));
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('access-control-allow-origin'), '*');
-    assert.equal(response.headers.get('x-tivora-matches'), '5');
-    assert.match(response.headers.get('content-type'), /mpegurl/);
-    const body = await response.text();
-    assert.match(body, /#EXTINF:-1 tvg-id="match-soon_srv1"/);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test('handler tidak pernah membuat aplikasi error ketika situs sumber mati', async () => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => { throw new TypeError('network down'); };
-  try {
-    const response = await handler(new Request('https://example.test/api/tvstream.m3u'));
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get('x-tivora-error'), 'fetch gagal');
-    assert.equal((await response.text()).startsWith('#EXTM3U'), true);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-  const originalStatus = globalThis.fetch;
-  globalThis.fetch = async () => new Response('err', { status: 503 });
-  try {
-    const fallback = await handler(new Request('https://example.test/api/tvstream.m3u'));
-    assert.equal(fallback.status, 200);
-    assert.equal(fallback.headers.get('x-tivora-error'), 'status 503');
-  } finally {
-    globalThis.fetch = originalStatus;
-  }
 });
