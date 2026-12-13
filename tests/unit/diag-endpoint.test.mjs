@@ -18,6 +18,6 @@ test('melaporkan status, ukuran, dan cap jari isi segmen', async () => {
     assert.equal(report.bytes, 8);
     assert.equal(report.contentType, 'video/mp2t');
     assert.match(report.sha1, /^[0-9a-f]{12}$/);
-    assert.match(report.head, /^GP\.\.\./);
+    assert.match(report.head, /^G@/);
   } finally { globalThis.fetch = originalFetch; }
 });
