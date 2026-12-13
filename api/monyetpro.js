@@ -20,7 +20,7 @@ const CORS = {
   'Access-Control-Expose-Headers': 'X-Tivora-Error, X-Tivora-Channels',
 };
 
-async function grab(key) {
+async function once(key) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 9000);
   try {
@@ -34,6 +34,13 @@ async function grab(key) {
   }
 }
 
+// Sumber ini sesekali menjawab 403 acak; satu percobaan ulang cukup.
+async function grab(key) {
+  const first = await once(key);
+  if (/#EXTINF/i.test(first.body)) return first;
+  return once(key);
+}
+
 // Ubah satu playlist mentah menjadi pasangan baris #EXTINF + URL yang konsisten.
 function collect(body, key, suffix) {
   const lines = String(body || '').replace(/\r/g, '').split('\n').map(line => line.trim());
@@ -41,7 +48,13 @@ function collect(body, key, suffix) {
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
     if (!/^#EXTINF/i.test(line)) continue;
-    const next = lines[i + 1] || '';
+    const extras = [];
+    let cursor = i + 1;
+    while (cursor < lines.length && /^#(?:KODIPROP|EXTVLCOPT|EXTGRP):/i.test(lines[cursor])) {
+      extras.push(lines[cursor]);
+      cursor += 1;
+    }
+    const next = lines[cursor] || '';
     if (!/^https?:\/\//i.test(next)) continue;
     let info = /data-source=/i.test(line)
       ? line
@@ -50,7 +63,7 @@ function collect(body, key, suffix) {
       const cut = info.lastIndexOf(',');
       if (cut > 0) info = `${info.slice(0, cut)},${info.slice(cut + 1).trim()} (${suffix})`;
     }
-    out.push(info, next);
+    out.push(info, ...extras, next);
   }
   return out;
 }
@@ -68,6 +81,7 @@ function describe(key, result) {
     drmClearKey: (body.match(/#KODIPROP[^\n]*(?:clearkey|license_key)/gi) || []).length,
     hls: (body.match(/\.m3u8/gi) || []).length,
     dash: (body.match(/\.mpd/gi) || []).length,
+    hosts: [...new Set((body.match(/^https?:\/\/[^/\s"']+/gim) || []).map(item => item.replace(/^https?:\/\//i, '')))].slice(0, 6),
   };
 }
 
@@ -116,7 +130,7 @@ export default async function handler(request) {
         ...CORS,
         'Content-Type': 'audio/x-mpegurl; charset=utf-8',
         'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900',
-        'X-Tivora-Channels': String(entries.length / 2),
+        'X-Tivora-Channels': String(entries.filter(line => /^#EXTINF/i.test(line)).length),
       },
     });
   } catch (error) {
