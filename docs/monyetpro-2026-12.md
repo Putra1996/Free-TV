@@ -20,25 +20,30 @@ Artinya hanya **Unifi** yang bisa diambil dari server. Enam sisanya menolak
 semua pengambil non-browser (403/404) — sudah dicoba lewat Worker, `/api/relay`,
 `r.jina.ai`, allorigins, dan codetabs.
 
-## Yang diterapkan
+## Yang diterapkan (setelah koreksi)
 
-1. **Sumber otomatis `Unifi TV`** — ditambahkan ke daftar preset
-   (`API_PRESET_SOURCES` di `src/lib/library.js`), menunjuk
-   `https://free-tv-seven.vercel.app/api/monyetpro?src=unifi`. Ikut ter-seed di
-   **GitHub Pages maupun Vercel** karena hanya berupa entri di repo; isinya
-   diambil runtime dari endpoint yang sama.
-2. **Endpoint `api/monyetpro.js`** — `?src=<kunci>` / `?src=all` / `?audit=1`.
-   Baris `#KODIPROP` (ClearKey) diteruskan apa adanya; satu percobaan ulang bila
-   sumber menjawab 403 acak; semua kegagalan tetap `200` + M3U valid.
-3. **Entri cepat** di dialog impor: Unifi TV kini menunjuk endpoint sendiri
-   (yang lain tetap URL asli sebagai catatan).
+1. **Endpoint `api/monyetpro.js`** — `?src=<kunci>` / `?src=all` / `?audit=1`.
+   Baris `#KODIPROP` (ClearKey) dan `#EXTVLCOPT` diteruskan apa adanya; satu
+   percobaan ulang bila sumber menjawab 403 acak; semua kegagalan tetap `200`
+   + M3U valid.
+2. **Entri cepat manual** di dialog impor (`src/lib/extra-sources.js`, chunk
+   malas): Unifi TV menunjuk endpoint sendiri, enam lainnya ke URL asli.
 
-## Detail playlist Unifi (terverifikasi)
+### Koreksi 11 Des 2026 — sumber Unifi TIDAK lagi ter-seed otomatis
 
-- 68 kanal, grup `UNIFI TV | MALAYSIA` (TV1, TV2, TV3, DidikTV KPM, 8TV, TV9, Salam HD, TV AlHijrah, …).
-- Semua **DASH `.mpd` + ClearKey** (`inputstream.adaptive.license_type=org.w3.clearkey`) dan membawa `#EXTVLCOPT:http-user-agent`.
-- URL stream **bertanda tangan** `?hdntl=st=…~exp=…~hmac=…` yang kedaluwarsa ±24 jam. Karena itu kanal ini **tidak boleh** disalin ke katalog bundel (akan basi dalam sehari); harus diambil runtime, dan itulah yang dilakukan sumber preset + endpoint.
-- Setiap `#EXTINF` membawa atribut `vpn="malaysia"` → sebagian kanal mungkin hanya jalan dari IP Malaysia.
+Versi pertama menjadikan Unifi sebagai preset yang ikut ter-seed. Setelah itu
+SCTV dilaporkan **tidak bisa diputar padahal sebelumnya lancar**. Pemicunya
+masuk akal: 68 kanal Unifi semuanya DASH + ClearKey + `#EXTVLCOPT` user-agent
+(header terkunci) dan sebagian butuh IP Malaysia, sehingga jalur relay/health
+dipenuhi percobaan yang gagal — sementara SCTV **bergantung pada relay yang
+sama** (Oxygen butuh relay). Perubahan itu **dikembalikan**: seed kembali hanya
+9 mirror bundel (`REQUIRED_PRESET_SOURCES`), dan `tests/unit/preset-sources-guard.test.mjs`
+mengunci agar sumber pihak ketiga tidak masuk jalur seed lagi.
+
+Catatan bukti: saat dilaporkan, server SCTV sendiri **sehat** —
+`/api/relay?url=https://cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8` menjawab
+200 dengan manifest bergulir (`#EXT-X-MEDIA-SEQUENCE` naik). Jadi yang bermasalah
+jalur aplikasi, bukan kanalnya.
 
 ## Batasan jujur
 

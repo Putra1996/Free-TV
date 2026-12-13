@@ -169,11 +169,6 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
 const PRESET_PACK_STORAGE_KEY = 'tivora.preset-pack.v22';
 const COMMUNITY_EVENT_MIGRATION_KEY = 'tivora.community-events.v1';
 const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES.slice(0, 9);
-// Sumber yang diambil lewat endpoint aplikasi sendiri (bukan mirror statis),
-// jadi tidak ikut EXAMPLE_SOURCES yang panjangnya dipatok tes.
-const API_PRESET_SOURCES = Object.freeze([
-  { name: 'Unifi TV', repoTag: 'Monyet', slug: 'unifi', url: 'https://free-tv-seven.vercel.app/api/monyetpro?src=unifi' },
-]);
 const ALL_MIRRORED_BY_SLUG = new Map(EXAMPLE_SOURCES.map(item => [item.slug, item]));
 
 function hydrateStoredChannel(channel, idx = 0) {
@@ -395,7 +390,7 @@ function computeBootState() {
 
     const existingIds = new Set(migrated.map(item => item.id));
     const seeded = [...migrated];
-    for (const candidate of [...REQUIRED_PRESET_SOURCES, ...API_PRESET_SOURCES]) {
+    for (const candidate of REQUIRED_PRESET_SOURCES) {
       const seed = buildSeedSource(candidate);
       if (!existingIds.has(seed.id)) {
         seeded.push(seed);
