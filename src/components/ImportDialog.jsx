@@ -1,21 +1,8 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpRight, Check, ClipboardPaste, Download, FileUp, Link2, ListVideo, LoaderCircle, Plus, Radio, ShieldCheck, Sparkles, Upload } from 'lucide-react';
 import Modal from './Modal.jsx';
 import { api } from '../lib/library.js';
 import { EXAMPLE_SOURCES, inferCategory, sanitizePlaylistUrlInput, stableId } from '../../lib/playlist.mjs';
-// Feed tambahan di luar EXAMPLE_SOURCES (yang diuji dengan panjang tetap).
-// URL ditulis langsung supaya builder/lib-nya tidak ikut ke chunk eager.
-const LIVE_EVENT_FEED = {
-  name: 'Live Event TVStream',
-  repoTag: 'TVStream',
-  url: 'https://free-tv-seven.vercel.app/api/tvstream',
-};
-const ETV_FEED = {
-  name: '1TV ETV Lite',
-  repoTag: '1TV',
-  url: 'https://free-tv-seven.vercel.app/api/mcmc',
-};
-
 export default function ImportDialog({ onClose, onImported, onLoadRecommendedPack, initialSource }) {
   const [tab, setTab] = useState(initialSource?.tab || 'url');
   const [name, setName] = useState(initialSource?.name || '');
@@ -29,6 +16,15 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
   const [error, setError] = useState('');
   const [protectedDownloadUrl, setProtectedDownloadUrl] = useState('');
   const fileInput = useRef(null);
+  // Daftar sumber tambahan (MonyetPro) diimpor malas agar chunk eager tetap ramping.
+  const [extraSources, setExtraSources] = useState([]);
+  useEffect(() => {
+    let alive = true;
+    import('../lib/extra-sources.js')
+      .then(mod => { if (alive) setExtraSources(mod.EXTRA_SOURCES || []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   const chooseFile = candidate => {
     setError('');
@@ -120,7 +116,7 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
       {tab === 'url' ? <>
         <label className="field-label" htmlFor="playlist-url">URL playlist</label>
         <div key="url-entry" className="input-with-icon"><Link2 size={18} /><input id="playlist-url" data-autofocus className="form-input" value={url} onChange={event => setUrl(event.target.value)} onBlur={() => { if (url.trim()) setUrl(sanitizePlaylistUrlInput(url)); }} placeholder="https://contoh.com/playlist.m3u8 atau .../get.php" autoComplete="off" spellCheck={false} disabled={busy} required /></div>
-        <p className="field-hint">Mendukung M3U, M3U8, `.php`, shortlink & Xtream `m3u_plus`.</p>
+        <p className="field-hint">M3U, M3U8, `.php`, shortlink & Xtream.</p>
         <div className="example-sources">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
             <p style={{ margin: 0 }}>REPO TERINTEGRASI & PLAYLIST PILIHAN</p>
@@ -130,7 +126,7 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
               </button>
             )}
           </div>
-          {[...EXAMPLE_SOURCES, LIVE_EVENT_FEED, ETV_FEED].map(source => <button key={source.url} type="button" disabled={busy} onClick={() => { setUrl(source.url); setName(source.name); setError(''); setProtectedDownloadUrl(''); }}><span className="example-source-icon"><ListVideo size={17} /></span><span><b>{source.name}{source.repoTag && <em className="repo-mini-badge">{source.repoTag}</em>}</b><small>{source.description || 'Playlist M3U / M3U8'}</small></span><ArrowUpRight size={16} /></button>)}
+          {[...EXAMPLE_SOURCES, ...extraSources].map(source => <button key={source.url} type="button" disabled={busy} onClick={() => { setUrl(source.url); setName(source.name); setError(''); setProtectedDownloadUrl(''); }}><span className="example-source-icon"><ListVideo size={17} /></span><span><b>{source.name}{source.repoTag && <em className="repo-mini-badge">{source.repoTag}</em>}</b><small>{source.description || 'M3U / M3U8'}</small></span><ArrowUpRight size={16} /></button>)}
         </div>
       </> : tab === 'file' ? <>
         <label className="field-label">File playlist</label>
