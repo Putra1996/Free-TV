@@ -62,6 +62,24 @@ test('audit mengembalikan ringkasan JSON semua sumber', async () => {
   } finally { restore(); }
 });
 
+test('baris #KODIPROP ikut diteruskan (playlist DASH ClearKey)', async () => {
+  const dash = `#EXTM3U
+#EXTINF:-1 tvg-id="u1" group-title="Unifi",TV1 HD
+#KODIPROP:inputstream=inputstream.adaptive
+#KODIPROP:inputstream.adaptive.license_type=clearkey
+#KODIPROP:inputstream.adaptive.license_key=aaaa:bbbb
+https://cdn.example/tv1.mpd
+`;
+  const restore = mockFetch(200, dash);
+  try {
+    const response = await handler(new Request('https://e.test/api/monyetpro?src=unifi'));
+    const text = await response.text();
+    assert.equal(response.headers.get('x-tivora-channels'), '1');
+    assert.match(text, /#KODIPROP:inputstream.adaptive.license_key=aaaa:bbbb/);
+    assert.match(text, /https:\/\/cdn\.example\/tv1\.mpd/);
+  } finally { restore(); }
+});
+
 test('src tidak dikenal dijawab M3U kosong dengan penanda galat', async () => {
   const response = await handler(new Request('https://e.test/api/monyetpro?src=ngawur'));
   assert.equal(response.status, 200);

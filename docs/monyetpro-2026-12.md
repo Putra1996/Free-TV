@@ -1,51 +1,47 @@
-# Playlist MonyetPro (baru.pw) — status & batasan
+# Playlist MonyetPro (baru.pw) — hasil audit & penerapan
 
-## Yang ditambahkan
+## Ringkasan hasil audit server (11 Des 2026)
 
-Sembilan entri satu-ketuk di *Tambah playlist → Dari URL*, semuanya dimuat
-**malas** lewat `src/lib/extra-sources.js` (di-`import()` saat dialog dibuka,
-chunk terpisah 268 B) sehingga chunk eager tidak bertambah. Dua entri lama
-(Live Event TVStream, 1TV ETV Lite) ikut dipindah ke berkas itu supaya eager
-justru menyusut: 147.419 B → **147.357 B gzip**.
+Endpoint `GET /api/monyetpro?audit=1` mengambil ketujuh playlist dari sisi server
+dengan UA jujur (`Tivora/2.4 (+https://free-tv-seven.vercel.app)`), bukan
+menyamar sebagai browser.
 
-| Nama | URL |
-| --- | --- |
-| Live Event TVStream | `https://free-tv-seven.vercel.app/api/tvstream` |
-| 1TV ETV Lite | `https://free-tv-seven.vercel.app/api/mcmc` |
-| Vision+ (MonyetPro) | `https://baru.pw/uwek.php` |
-| Unifi TV (MonyetPro) | `https://baru.pw/unikk.php` |
-| StarHub (MonyetPro) | `https://baru.pw/ngehub.php` |
-| Live Event Stan | `https://baru.pw/stuni.php` |
-| Live Event StarHub | `https://baru.pw/oger.php` |
-| Live Event RBTV | `https://baru.pw/rbe.php` |
-| Live Event Vision+ | `https://baru.pw/ogeir.php` |
+| Kunci | URL | Status | Isi |
+| --- | --- | --- | --- |
+| `unifi` | `baru.pw/unikk.php` | **200** | 59.711 byte, **68 kanal**, semua **DASH `.mpd`** dengan **136 baris `#KODIPROP` ClearKey** |
+| `vision` | `baru.pw/uwek.php` | **403** | — |
+| `starhub` | `baru.pw/ngehub.php` | **403** | — |
+| `event-stan` | `baru.pw/stuni.php` | **403** | — |
+| `event-starhub` | `baru.pw/oger.php` | **403** | — |
+| `event-rbtv` | `baru.pw/rbe.php` | **403** | — |
+| `event-vision` | `baru.pw/ogeir.php` | **404** | — |
 
-## Hasil audit akses (11 Des 2026)
+Artinya hanya **Unifi** yang bisa diambil dari server. Enam sisanya menolak
+semua pengambil non-browser (403/404) — sudah dicoba lewat Worker, `/api/relay`,
+`r.jina.ai`, allorigins, dan codetabs.
 
-| Jalur uji | Hasil |
-| --- | --- |
-| `https://baru.pw/` (halaman depan) | **200** — "BEWW · FREE PLAYLIST OTT NAVIGATOR", distribusi lewat Bot Telegram/WhatsApp |
-| `baru.pw/*.php` dari relay Worker | gagal (di sisi server sumber) |
-| `baru.pw/uwek.php` lewat `r.jina.ai` | **403 Forbidden** |
-| `baru.pw/uwek.php` lewat `/api/relay` aplikasi | gagal |
+## Yang diterapkan
 
-Artinya: endpoint `.php` itu memblokir **semua** pengambil non-browser. Dari
-browser pengguna sendiri kadang lolos karena membawa UA + Referer asli.
-
-## Perilaku di aplikasi
-
-- Entri hanya **mengisi kolom URL**; tidak ada pengambilan otomatis di latar
-  belakang dan tidak ada header palsu yang dikirim.
-- Kalau impor gagal (403/blocked), dialog menampilkan pesan jujur
-  "Sumber playlist sedang tidak merespons atau membatasi akses…". Itu **bukan**
-  bug aplikasi.
-- Tidak ada endpoint baru, tidak ada proxy khusus, tidak ada upaya menembus
-  proteksi hotlink situs sumber.
+1. **Sumber otomatis `Unifi TV`** — ditambahkan ke daftar preset
+   (`API_PRESET_SOURCES` di `src/lib/library.js`), menunjuk
+   `https://free-tv-seven.vercel.app/api/monyetpro?src=unifi`. Ikut ter-seed di
+   **GitHub Pages maupun Vercel** karena hanya berupa entri di repo; isinya
+   diambil runtime dari endpoint yang sama.
+2. **Endpoint `api/monyetpro.js`** — `?src=<kunci>` / `?src=all` / `?audit=1`.
+   Baris `#KODIPROP` (ClearKey) diteruskan apa adanya; satu percobaan ulang bila
+   sumber menjawab 403 acak; semua kegagalan tetap `200` + M3U valid.
+3. **Entri cepat** di dialog impor: Unifi TV kini menunjuk endpoint sendiri
+   (yang lain tetap URL asli sebagai catatan).
 
 ## Batasan jujur
 
-- Ketujuh sumber berasal dari aplikasi pihak ketiga yang mendistribusikan ulang
-  kanal berlangganan (Vision+, Unifi TV, StarHub) secara gratis; pemutaran bisa
-  gagal kapan saja dan bukan kewajiban aplikasi untuk menjaminnya.
-- Pemutaran nyata tidak bisa diuji dari sandbox (tidak ada browser). Yang sudah
-  diuji: format entri, URL https tanpa kredensial, dan pemisahan chunk.
+- **68 kanal Unifi berformat DASH + ClearKey.** Aplikasi memuat Shaka Player
+  (chunk malas) dan parser mengenali ClearKey, tapi pemutaran DASH+ClearKey
+  belum diuji di browser sungguhan dari sandbox ini — yang terbukti baru bahwa
+  playlist-nya terambil utuh dan kuncinya ikut terkirim.
+- Enam playlist lain tidak bisa dipakai dari server; dari browser pengguna
+  peluangnya lebih besar (UA + Referer asli), tapi tidak ada jaminan.
+- Jumlah kanal katalog bundel (5.226) **tidak** berubah karena Unifi diambil
+  runtime, bukan disalin ke `public/katalog/`. Angka kanal di hub bertambah
+  setelah sumber ini tersinkron.
+- Sumber milik pihak ketiga; bisa ditutup kapan saja.

@@ -10,6 +10,7 @@ test('sumber MonyetPro: jumlah, URL https unik, dan tidak ada kredensial', () =>
   assert.equal(new Set(names).size, names.length, 'nama harus unik');
   const hosts = new Set(EXTRA_SOURCES.map(source => new URL(source.url).hostname));
   assert.deepEqual([...hosts].sort(), ['baru.pw', 'free-tv-seven.vercel.app']);
+  assert.ok(EXTRA_SOURCES.some(source => source.url.includes('/api/monyetpro?src=unifi')), 'Unifi harus lewat endpoint sendiri');
   for (const source of EXTRA_SOURCES) {
     const parsed = new URL(source.url);
     assert.equal(parsed.protocol, 'https:');
