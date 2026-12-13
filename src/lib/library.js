@@ -362,6 +362,12 @@ function computeBootState() {
           migrated.push(normalized);
         }
       } else {
+        // Bersihkan sisa regresi 11 Des 2026: sumber ini pernah ikut ter-seed
+        // otomatis dan membanjiri jalur relay/health sehingga SCTV gagal main.
+        if (source.type === 'url' && /\/api\/monyetpro/i.test(String(source.url || ''))) {
+          upgradedLegacySource = true;
+          continue;
+        }
         const sanitizedChannels = sanitizeStoredChannelsForStatic(source.channels);
         if (isStaticHost() && source.type === 'url' && source.url) {
           try {

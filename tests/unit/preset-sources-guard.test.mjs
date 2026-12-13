@@ -13,7 +13,10 @@ test('seed preset tetap hanya mirror bundel (regresi SCTV 11 Des 2026)', () => {
   // MonyetPro/Unifi pernah masuk daftar seed dan membuat jalur relay/health
   // penuh sehingga SCTV (yang butuh relay) gagal diputar.
   assert.doesNotMatch(library, /API_PRESET_SOURCES/);
-  assert.doesNotMatch(library, /monyetpro/);
+  // Satu-satunya jejak yang boleh ada: pembersih sumber lama di perangkat pengguna.
+  assert.doesNotMatch(library, /src=unifi/);
+  assert.match(library, /\/api\\\/monyetpro\/i/, 'harus ada pembersih sumber MonyetPro tersimpan');
+  assert.equal((library.match(/monyetpro/g) || []).length, 1, 'hanya pembersih, bukan seed');
   assert.match(library, /const REQUIRED_PRESET_SOURCES = EXAMPLE_SOURCES\.slice\(0, 9\);/);
   assert.equal(EXAMPLE_SOURCES.length, 11);
   for (const source of EXAMPLE_SOURCES) {
