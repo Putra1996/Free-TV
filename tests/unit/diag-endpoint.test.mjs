@@ -21,3 +21,13 @@ test('melaporkan status, ukuran, dan cap jari isi segmen', async () => {
     assert.match(report.head, /^G@/);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+test('mengizinkan host DensTV (jalur cadangan pemutaran di Pages)', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+  try {
+    const response = await handler(new Request('https://e.test/api/diag?url=https://op-flashcon-digdayahd-1.dens.tv/h/h06/01.m3u8'));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).bytes, 3);
+  } finally { globalThis.fetch = originalFetch; }
+});

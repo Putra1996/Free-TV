@@ -1,9 +1,9 @@
 // Diagnostik relay untuk host Oxygen (SCTV dkk). Mengembalikan JSON ringkas,
 // bukan isi biner, supaya bisa diperiksa tanpa browser.
-// GET /api/diag?url=<https URL di mm.oxygen.id>
+// GET /api/diag?url=<https URL di mm.oxygen.id / *.dens.tv>
 export const config = { runtime: 'edge' };
 
-const ALLOWED_HOST_RE = /(?:^|\.)mm\.oxygen\.id$/i;
+const ALLOWED_HOST_RE = /(?:^|\.)(?:mm\.oxygen\.id|dens\.tv)$/i;
 const UA = 'Mozilla/5.0 (Linux; Android 13) Tivora/2.4';
 
 export default async function handler(request) {

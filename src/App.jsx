@@ -775,7 +775,7 @@ export default function App() {
           <button type="button" className={`status-pill ${statusFilter === 'all' ? 'active' : ''}`} aria-pressed={statusFilter === 'all'} onClick={() => startTransition(() => setStatusFilter('all'))}>Semua <em>{library.loading ? '0' : categoryMatched.length}</em></button>
           <button type="button" className={`status-pill is-online ${statusFilter === 'online' ? 'active' : ''}`} aria-pressed={statusFilter === 'online'} onClick={() => startTransition(() => setStatusFilter('online'))}><i />Online <em>{library.loading ? '0' : statusCounts.online}</em></button>
           <button type="button" className={`status-pill is-offline ${statusFilter === 'offline' ? 'active' : ''}`} aria-pressed={statusFilter === 'offline'} onClick={() => startTransition(() => setStatusFilter('offline'))}><i />Offline <em>{library.loading ? '0' : statusCounts.offline}</em></button>
-          <button type="button" className={`status-pill is-hide-toggle ${hideOffline ? 'active' : ''}`} aria-pressed={hideOffline} onClick={toggleHideOffline} title="Sembunyikan otomatis semua saluran yang terdeteksi Offline">
+          <button type="button" className={`status-pill is-hide-toggle ${hideOffline ? 'active' : ''}`} aria-pressed={hideOffline} onClick={toggleHideOffline} title="Sembunyikan yang Offline">
             <EyeOff size={12} />
             <span>Sembunyikan Offline</span>
           </button>
@@ -785,12 +785,12 @@ export default function App() {
             type="button"
             className={`status-recheck-button ${health.scanProgress.active ? 'is-scanning' : ''}`}
             onClick={handleBatchScan}
-            title="Pindai berurutan saluran di daftar ini untuk memetakan Online / Offline"
+            title="Pindai status Online/Offline"
           >
             {health.scanProgress.active ? <Square size={12} /> : <Radar size={13} />}
             <span>{health.scanProgress.active ? `Hentikan (${health.scanProgress.scanned}/${health.scanProgress.total})` : 'Pindai Saluran'}</span>
           </button>
-          <button type="button" className="status-recheck-button" disabled={health.probing || health.scanProgress.active} onClick={() => health.recheckChannels(categoryMatched.slice(0, Math.min(visibleCount, liteMode ? 12 : 28)))} title="Periksa ulang status Online / Offline channel yang tampil">
+          <button type="button" className="status-recheck-button" disabled={health.probing || health.scanProgress.active} onClick={() => health.recheckChannels(categoryMatched.slice(0, Math.min(visibleCount, liteMode ? 12 : 28)))} title="Periksa ulang status">
             <RefreshCw size={13} className={health.probing ? 'spin' : ''} />
             <span>{health.probing ? 'Memverifikasi…' : 'Cek Ulang'}</span>
           </button>
