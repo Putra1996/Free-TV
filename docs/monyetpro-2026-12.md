@@ -33,6 +33,13 @@ semua pengambil non-browser (403/404) — sudah dicoba lewat Worker, `/api/relay
 3. **Entri cepat** di dialog impor: Unifi TV kini menunjuk endpoint sendiri
    (yang lain tetap URL asli sebagai catatan).
 
+## Detail playlist Unifi (terverifikasi)
+
+- 68 kanal, grup `UNIFI TV | MALAYSIA` (TV1, TV2, TV3, DidikTV KPM, 8TV, TV9, Salam HD, TV AlHijrah, …).
+- Semua **DASH `.mpd` + ClearKey** (`inputstream.adaptive.license_type=org.w3.clearkey`) dan membawa `#EXTVLCOPT:http-user-agent`.
+- URL stream **bertanda tangan** `?hdntl=st=…~exp=…~hmac=…` yang kedaluwarsa ±24 jam. Karena itu kanal ini **tidak boleh** disalin ke katalog bundel (akan basi dalam sehari); harus diambil runtime, dan itulah yang dilakukan sumber preset + endpoint.
+- Setiap `#EXTINF` membawa atribut `vpn="malaysia"` → sebagian kanal mungkin hanya jalan dari IP Malaysia.
+
 ## Batasan jujur
 
 - **68 kanal Unifi berformat DASH + ClearKey.** Aplikasi memuat Shaka Player
