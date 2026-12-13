@@ -485,3 +485,36 @@ Dikunci `tests/unit/pages-relay-backup.test.mjs`.
 ### Alat ukur diperluas
 `/api/diag` kini juga menerima host `*.dens.tv` (DensTV/MDTV) supaya segmen kanal
 non-Oxygen bisa diukur dari server, bukan hanya manifestnya.
+
+## 15. Relay menolak (403) ≠ kanal mati (11 Des 2026)
+
+Console pengguna (GitHub Pages, 13 Des 23:35) memperlihatkan banjir:
+`…workers.dev/…index.m3u8&probe=1 → 403`, `…&rewrite=0 → 403`, `520`, `530`,
+lalu `free-tv-seven.vercel.app/api/relay…proxy=1&rewrite=0 → 502`.
+Artinya: **relay kita sendiri yang menolak**, bukan kanal SCTV yang mati.
+
+Sebelumnya penolakan itu tidak dibedakan, sehingga:
+- aplikasi terus mengulang gateway yang sama,
+- kanal ditandai **Offline** padahal yang gagal adalah jalur bantuan.
+
+Perbaikan (`src/lib/https-relay.js`):
+- Respons `{ok:false}` JSON 4xx dari relay kita (`jsonError` Worker/Vercel) kini
+  ditandai `relayRefused`, dihitung sebagai kegagalan relay (aturan 3× dalam
+  2 menit), lalu **fallback** ke gateway lain.
+- `isRelaySideFailure()` menganggap `relayRefused` sebagai masalah relay, jadi
+  status kanal tidak ikut jadi Offline.
+
+### Cara memisahkan penyebab dari browser
+Buka Console di halaman aplikasi dan jalankan:
+
+```js
+fetch('https://lively-meadow-c248.puraputra04.workers.dev/?ping=1')
+  .then(r => r.text().then(t => console.log(r.status, t)))
+```
+
+- `200 {"ok":true…}` → relay menerima origin Anda; 403 pada kanal berasal dari
+  target/host, bukan relay.
+- `403 {"ok":false,"error":"Origin tidak diizinkan…"}` → yang salah allowlist
+  origin di Worker yang **ter-deploy** (versi lama) → deploy ulang `worker/index.js`.
+- `429/1015` atau halaman Cloudflare → kuota harian Worker habis (paket gratis
+  100.000 permintaan/hari).
