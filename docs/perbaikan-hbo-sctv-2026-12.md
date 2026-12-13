@@ -518,3 +518,26 @@ fetch('https://lively-meadow-c248.puraputra04.workers.dev/?ping=1')
   origin di Worker yang **ter-deploy** (versi lama) → deploy ulang `worker/index.js`.
 - `429/1015` atau halaman Cloudflare → kuota harian Worker habis (paket gratis
   100.000 permintaan/hari).
+
+## 16. cdn3-reg2 mati, bukan SCTV-nya (11 Des 2026)
+
+Console pengguna menunjukkan `?ping=1` **200 `{"ok":true,"relay":"tivora-workers"}`** —
+relay menerima origin pengguna. Jadi 403 bukan soal allowlist/kuota. Yang gagal
+adalah jalur proxy ke **`cdn3-reg2.mm.oxygen.id`**:
+
+| Uji | Hasil |
+| --- | --- |
+| Worker → `cdn3-reg2…/hls/sctv/index.m3u8` | gagal (403 dari host) |
+| Vercel `/api/diag` → host yang sama | `status 0` — *Network connection lost* |
+| Worker → `cdn1-reg2…` | 200 |
+| Worker → `cdn2-reg2…` | 200 |
+| Worker → `cdn4-reg2…` | 200 |
+
+Kartu SCTV menampilkan "Sumber: cdn3-reg2.mm.oxygen.id" — persis host yang mati.
+
+Perbaikan: 9 katalog `public/katalog/*.json` + 9 `*.m3u` memakai `cdn2-reg2` untuk
+varian **Reg2-B** (menggantikan `cdn3-reg2`). Empat varian SCTV tetap ada dengan
+host berbeda. Dikunci `tests/unit/sctv-server-variants.test.mjs`.
+
+Pelajarannya: **CDN Oxygen per node bisa mati sendiri-sendiri.** Kalau satu varian
+gagal 403 sementara `?ping=1` sehat, periksa host-nya, bukan relay-nya.

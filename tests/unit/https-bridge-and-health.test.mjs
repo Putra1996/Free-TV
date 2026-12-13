@@ -788,7 +788,10 @@ test('probeChannelBatch preserves unknown on CORS-opaque Indonesian streams, fal
       assert.ok(sctvChannels.some(ch => /reg2\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg2`);
       assert.ok(sctvChannels.some(ch => /reg3\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg3`);
       assert.ok(sctvChannels.some(ch => /reg4\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include Oxygen Reg4`);
-      assert.ok(sctvChannels.some(ch => /cdn3-reg2\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must use the web-compatible Reg2 backup`);
+      // 11 Des 2026: cdn3-reg2 dibalas 403 lewat Worker maupun Vercel, jadi varian
+      // Reg2-B dipindah ke cdn2-reg2 yang masih 200. Dikunci juga oleh
+      // tests/unit/sctv-server-variants.test.mjs.
+      assert.ok(sctvChannels.some(ch => /cdn2-reg2\.mm\.oxygen\.id\/hls\/sctv\//i.test(ch.url)), `${slug}.m3u SCTV must include a second live Reg2 host`);
 
       // 2. h207 maps to Moji, h10 to RTV, and reassigned s/s05 to JTV (not Trans TV).
       const h207Channels = parsed.channels.filter(ch => /\/h207\//i.test(ch.url));
