@@ -8,6 +8,17 @@
 // Usage:  https://<worker>/?url=<encoded upstream url>
 // Optional: h=<base64url headers>, ua=, referer=, origin=, rewrite=0, probe=1
 
+// CDN tertentu mengirim segmen .ts dengan Content-Type salah (mis. DensTV:
+// `text/vnd.trolltech.linguist`). Normalkan dari ekstensi agar pemutar tidak menolak.
+function mediaContentType(rawUrl = '', contentType = '') {
+  const type = String(contentType || '').toLowerCase();
+  const url = String(rawUrl || '');
+  if (/\.ts(?:$|[?#])/i.test(url) && !type.startsWith('video/')) return 'video/mp2t';
+  if (/\.(?:m4s|mp4)(?:$|[?#])/i.test(url) && !/^(?:video|audio)\//.test(type)) return 'video/mp4';
+  if (/\.aac(?:$|[?#])/i.test(url) && !type.startsWith('audio/')) return 'audio/aac';
+  return contentType || '';
+}
+
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
@@ -474,7 +485,7 @@ export default {
         return new Response(dashText, { status: upstreamRes.status, headers: outHeaders });
       }
 
-      outHeaders.set('Content-Type', contentType);
+      outHeaders.set('Content-Type', mediaContentType(currentUrl?.href, contentType));
       for (const passHeader of ['content-length', 'content-range', 'accept-ranges']) {
         const value = upstreamRes.headers.get(passHeader);
         if (value) outHeaders.set(passHeader, value);

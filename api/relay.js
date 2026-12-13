@@ -1,3 +1,4 @@
+import { normalizeMediaContentType } from '../lib/media-content-type.mjs';
 import { unplayableHlsManifest, unplayableHlsUrl } from '../lib/hls-validation.mjs';
 
 export const config = {
@@ -515,7 +516,7 @@ export default async function handler(request) {
       return new Response(dashText, { status: upstreamRes.status, headers: outHeaders });
     }
 
-    outHeaders.set('Content-Type', contentType);
+    outHeaders.set('Content-Type', normalizeMediaContentType(currentUrl?.href, contentType));
     for (const passHeader of ['content-length', 'content-range', 'accept-ranges']) {
       const val = upstreamRes.headers.get(passHeader);
       if (val) outHeaders.set(passHeader, val);
