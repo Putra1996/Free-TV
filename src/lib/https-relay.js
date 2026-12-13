@@ -365,7 +365,12 @@ export function getBackupEdgeRelayUrl(targetUrl = '') {
   if (isRelayDown('edge-relay-backup')) return '';
   if (isEncryptedOxygenStream(targetUrl)) return '';
   const cloudflare = getCloudflareRelayUrl();
-  const vercel = getSameOriginEdgeRelayUrl() || getPagesPlaybackRelayUrl();
+  // Build Pages milik pemilik repo tidak punya /api/relay sendiri; tanpa ini
+  // seluruh pemutaran bergantung pada satu domain (workers.dev). Kalau ISP
+  // memblokir atau Worker kena kuota, semua kanal ikut mati. Relay Vercel
+  // dipakai sebagai cadangan pemutaran saja (pemindaian status tetap di Worker).
+  const vercel = getSameOriginEdgeRelayUrl() || getPagesPlaybackRelayUrl()
+    || (hasPagesRelayOption() ? PAGES_PLAYBACK_RELAY : '');
   if (!cloudflare || !vercel || cloudflare === vercel) return '';
   const primary = resolveEdgeRelayUrl(targetUrl);
   return primary === cloudflare ? vercel

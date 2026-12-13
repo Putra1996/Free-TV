@@ -459,3 +459,29 @@ Perbaikan:
 Catatan: langkah yang **ditolak** — mengirim header `x-real-ip` atau memalsukan
 `User-Agent`/`Referer` (spoofing IP/identitas untuk melewati pembatasan CDN). Itu
 melanggar batas yang sudah disepakati dan tidak akan mengubah IP keluar sama sekali.
+
+## 14. Satu domain relay = satu titik mati (11 Des 2026)
+
+Di build GitHub Pages (`putra1996.github.io/Free-TV/`), `/api/relay` tidak ada, dan
+relay Vercel cadangan hanya aktif kalau pengguna menyalakannya. Praktisnya seluruh
+pemutaran bergantung pada satu domain: `lively-meadow-c248.puraputra04.workers.dev`.
+Kalau ISP memblokir domain itu atau kuota Worker habis, **semua** kanal berhenti —
+persis gejala "tidak ada channel yang bisa diputar" sementara status Online tetap
+tampil (status bisa berasal dari pemindaian sebelumnya).
+
+Perbaikan (`src/lib/https-relay.js`):
+- `getBackupEdgeRelayUrl()` memberi build Pages pemilik repo relay Vercel
+  (`https://free-tv-seven.vercel.app/api/relay`) sebagai **cadangan pemutaran**,
+  tetap digerbangi `hasPagesRelayOption()` sehingga fork tidak ikut memakainya.
+- Cadangan itu dipanggil dengan `&proxy=1` (sudah ada): Vercel memproses sendiri
+  dan tidak mengalihkan kembali ke Worker yang sedang diblokir.
+- Pemindaian status tetap **hanya** memakai Worker (`hasBackgroundProbeRelay`),
+  supaya kuota Vercel tidak habis untuk hal yang tidak perlu.
+- Host Oxygen tetap tanpa cadangan Vercel — jalur itu terukur selalu `Network
+  connection lost` (bagian 13).
+
+Dikunci `tests/unit/pages-relay-backup.test.mjs`.
+
+### Alat ukur diperluas
+`/api/diag` kini juga menerima host `*.dens.tv` (DensTV/MDTV) supaya segmen kanal
+non-Oxygen bisa diukur dari server, bukan hanya manifestnya.
