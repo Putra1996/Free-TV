@@ -120,6 +120,20 @@ const relayDownUntil = {};
 const markRelayDown = id => { if (id) relayDownUntil[id] = Date.now() + 300000; };
 const isRelayDown = id => relayDownUntil[id] > Date.now();
 
+// Kegagalan jaringan sesaat (CDN menutup koneksi) tidak boleh mem-blacklist
+// relay 5 menit: cukup 3 kali beruntun dalam 2 menit → jeda 60 detik.
+const relayHits = {};
+function noteRelayNetworkFailure(id) {
+  if (!id) return;
+  const now = Date.now();
+  const hit = relayHits[id] || (relayHits[id] = { n: 0, t: 0 });
+  if (now - hit.t > 120000) hit.n = 0;
+  hit.n += 1;
+  hit.t = now;
+  if (hit.n > 2) { relayDownUntil[id] = now + 60000; hit.n = 0; }
+}
+function noteRelaySuccess(id) { if (id) delete relayHits[id]; }
+
 const RELAY_GATEWAY_ID_RE = /^(?:custom|edge-relay(?:-backup)?|extra-relay-\d+)$/;
 
 function safeOrigin(value = '') {
@@ -181,6 +195,7 @@ function resetRelayState() {
   corsBlockedOrigins.clear();
   directOkOrigins.clear();
   for (const id of Object.keys(relayDownUntil)) delete relayDownUntil[id];
+  for (const id of Object.keys(relayHits)) delete relayHits[id];
 }
 
 export function resetRelayStateForTests() {
@@ -723,6 +738,7 @@ export async function fetchResourceViaBridge(rawUrl, {
           // Terbukti bisa langsung: jangan buang kuota relay untuk host ini.
           noteDirectOrigin(parsed.origin);
         }
+        noteRelaySuccess(candidate.id);
         if (candidate.id !== 'direct' && candidate.id !== 'https-upgrade') {
           if (candidate.id !== 'edge-relay-backup') preferredManifestGatewayId = candidate.id;
         }
@@ -737,6 +753,7 @@ export async function fetchResourceViaBridge(rawUrl, {
           continue;
         }
         if (candidate.id !== 'edge-relay-backup') preferredSegmentGatewayId = candidate.id;
+        noteRelaySuccess(candidate.id);
       }
 
       if (directFailedNetworkOrCors && candidate.id !== 'direct') {
@@ -753,8 +770,8 @@ export async function fetchResourceViaBridge(rawUrl, {
       lastError = tagCandidateError(error, candidate.id);
       if ((candidate.id === 'edge-relay' || candidate.id === 'edge-relay-backup') && !signal?.aborted
         && ['TypeError', 'AbortError'].includes(String(error?.name || ''))) {
-        // Jaringan/kuota/CORS relay gagal: pakai relay cadangan pada permintaan berikutnya.
-        markRelayDown(candidate.id);
+        // Jaringan/kuota/CORS relay gagal: cadangkan dulu, jangan langsung blacklist.
+        noteRelayNetworkFailure(candidate.id);
       }
       if (candidate.id === 'direct' && !signal?.aborted) {
         directFailedNetworkOrCors = true;
