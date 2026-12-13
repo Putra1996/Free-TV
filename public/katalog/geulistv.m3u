@@ -22,7 +22,7 @@ https://cdn1-reg3.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD (Oxygen Reg4)
 https://cdn1-reg4.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="SCTV.id" data-source="Geulis TV" group-title="TV Indonesia",SCTV HD (Oxygen Reg2-B)
-https://cdn3-reg2.mm.oxygen.id/hls/sctv/index.m3u8
+https://cdn2-reg2.mm.oxygen.id/hls/sctv/index.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" data-source="Geulis TV" group-title="TV Indonesia",RCTI HD
 https://astatv.karaa.web.id/api/s/6.m3u8
 #EXTINF:-1 tvg-id="RCTI.id" data-source="Geulis TV" group-title="TV Indonesia",RCTI HD (R+)
