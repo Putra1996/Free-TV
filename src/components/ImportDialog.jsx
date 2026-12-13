@@ -116,7 +116,7 @@ export default function ImportDialog({ onClose, onImported, onLoadRecommendedPac
       {tab === 'url' ? <>
         <label className="field-label" htmlFor="playlist-url">URL playlist</label>
         <div key="url-entry" className="input-with-icon"><Link2 size={18} /><input id="playlist-url" data-autofocus className="form-input" value={url} onChange={event => setUrl(event.target.value)} onBlur={() => { if (url.trim()) setUrl(sanitizePlaylistUrlInput(url)); }} placeholder="https://contoh.com/playlist.m3u8 atau .../get.php" autoComplete="off" spellCheck={false} disabled={busy} required /></div>
-        <p className="field-hint">M3U, M3U8, `.php`, shortlink & Xtream.</p>
+        <p className="field-hint">M3U, M3U8, `.php` & Xtream.</p>
         <div className="example-sources">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '6px' }}>
             <p style={{ margin: 0 }}>REPO TERINTEGRASI & PLAYLIST PILIHAN</p>

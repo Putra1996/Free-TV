@@ -408,3 +408,30 @@ Pencarian server SCTV Indonesia tambahan dari sumber publik: daftar
 sama sekali, jadi tidak ada server pembanding publik yang bisa ditambahkan.
 SCTV dari portal `nonton.mcmc.my.id` (kanal 201, penyedia Vidio) berada di balik
 login + proteksi DevTools, sehingga tidak dipakai.
+
+---
+
+## 12. SCTV "main sebentar lalu error" (11 Des 2026)
+
+### Temuan
+Diukur dari production memakai `GET /api/diag?url=…` (endpoint baru):
+
+- `cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8` **dari Vercel** → `Network connection lost` (CDN menutup koneksi).
+- URL yang sama **dari Cloudflare Worker** → **200**, manifest bergulir segar (`#EXT-X-MEDIA-SEQUENCE: 3939`).
+
+Artinya CDN Oxygen kadang mereset koneksi ke salah satu jalur relay. Itu sendiri
+tidak fatal — masalahnya ada di aturan blacklist: di
+`fetchResourceViaBridge`, **satu** kegagalan jaringan pada `edge-relay`
+langsung memanggil `markRelayDown()` = relay dimatikan **5 menit**. Setelah reset
+pertama, semua segmen/manifest berikutnya jatuh ke gateway lemah → siaran yang
+sudah jalan tiba-tiba mati ("sebentar lalu error").
+
+### Perbaikan
+- `markRelayDown()` (hard failure 429/5xx) tetap 5 menit.
+- Kegagalan jaringan murni (`TypeError`/`AbortError`) kini memakai hitungan:
+  **3 kali beruntun dalam 2 menit** baru memberi jeda **60 detik**, dan hitungan
+  direset begitu ada permintaan yang berhasil (`noteRelaySuccess`).
+- Ini kelas bug yang sama dengan insiden #79/#80: blacklist berbasis satu kegagalan.
+
+### Alat bantu baru
+`GET /api/diag?url=<https://…mm.oxygen.id/…>` → JSON `{status, contentType, bytes, ms, sha1, head}`; hanya host `*.mm.oxygen.id` yang diizinkan. Dipakai untuk memastikan segmen benar-benar terambil dari server, bukan hanya manifestnya.
