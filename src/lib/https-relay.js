@@ -345,7 +345,11 @@ export function isCloudflareRelayableUrl(rawUrl = '') {
 // the published Pages relay on GitHub Pages).
 export function resolveEdgeRelayUrl(targetUrl = '') {
   const cloudflare = getCloudflareRelayUrl();
-  if (cloudflare && !isRelayDown('edge-relay') && (!targetUrl || isCloudflareRelayableUrl(targetUrl))) return cloudflare;
+  // Oxygen (SCTV dkk) menutup koneksi dari IP Vercel — terukur: "Network
+  // connection lost" setiap kali. Jadi untuk host ini Worker selalu dipakai,
+  // termasuk saat sedang ditandai bermasalah: jalur Vercel pasti gagal.
+  const oxygen = isEncryptedOxygenStream(targetUrl);
+  if (cloudflare && (oxygen || !isRelayDown('edge-relay')) && (oxygen || !targetUrl || isCloudflareRelayableUrl(targetUrl))) return cloudflare;
   const sameOrigin = getSameOriginEdgeRelayUrl();
   if (sameOrigin) return sameOrigin;
   // A viewer's explicit custom relay takes precedence over the Pages fallback.
@@ -359,6 +363,7 @@ export function resolveEdgeRelayUrl(targetUrl = '') {
 // akan dicoba lewat Worker).
 export function getBackupEdgeRelayUrl(targetUrl = '') {
   if (isRelayDown('edge-relay-backup')) return '';
+  if (isEncryptedOxygenStream(targetUrl)) return '';
   const cloudflare = getCloudflareRelayUrl();
   const vercel = getSameOriginEdgeRelayUrl() || getPagesPlaybackRelayUrl();
   if (!cloudflare || !vercel || cloudflare === vercel) return '';

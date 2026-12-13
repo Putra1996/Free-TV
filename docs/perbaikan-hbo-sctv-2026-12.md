@@ -435,3 +435,27 @@ sudah jalan tiba-tiba mati ("sebentar lalu error").
 
 ### Alat bantu baru
 `GET /api/diag?url=<https://…mm.oxygen.id/…>` → JSON `{status, contentType, bytes, ms, sha1, head}`; hanya host `*.mm.oxygen.id` yang diizinkan. Dipakai untuk memastikan segmen benar-benar terambil dari server, bukan hanya manifestnya.
+
+## 13. Bukti tambahan: jalur Vercel ke Oxygen memang tertutup (11 Des 2026)
+
+Diukur berulang dari production:
+
+| Jalur | Hasil |
+| --- | --- |
+| `GET /api/diag?url=…/hls/sctv/index.m3u8` (Vercel mengambil sendiri) | `status 0`, **Network connection lost**, ~945 ms — dua kali berturut-turut |
+| `GET https://lively-meadow-c248.puraputra04.workers.dev/?url=…` (Worker) | **200**, `#EXT-X-MEDIA-SEQUENCE` bergerak (91 → 3939), segmen baru |
+
+Konsekuensinya: **relay same-origin `/api/relay` di Vercel tidak boleh dipakai untuk host Oxygen.**
+Sebelumnya Worker yang ditandai bermasalah (satu reset) membuat `resolveEdgeRelayUrl`
+jatuh ke `/api/relay` Vercel — jalur yang selalu gagal untuk Oxygen — sehingga siaran
+mati setelah beberapa detik dan tidak pulih.
+
+Perbaikan:
+- `resolveEdgeRelayUrl()`: bila target adalah host Oxygen, Worker **selalu** dipilih,
+  termasuk saat sedang ditandai bermasalah (jalur Vercel pasti gagal, bukan alternatif).
+- `getBackupEdgeRelayUrl()`: tidak ada cadangan Vercel untuk host Oxygen.
+- Dikunci `tests/unit/oxygen-relay-routing.test.mjs`.
+
+Catatan: langkah yang **ditolak** — mengirim header `x-real-ip` atau memalsukan
+`User-Agent`/`Referer` (spoofing IP/identitas untuk melewati pembatasan CDN). Itu
+melanggar batas yang sudah disepakati dan tidak akan mengubah IP keluar sama sekali.
