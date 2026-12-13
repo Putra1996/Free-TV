@@ -165,6 +165,9 @@ export function unwrapRelayUrl(rawUrl = '') {
 // ditandai Offline padahal yang bermasalah adalah infrastruktur bantuan.
 export function isRelaySideFailure(error) {
   const status = Number(error?.status || 0);
+  // Relay kita sendiri menolak permintaan (origin/host/port) dengan JSON
+  // `{ok:false}`. Itu bukan kanal yang mati, jadi jangan tandai Offline.
+  if (error?.relayRefused) return true;
   const relaySide = RELAY_GATEWAY_ID_RE.test(String(error?.via || ''));
   if (status === 429 || status >= 500) return relaySide;
   if (!status) return relaySide && ['TypeError', 'AbortError'].includes(String(error?.name || ''));
@@ -686,6 +689,16 @@ export async function fetchResourceViaBridge(rawUrl, {
       });
 
       if (!response.ok) {
+        // Penolakan dari relay kita sendiri (JSON `{ok:false}`) = jalur bantuan
+        // bermasalah, bukan kanal mati.
+        if (response.status >= 400 && response.status < 452 && /json/i.test(response.headers.get('content-type') || '')) {
+          const refused = await response.clone().json().then(body => body?.ok === false).catch(() => false);
+          if (refused) {
+            noteRelayNetworkFailure(candidate.id);
+            lastError = Object.assign(new Error('Relay menolak permintaan.'), { status: response.status, via: candidate.id, relayRefused: true });
+            continue;
+          }
+        }
         if (response.status === 422) {
           let message = 'Sumber siaran tidak dapat diputar. Coba server lain.';
           try { message = (await response.json())?.error || message; } catch {}
