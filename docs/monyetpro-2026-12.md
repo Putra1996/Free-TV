@@ -57,3 +57,26 @@ jalur aplikasi, bukan kanalnya.
   runtime, bukan disalin ke `public/katalog/`. Angka kanal di hub bertambah
   setelah sumber ini tersinkron.
 - Sumber milik pihak ketiga; bisa ditutup kapan saja.
+
+## Playlist "INDONESIA FAV. CHANNEL (by: WINDO ZALMI)" (11 Des 2026)
+
+Sumber: `https://pastebin.com/raw/bG4jBsYn` → diteruskan lewat `GET /api/windozalmi`.
+
+Penyaringan ada di `lib/playlist-honest.mjs` (`filterHonestPlaylist`) dan berjalan
+di server, bukan di klien:
+
+| Aturan | Alasan |
+| --- | --- |
+| Buang entri dengan `http-referrer` / `http-origin` / `#EXTHTTP` / `stream_headers` | memalsukan Referer/Origin ke RCTI+, Vision+, Vidio, detik, dens.tv |
+| Buang entri dengan `license_key` / `license_type=com.widevine` | kunci DRM dari server pihak ketiga (`bandeltv.xyz`, `l3v3.maling.pl`, …) |
+| Pertahankan entri HLS biasa (mis. `op-flashcon-digdayahd-1.dens.tv`) | bisa diputar apa adanya |
+
+Baris User-Agent tidak diteruskan ke keluaran (aplikasi tidak pernah mengirim UA
+palsu), tetapi juga tidak dijadikan alasan membuang entri — kanal seperti itu akan
+gagal sendiri saat diperiksa dan berstatus Offline.
+
+Endpoint selalu `200` dengan M3U valid, plus header:
+`X-Tivora-Channels`, `X-Tivora-Skipped`, `X-Tivora-Skipped-Reason`, dan
+`X-Tivora-Error` bila pengambilan sumber gagal.
+
+Entri impor manualnya: `src/lib/extra-sources.js` → "Indonesia FAV (WINDO)".
