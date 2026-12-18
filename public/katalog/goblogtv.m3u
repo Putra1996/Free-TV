@@ -634,25 +634,10 @@ https://webtvstream.bhtelecom.ba/hls6/arena6.mpd
 https://tvup-live.secure.footprint.net/barcatv/barcatv.mpd
 #EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",Bein Sport Extra
 https://siloh.pluto.tv/lilo/production/BEIN/ES/master.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=335dad778109954503dcbb21dc92015f:24bfd75d436cbf73168a2a2dccd40281
-#EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",beIN Sports 1 (Australia)
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/ghwcl6hv68/out/v1/83536910d8034e9b9895a20fbe1c1687/cenc.mpd
 #EXTINF:-1 tvg-id="beIN SPORTS 1.th" data-source="Goblog TV" group-title="Olahraga",BEIN SPORTS 1
 https://ctrl.laotv.la/live/Bsport1/index.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=0b42be2664d7e811d04f3e504e0924c5:ae24090123b8c72ac5404dc152847cb8
-#EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",beIN Sports 2 (Australia)
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/8m8cd46i1t/out/v1/83985c68e4174e90a58a1f2c024be4c9/cenc.mpd
 #EXTINF:-1 tvg-id="beIN SPORTS 2.th" data-source="Goblog TV" group-title="Olahraga",BEIN SPORTS 2
 https://ctrl.laotv.la/live/Bsport2/index.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=7995c724a13748ed970840a8ab5bb9b3:67bdaf1e2175b9ff682fcdf0e2354b1e
-#EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",beIN Sports 3 (Australia)
-https://otte.cache.aiv-cdn.net/bom-nitro/live/clients/dash/enc/q4u5nwaogz/out/v1/18de6d3e65934f3a8de4358e69eab86c/cenc.mpd
 #KODIPROP:inputstream.adaptive.manifest_type=mpd
 #KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
 #KODIPROP:inputstream.adaptive.license_key=94663e64ef81e90a9deeb0f1993ce11c:9d6f78876677b543cd4e18c846aa2481
@@ -873,16 +858,6 @@ https://dce-fs-live-dazn-cdn.dazn.com/dashrdm/dazn-linear-028/stream.mpd
 https://dce-fs-live-dazn-cdn.dazn.com/dashrdm/dazn-linear-032/stream.mpd
 #EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",FITE TV(WWE) HD
 https://cdn-cf.fite.tv/linear/fite247/playlist.m3u8
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=dc69b6159a0f9f0a4e03b3ff91cbacd5:d0dcbcd7723bc40df0bf34c9c092d51f
-#EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",FUBO SPORTS 1
-https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/3b7qwiqzk3/out/v1/9f14895badca43e6a716db021dcd0c31/cenc.mpd
-#KODIPROP:inputstream.adaptive.manifest_type=mpd
-#KODIPROP:inputstream.adaptive.license_type=org.w3.clearkey
-#KODIPROP:inputstream.adaptive.license_key=3dcfbec0e7146928baa55210bf2cb62f:bc85f74f815d9be5ae1dd6defaa05135
-#EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",FUBO SPORTS 2
-https://otte.live.fly.ww.aiv-cdn.net/pdx-nitro/live/clients/dash/enc/uiffe4jhf0/out/v1/3534efafca8c4815adbb4d2e9a1fe003/cenc.mpd
 #EXTINF:-1 tvg-id="galatasaraytv.tr" data-source="Goblog TV" group-title="Olahraga",Galatasaray TV
 https://owifavo5.rocketcdn.com/gstv/gstv.smil/chunklist.m3u8
 #EXTINF:-1 data-source="Goblog TV" group-title="Olahraga",Gaora Sports

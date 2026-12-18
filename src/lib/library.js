@@ -125,7 +125,7 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
       if (error?.code === 'PLAYLIST_PROTECTED') throw error;
-      throw new Error('Sumber playlist sedang tidak merespons atau membatasi akses. Periksa URL atau gunakan tab Unggah file / Tempel M3U.');
+      throw new Error('Sumber tidak merespons. Periksa URL atau pakai tab Unggah file / Tempel M3U.');
     }
     if (content.length > 12 * 1024 * 1024) throw new Error('Ukuran playlist melebihi batas 12 MB.');
     const parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });
@@ -364,7 +364,7 @@ function computeBootState() {
       } else {
         // Bersihkan sisa regresi 11 Des 2026: sumber ini pernah ikut ter-seed
         // otomatis dan membanjiri jalur relay/health sehingga SCTV gagal main.
-        if (source.type === 'url' && /\/api\/monyetpro/i.test(String(source.url || ''))) {
+        if (source.type === 'url' && String(source.url || '').includes('/api/monyetpro')) {
           upgradedLegacySource = true;
           continue;
         }

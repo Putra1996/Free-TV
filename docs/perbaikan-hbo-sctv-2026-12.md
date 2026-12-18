@@ -541,3 +541,30 @@ host berbeda. Dikunci `tests/unit/sctv-server-variants.test.mjs`.
 
 Pelajarannya: **CDN Oxygen per node bisa mati sendiri-sendiri.** Kalau satu varian
 gagal 403 sementara `?ping=1` sehat, periksa host-nya, bukan relay-nya.
+
+## 17. Audit mendalam: karantina DRM + sumber lokal baru (11 Des 2026)
+
+### Karantina siaran ber-DRM
+`lib/playlist.mjs` menambahkan aturan karantina permanen: URL bertanda
+`cenc.mpd` (Amazon IVS/Nitro) atau jalur `/drm/….(mpd|m3u8)`.
+Bukti: manifest `otte.live.fly.ww.aiv-cdn.net/.../cenc.mpd` memuat PSSH Widevine
+`prls.atv-ps.amazon.com` — butuh lisensi Amazon Prime, mustahil diputar.
+
+`node scripts/prune-catalog.mjs` membuang **168 entri**; katalog turun
+5224 → **5056 kanal**, `drm-encrypted` di audit 1 → **0**, pemblokir **0**.
+Ambang tes Deep Audit (Bone TV ≥ 1200 → 1100, Geulis ≥ 1300 → 1200,
+Live Event ≥ 25 → 20) disesuaikan dengan hitungan jujur, bukan dikembalikan.
+
+### Label DRM di pemutar
+`playback-engine.js` memberi pesan khusus: *"Siaran ini dilindungi DRM
+(Widevine). Butuh lisensi resmi penyedia."* — untuk playlist yang menempel
+sumber ber-Widevine, bukan pesan "coba lagi" yang menyesatkan.
+
+### Sumber publik baru tanpa header palsu
+`api/iptvorg.js` → `GET /api/iptvorg?src=id` meneruskan daftar Indonesia dari
+repo publik `iptv-org/iptv` setelah disaring `filterHonestPlaylist`
+(Referer/Origin palsu & DRM dibuang). Entri impor manual: **TV Lokal (iptv-org)**.
+
+### Status
+`npm test` **363/363** · eager 147.444 B gzip (margin 12) · Player 81.879 B ·
+`audit:playability` 5017 ok / 39 unknown-kind (radio) / **0 pemblokir**.

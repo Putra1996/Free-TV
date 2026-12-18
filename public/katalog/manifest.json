@@ -9,7 +9,7 @@
     },
     "nusantara": {
       "slug": "nusantara",
-      "channels": 256,
+      "channels": 253,
       "status": "ok",
       "syncedAt": "2026-12-10T15:23:51.351Z"
     },
@@ -21,7 +21,7 @@
     },
     "hiburan": {
       "slug": "hiburan",
-      "channels": 161,
+      "channels": 155,
       "status": "ok",
       "syncedAt": "2026-12-10T15:23:51.371Z"
     },
