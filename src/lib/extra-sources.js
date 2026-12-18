@@ -3,6 +3,7 @@
 export const EXTRA_SOURCES = [
   { name: 'Live Event TVStream', repoTag: 'TVStream', url: 'https://free-tv-seven.vercel.app/api/tvstream' },
   { name: '1TV ETV Lite', repoTag: '1TV', url: 'https://free-tv-seven.vercel.app/api/mcmc' },
+  { name: 'Indonesia FAV (WINDO)', repoTag: 'WZ', url: 'https://free-tv-seven.vercel.app/api/windozalmi' },
   { name: 'Vision+ (MonyetPro)', repoTag: 'MP', url: 'https://baru.pw/uwek.php' },
   { name: 'Unifi TV (MonyetPro)', repoTag: 'MP', url: 'https://free-tv-seven.vercel.app/api/monyetpro?src=unifi' },
   { name: 'StarHub (MonyetPro)', repoTag: 'MP', url: 'https://baru.pw/ngehub.php' },
