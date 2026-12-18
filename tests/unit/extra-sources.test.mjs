@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { EXTRA_SOURCES } from '../../src/lib/extra-sources.js';
 
 test('sumber MonyetPro: jumlah, URL https unik, dan tidak ada kredensial', () => {
-  assert.equal(EXTRA_SOURCES.length, 10);
+  assert.equal(EXTRA_SOURCES.length, 11);
   const urls = EXTRA_SOURCES.map(source => source.url);
   assert.equal(new Set(urls).size, urls.length, 'URL harus unik');
   const names = EXTRA_SOURCES.map(source => source.name);

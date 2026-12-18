@@ -680,7 +680,7 @@ export default function App() {
     health.recheckChannels(targets);
     const updated = await library.syncLiveSources();
     programmeGuide.refresh();
-    notify(updated ? `${updated} playlist diperbarui; pemeriksaan sumber dan jadwal dimulai.` : 'Tidak ada playlist yang berhasil diperbarui. Pemeriksaan sumber dan jadwal dimulai.', 'info');
+    notify(updated ? `${updated} playlist diperbarui; pemeriksaan sumber dan jadwal dimulai.` : 'Tidak ada playlist yang diperbarui. Pemeriksaan sumber dimulai.', 'info');
   }, [categoryMatched, visibleCount, health, library, notify, programmeGuide.refresh]);
 
   const openCategory = name => {
@@ -716,7 +716,7 @@ export default function App() {
     finally { setRefreshing(null); }
   };
   const removeSource = source => setConfirmation({
-    title: `Hapus ${source.name}?`, description: 'Playlist dan daftar channelnya akan dihapus dari perangkat ini. Anda dapat menambahkannya kembali kapan saja.', actionLabel: 'Hapus playlist',
+    title: `Hapus ${source.name}?`, description: 'Playlist dan channel-nya akan dihapus dari perangkat ini.', actionLabel: 'Hapus playlist',
     action: () => { library.removeSource(source.id); if (sourceFilter === source.id) setSourceFilter('all'); notify('Playlist dihapus dari perangkat ini.'); },
   });
 
@@ -777,7 +777,7 @@ export default function App() {
           <button type="button" className={`status-pill is-offline ${statusFilter === 'offline' ? 'active' : ''}`} aria-pressed={statusFilter === 'offline'} onClick={() => startTransition(() => setStatusFilter('offline'))}><i />Offline <em>{library.loading ? '0' : statusCounts.offline}</em></button>
           <button type="button" className={`status-pill is-hide-toggle ${hideOffline ? 'active' : ''}`} aria-pressed={hideOffline} onClick={toggleHideOffline} title="Sembunyikan Offline">
             <EyeOff size={12} />
-            <span>Sembunyikan Offline</span>
+            <span>Sembunyikan</span>
           </button>
         </div>
         <div className="status-toolbar-actions">
@@ -790,7 +790,7 @@ export default function App() {
             {health.scanProgress.active ? <Square size={12} /> : <Radar size={13} />}
             <span>{health.scanProgress.active ? `Hentikan (${health.scanProgress.scanned}/${health.scanProgress.total})` : 'Pindai Saluran'}</span>
           </button>
-          <button type="button" className="status-recheck-button" disabled={health.probing || health.scanProgress.active} onClick={() => health.recheckChannels(categoryMatched.slice(0, Math.min(visibleCount, liteMode ? 12 : 28)))} title="Periksa ulang status">
+          <button type="button" className="status-recheck-button" disabled={health.probing || health.scanProgress.active} onClick={() => health.recheckChannels(categoryMatched.slice(0, Math.min(visibleCount, liteMode ? 12 : 28)))} title="Periksa">
             <RefreshCw size={13} className={health.probing ? 'spin' : ''} />
             <span>{health.probing ? 'Memverifikasi…' : 'Cek Ulang'}</span>
           </button>
@@ -1213,7 +1213,7 @@ export default function App() {
             <div className="section-heading">
               <div className="section-heading-title">
                 <h2>
-                  {page === 'home' ? (category === 'Semua' ? (sourceFilter === 'all' ? 'Jelajahi saluran' : `Koleksi ${sourceShortLabel(activeSources.find(s => s.id === sourceFilter))}`) : `Pilihan ${category}`)
+                  {page === 'home' ? (category === 'Semua' ? (sourceFilter === 'all' ? 'Jelajahi' : `Koleksi ${sourceShortLabel(activeSources.find(s => s.id === sourceFilter))}`) : `Pilihan ${category}`)
                     : page === 'live' ? (liveDiscipline === 'Semua' ? 'Semua Acara & Olahraga' : liveDiscipline === 'Match' ? 'Kanal Event' : liveDiscipline)
                     : page === 'favorites' ? 'Favorit Anda'
                     : page === 'history' ? 'Baru saja ditonton'

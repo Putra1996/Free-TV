@@ -866,10 +866,16 @@ export class PlaybackEngine {
       && typeof globalThis.location !== 'undefined'
       && globalThis.location.protocol === 'https:'
       && /^http:\/\//i.test(String(pipeline.source?.streamUrl || ''));
-    let message = hasLockedHeaders
-      ? 'Siaran ini memerlukan header Referer/Origin/User-Agent dari server penyedia (tidak dapat dikirim langsung oleh browser statis). Atur Relay HTTPS pribadi di Pengaturan atau gunakan mode server lokal.'
+    // Siaran ber-DRM pihak ketiga (mis. playlist "JADWAL V+": Widevine dengan
+    // server lisensi di luar penyedia resmi) tidak akan pernah terbuka di
+    // browser tanpa kunci resmi. Beri pesan yang jelas, bukan "coba lagi".
+    const isDrmLocked = ['widevine', 'playready'].includes(String(pipeline.channel?.drm?.type || ''));
+    let message = isDrmLocked
+      ? 'Siaran ini dilindungi DRM (Widevine). Butuh lisensi resmi penyedia.'
+      : hasLockedHeaders
+      ? 'Siaran ini butuh header Referer/Origin/User-Agent dari penyedia; atur Relay HTTPS pribadi di Pengaturan.'
       : isHttpHeadendOnHttps
-        ? 'Server siaran HTTP sedang sibuk, dibatasi jaringan ISP Indonesia, atau jembatan HTTPS publik mencapai batas permintaan. Coba lagi atau pilih sumber lain.'
+        ? 'Server siaran HTTP sibuk atau dibatasi jaringan ISP. Coba lagi atau pilih sumber lain.'
         : 'Sumber siaran belum dapat dihubungi. Coba lagi nanti.';
     if (typeof data.response?.text === 'string' && /SAMPLE-AES|DRM/i.test(data.response.text)) {
       message = data.response.text;
