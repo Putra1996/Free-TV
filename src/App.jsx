@@ -741,7 +741,7 @@ export default function App() {
   }, [allCatalogCategories, liveHubChannels.length, library.loading]);
 
   const categoryTabs = page === 'live' ? (
-    <div className="category-tabs" role="group" aria-label="Filter cabang Live Event">
+    <div className="category-tabs" role="group" aria-label="Filter cabang">
       {liveDisciplineTabs.map(tab => {
         const Icon = tab.icon;
         return (
@@ -754,7 +754,7 @@ export default function App() {
       })}
     </div>
   ) : (
-    <div className="category-tabs" role="group" aria-label="Filter kategori">
+    <div className="category-tabs" role="group" aria-label="Kategori">
       {(library.loading ? ['Semua', 'TV Indonesia', 'Live Event', 'Sepak Bola', 'Berita', 'Film', 'Anak-anak'].map(name => ({ name, count: 0 })) : categories).map(item => {
         const Icon = categoryIcons[item.name] || Tv;
         return (
@@ -770,7 +770,7 @@ export default function App() {
 
   const statusToolbar = (library.loading || baseChannels.length > 0) && (
     <>
-      <div className="status-filter-bar" role="group" aria-label="Filter respons sumber">
+      <div className="status-filter-bar" role="group" aria-label="Sumber">
         <div className="status-filter-pills">
           <button type="button" className={`status-pill ${statusFilter === 'all' ? 'active' : ''}`} aria-pressed={statusFilter === 'all'} onClick={() => startTransition(() => setStatusFilter('all'))}>Semua <em>{library.loading ? '0' : categoryMatched.length}</em></button>
           <button type="button" className={`status-pill is-online ${statusFilter === 'online' ? 'active' : ''}`} aria-pressed={statusFilter === 'online'} onClick={() => startTransition(() => setStatusFilter('online'))}><i />Online <em>{library.loading ? '0' : statusCounts.online}</em></button>
@@ -1001,7 +1001,7 @@ export default function App() {
 
           <div className="topbar-clock"><Clock3 size={15} /><span>{wibClockShort}<small>WIB</small></span></div>
           <span className="topbar-divider" />
-          <button type="button" className="topbar-profile" title="Pengaturan & tema" aria-label="Buka pengaturan" onClick={() => navigate('settings')}><Settings2 size={15} /></button>
+          <button type="button" className="topbar-profile" title="Pengaturan & tema" aria-label="Pengaturan" onClick={() => navigate('settings')}><Settings2 size={15} /></button>
         </div>
       </header>
 
@@ -1029,7 +1029,7 @@ export default function App() {
                     <span>Lanjut: {lastWatchedChannel.name}</span>
                   </button>
                 )}
-                <button type="button" className="button button-secondary button-compact" disabled={library.loading || !catalogChannels.length} onClick={playRandomOnline} title="Putar saluran Online secara acak">
+                <button type="button" className="button button-secondary button-compact" disabled={library.loading || !catalogChannels.length} onClick={playRandomOnline} title="Acak Online">
                   <Shuffle size={14} />
                   <span>Acak Online</span>
                 </button>
@@ -1062,7 +1062,7 @@ export default function App() {
               })}
             </div>
 
-            <div className="repo-switcher-bar" role="group" aria-label="Filter cepat repositori">
+            <div className="repo-switcher-bar" role="group" aria-label="Filter repo">
               <span className="repo-bar-label"><FolderGit2 size={14} />Repositori:</span>
               <div className="repo-pills-scroll">
                 <button
@@ -1159,7 +1159,7 @@ export default function App() {
               </div>
             </section>
 
-            <div className="repo-switcher-bar live-source-bar" role="group" aria-label="Filter sumber Live Event & TV daerah">
+            <div className="repo-switcher-bar live-source-bar" role="group" aria-label="Filter sumber">
               <span className="repo-bar-label"><FolderGit2 size={14} />Sumber Live:</span>
               <div className="repo-pills-scroll">
                 {liveRepoTabs.map(tab => (
@@ -1177,7 +1177,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="repo-switcher-bar live-competition-bar" role="group" aria-label="Filter kompetisi Live Event">
+            <div className="repo-switcher-bar live-competition-bar" role="group" aria-label="Kompetisi">
               <span className="repo-bar-label"><Trophy size={14} />Kompetisi:</span>
               <div className="repo-pills-scroll">
                 {liveCompetitionTabs.map(tab => (
@@ -1232,7 +1232,7 @@ export default function App() {
                 <div className="channel-toolbar">
                   <div className="source-select-wrap">
                     <FolderGit2 size={15} />
-                    <select aria-label="Filter playlist" value={sourceFilter} onChange={event => startTransition(() => setSourceFilter(event.target.value))}>
+                    <select aria-label="Playlist" value={sourceFilter} onChange={event => startTransition(() => setSourceFilter(event.target.value))}>
                       <option value="all">Semua repositori ({activeSources.length})</option>
                       {activeSources.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
                     </select>

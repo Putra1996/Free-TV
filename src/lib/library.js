@@ -223,10 +223,14 @@ function compactSourceForStorage(source) {
   };
 }
 
+// Penyimpanan perangkat tidak ikut berubah saat katalog diperbarui; host mati
+// (SCTV cdn3-reg2) diperbaiki ke penggantinya di sini.
+const repairStoredUrl = url => String(url || '').replaceAll('cdn3-reg2.mm', 'cdn2-reg2.mm');
+
 function sanitizeStoredChannelsForStatic(channels = []) {
   const hydrated = channels
     .filter(ch => ch && typeof ch.id === 'string' && typeof ch.name === 'string' && typeof ch.url === 'string')
-    .map((ch, idx) => hydrateStoredChannel(ch, idx))
+    .map((ch, idx) => ({ ...hydrateStoredChannel(ch, idx), url: repairStoredUrl(ch.url) }))
     .filter(ch => !isQuarantinedStreamUrl(ch.url));
   if (!isStaticHost()) return hydrated;
   return hydrated
