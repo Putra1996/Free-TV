@@ -568,3 +568,24 @@ repo publik `iptv-org/iptv` setelah disaring `filterHonestPlaylist`
 ### Status
 `npm test` **363/363** · eager 147.444 B gzip (margin 12) · Player 81.879 B ·
 `audit:playability` 5017 ok / 39 unknown-kind (radio) / **0 pemblokir**.
+
+## 18. Kenapa perbaikan katalog tidak sampai ke perangkat (11 Des 2026)
+
+Gejala: katalog bundel sudah memakai `cdn2-reg2`, tetapi SCTV di perangkat
+pengguna tetap gagal. Sebabnya: `migrateStoredSources()` mengembalikan daftar
+kanal tersimpan apa adanya (`sanitizeStoredChannelsForStatic`) dan **tidak**
+membaca ulang URL dari katalog bundel. Jadi perangkat yang pernah menyimpan
+`cdn3-reg2` akan terus memakainya selamanya.
+
+Perbaikan: `repairStoredUrl()` di `src/lib/library.js` menulis ulang host mati
+(`cdn3-reg2.mm` → `cdn2-reg2.mm`) setiap kali sumber tersimpan dimuat. Kanal lain
+tidak tersentuh. Dikunci `tests/unit/stored-url-repair.test.mjs`.
+
+Verifikasi hidup saat PR dibuat (jalur Worker, sama seperti browser):
+
+| Varian | Manifest |
+| --- | --- |
+| `cdn1-reg2` (Reg2) | 200, `#EXT-X-MEDIA-SEQUENCE: 1357` |
+| `cdn1-reg3` (Reg3) | 200, `1365` |
+| `cdn1-reg4` (Reg4) | 200, `1365` |
+| `cdn2-reg2` (Reg2-B) | 200 |
