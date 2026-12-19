@@ -589,3 +589,17 @@ Verifikasi hidup saat PR dibuat (jalur Worker, sama seperti browser):
 | `cdn1-reg3` (Reg3) | 200, `1365` |
 | `cdn1-reg4` (Reg4) | 200, `1365` |
 | `cdn2-reg2` (Reg2-B) | 200 |
+
+## 19. Keadaan terkunci (19 Des 2026)
+
+SCTV **berjalan** lewat 4 host Oxygen (`cdn1-reg2`, `cdn1-reg3`, `cdn1-reg4`,
+`cdn2-reg2`) lewat relay Cloudflare. Vercel tidak bisa menjangkau Oxygen
+("Network connection lost") sehingga **jangan** menambah jalur Vercel untuk host ini.
+
+`tests/unit/sctv-lock.test.mjs` mengunci:
+- keempat host wajib ada di semua playlist bundel;
+- `cdn3-reg2` / `cdn5-reg2` tidak boleh muncul lagi;
+- pemetaan pemulihan `cdn3-reg2.mm` → `cdn2-reg2.mm` di data tersimpan tetap ada.
+
+Mengubah salah satunya = tes gagal. Itu disengaja: dua kali perbaikan sebelumnya
+hilang karena tidak ada yang menjaganya.
