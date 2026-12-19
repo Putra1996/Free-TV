@@ -46,7 +46,7 @@ test('relay tambahan menerima hingga 8 URL unik https', () => {
 
 test('urutan relay adalah rotasi: semua relay dipakai, tidak ada yang diduplikasi', () => {
   resetPool([WORKER_B, WORKER_C]);
-  const ids = orderedGateways({ targetUrl: OXYGEN, includePublicGateways: false }).map(gateway => gateway.id);
+  const ids = orderedGateways({ targetUrl: 'https://example.com/live/index.m3u8', includePublicGateways: false }).map(gateway => gateway.id);
   assert.deepEqual([...ids].sort(), ['edge-relay', 'extra-relay-0', 'extra-relay-1'], 'setiap relay muncul tepat sekali');
   const ring = ['edge-relay', 'extra-relay-0', 'extra-relay-1'];
   const start = ring.indexOf(ids[0]);
@@ -102,5 +102,43 @@ test('pemeriksaan relay melaporkan yang hidup dan yang gagal', async () => {
   assert.equal(result.total, 3);
   assert.equal(result.okCount, 2);
   assert.equal(result.entries.find(entry => entry.url === WORKER_C).ok, false);
+  resetPool();
+});
+
+test('relay yang menolak sebuah host tidak dicoba lagi untuk host itu, relay lain tetap', async () => {
+  // Peran dibalik: Worker utama sengaja dibuat gagal (403) dan relay tambahan sehat,
+  // sehingga hasilnya sama apa pun rotasi sesi yang terpilih.
+  store.clear();
+  resetRelayStateForTests();
+  setCloudflareRelayUrl(WORKER_C);
+  setExtraRelayUrls([WORKER_B]);
+  const manifest = '#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXTINF:3,\nhttps://cdn1-reg2.mm.oxygen.id/hls/sctv/a.ts\n';
+  const stub = async url => {
+    const text = String(url);
+    // Permintaan langsung ke CDN ditolak (CORS/403), Worker utama menolak host ini,
+    // hanya relay tambahan yang bisa menyuntikkan header Oxygen.
+    if (text.includes('worker-b')) return new Response(manifest, { status: 200, headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    return new Response('<html>denied</html>', { status: 403, headers: { 'content-type': 'text/html' } });
+  };
+  const first = await fetchPlaylistViaBridge(OXYGEN, { fetchImpl: stub });
+  assert.ok(first, 'playlist harus tetap didapat dari relay lain');
+
+  const idsForOxygen = orderedGateways({ targetUrl: OXYGEN, includePublicGateways: false }).map(gateway => gateway.id);
+  assert.equal(idsForOxygen[0], 'extra-relay-0', `relay yang terbukti melayani host ini harus didahulukan: ${idsForOxygen.join(',')}`);
+  assert.equal(idsForOxygen[idsForOxygen.length - 1], 'edge-relay', 'relay yang menolak host ini dipakai paling akhir');
+
+  // Afinitas berlaku per host: host lain tidak ikut terpengaruh.
+  const idsForOther = orderedGateways({ targetUrl: 'https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8', includePublicGateways: false }).map(gateway => gateway.id);
+  assert.equal(idsForOther.includes('edge-relay') && idsForOther.includes('extra-relay-0'), true);
+  resetPool();
+});
+
+test('host ber-header khusus (SCTV/Oxygen) memakai Worker utama lebih dulu sampai ada relay lain terbukti', () => {
+  resetPool([WORKER_B, WORKER_C]);
+  const first = orderedGateways({ targetUrl: OXYGEN, includePublicGateways: false })[0]?.id;
+  assert.equal(first, 'edge-relay', `SCTV harus mulai dari Worker utama, bukan relay yang belum teruji: ${first}`);
+  // Host biasa tetap dirotasi (boleh mulai dari relay tambahan).
+  const plain = orderedGateways({ targetUrl: 'https://example.com/live/index.m3u8', includePublicGateways: false }).map(gateway => gateway.id);
+  assert.deepEqual([...plain].sort(), ['edge-relay', 'extra-relay-0', 'extra-relay-1']);
   resetPool();
 });

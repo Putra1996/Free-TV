@@ -139,6 +139,31 @@ function noteRelayNetworkFailure(id) {
 }
 function noteRelaySuccess(id) { if (id) delete relayHits[id]; }
 
+// Afinitas relay per host. Relay yang terbukti melayani sebuah host dipakai lagi
+// untuk host itu; relay yang menolak (403 / halaman non-media) tidak dicoba lagi
+// untuk host tersebut selama sesi. Tanpa ini rotasi bisa melempar SCTV ke relay
+// yang tidak menyuntikkan header Oxygen, padahal relay itu baik untuk host lain.
+const relayHostWin = new Map();
+const relayHostBad = new Map();
+function hostKeyOf(rawUrl = '') {
+  try { return new URL(rawUrl).host.toLowerCase(); } catch { return ''; }
+}
+function noteHostRelay(rawHost, id, ok) {
+  if (!rawHost || !id) return;
+  if (relayHostWin.size > 300) relayHostWin.clear();
+  if (relayHostBad.size > 300) relayHostBad.clear();
+  if (ok) {
+    relayHostWin.set(rawHost, id);
+    const bad = relayHostBad.get(rawHost);
+    if (bad) bad.delete(id);
+    return;
+  }
+  if (relayHostWin.get(rawHost) === id) relayHostWin.delete(rawHost);
+  const bad = relayHostBad.get(rawHost) || new Set();
+  relayHostBad.set(rawHost, bad);
+  bad.add(id);
+}
+
 const RELAY_GATEWAY_ID_RE = /^(?:custom|edge-relay(?:-backup)?|extra-relay-\d+)$/;
 
 function safeOrigin(value = '') {
@@ -204,6 +229,8 @@ function resetRelayState() {
   directOkOrigins.clear();
   for (const id of Object.keys(relayDownUntil)) delete relayDownUntil[id];
   for (const id of Object.keys(relayHits)) delete relayHits[id];
+  relayHostWin.clear();
+  relayHostBad.clear();
 }
 
 export function resetRelayStateForTests() {
@@ -536,6 +563,18 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
   if (ring.length > 1) {
     const offset = relaySeed % ring.length;
     ring.push(...ring.splice(0, offset));
+    const host = hostKeyOf(targetUrl);
+    if (host) {
+      const win = relayHostWin.get(host);
+      const bad = relayHostBad.get(host);
+      const rank = id => (win === id ? 0 : bad?.has(id) ? 2 : 1);
+      ring.sort((a, b) => rank(a.id) - rank(b.id));
+      // Host ber-header khusus (Oxygen/SCTV) tidak boleh dicoba ke relay yang belum
+      // terbukti: Worker utama tetap di depan sampai ada relay lain yang berhasil.
+      if (!win && (isEncryptedOxygenStream(targetUrl) || requiresRelayAutoHeaders(targetUrl))) {
+        ring.sort((a, b) => (a.id === 'edge-relay' ? 0 : 1) - (b.id === 'edge-relay' ? 0 : 1));
+      }
+    }
   }
   capableEntries.push(...ring);
   if (!includePublicGateways) return capableEntries;
@@ -718,6 +757,9 @@ export async function fetchResourceViaBridge(rawUrl, {
           try { message = (await response.json())?.error || message; } catch {}
           throw Object.assign(new Error(message), { status: 422 });
         }
+        if (candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && [401, 402, 403, 404, 429].includes(response.status)) {
+          noteHostRelay(hostKeyOf(parsed.href), candidate.id, false);
+        }
         if (binary && candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && [401, 402, 403, 429].includes(response.status)) {
           const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol, targetUrl: parsed.href }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
@@ -777,6 +819,7 @@ export async function fetchResourceViaBridge(rawUrl, {
         }
         noteRelaySuccess(candidate.id);
         if (candidate.id !== 'direct' && candidate.id !== 'https-upgrade') {
+          noteHostRelay(hostKeyOf(parsed.href), candidate.id, true);
           if (candidate.id !== 'edge-relay-backup') preferredManifestGatewayId = candidate.id;
         }
         return { response, preloadedText: trimmed, upstreamUrl: resolvedUpstreamUrl, via: candidate.id };
@@ -786,11 +829,13 @@ export async function fetchResourceViaBridge(rawUrl, {
         if (/text\/html|application\/json/.test(contentType)) {
           const otherBinaryAvailable = orderedGateways({ binary: true, upstreamHeaders, targetProtocol: parsed.protocol, targetUrl: parsed.href }).some(gw => gw.id !== candidate.id);
           if (otherBinaryAvailable) segmentBlockedGateways.add(candidate.id);
+          noteHostRelay(hostKeyOf(parsed.href), candidate.id, false);
           lastError = new Error('Relay mengembalikan halaman non-media.');
           continue;
         }
         if (candidate.id !== 'edge-relay-backup') preferredSegmentGatewayId = candidate.id;
         noteRelaySuccess(candidate.id);
+        noteHostRelay(hostKeyOf(parsed.href), candidate.id, true);
       }
 
       if (directFailedNetworkOrCors && candidate.id !== 'direct') {
@@ -871,7 +916,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
     try {
       parsed = new URL(targetUrl);
     } catch {
-      throw new Error('URL playlist tidak valid. Pastikan diawali http:// atau https://.');
+      throw new Error('URL playlist tidak valid (butuh http/https).');
     }
 
     const httpsPage = isHttpsPage();
@@ -931,6 +976,9 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
           if (RELAY_GATEWAY_ID_RE.test(candidate.id) && (response.status === 429 || response.status >= 500)) {
             markRelayDown(candidate.id);
           }
+          if (RELAY_GATEWAY_ID_RE.test(candidate.id) && [401, 402, 403, 404].includes(response.status)) {
+            noteHostRelay(hostKeyOf(candidate.upstreamUrl), candidate.id, false);
+          }
           lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status, via: candidate.id });
           continue;
         }
@@ -960,13 +1008,14 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
         }
 
         if (communityFeed && !isCommunityEventSource(resolvedUrl)) {
-          throw new Error('Sumber acara komunitas mengalihkan ke alamat yang tidak dikenal.');
+          throw new Error('Sumber acara komunitas mengarah ke alamat asing.');
         }
         const unwrapped = unwrapPlaylistPayload(rawText);
         if (isRecognizedPlaylist(unwrapped)) {
           if (candidate.id !== 'direct' && candidate.id !== 'https-upgrade' && !candidate.jsonWrapper && candidate.id !== 'custom') {
             preferredManifestGatewayId = candidate.id;
           }
+          noteHostRelay(hostKeyOf(resolvedUrl || candidate.upstreamUrl), candidate.id, true);
           if (!communityFeed && _nestedDepth === 0) {
             const nestedUrls = extractNestedPlaylistUrls(unwrapped, resolvedUrl);
             if (nestedUrls.length > 0) {
@@ -996,7 +1045,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
         }
 
         sawHtmlBlock = sawHtmlBlock || /<html|<!doctype|cloudflare|just a moment|access denied|forbidden|403/i.test(rawText);
-        lastError = new Error('Sumber mengembalikan halaman proteksi atau bukan playlist M3U/M3U8.');
+        lastError = new Error('Respons bukan playlist M3U/M3U8.');
       } catch (error) {
         lastError = error;
       } finally {
@@ -1019,15 +1068,15 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
   if (signal?.aborted) throw Object.assign(new Error('Permintaan dibatalkan.'), { name: 'AbortError' });
 
   if (communityFeed) {
-    throw new Error('Playlist acara komunitas tidak dapat diambil langsung. Coba lagi nanti.');
+    throw new Error('Playlist acara komunitas tidak bisa diambil langsung.');
   }
   if (sawHtmlBlock || lastError?.status === 403 || lastError?.status === 401) {
     throw Object.assign(
-      new Error('Server playlist membatasi akses browser/CORS publik (wajib User-Agent OTT Navigator / Geulis TV). Anda dapat mengunduh file playlist lewat aplikasi/browser lalu mengunggahnya di tab Unggah file, atau mengatur Relay HTTPS di Pengaturan.'),
+      new Error('Server playlist membatasi CORS (butuh header khusus). Unggah file playlist atau pakai Relay HTTPS di Pengaturan.'),
       { code: 'PLAYLIST_PROTECTED', downloadableUrl: targetUrl },
     );
   }
-  throw lastError || new Error('Sumber playlist sedang tidak aktif atau membatasi akses.');
+  throw lastError || new Error('Sumber playlist tidak aktif atau dibatasi.');
 }
 
 export async function probeStreamViaBridge(url, { signal, fetchImpl = globalThis.fetch, allowGateways, upstreamHeaders = null } = {}) {
