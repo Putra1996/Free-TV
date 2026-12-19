@@ -13,44 +13,66 @@
       #out { display: grid; gap: 10px; }
       .row { border: 1px solid #2a2f2a; border-radius: 10px; padding: 10px 12px; background: #171a17; }
       .row b { display: block; font-size: 13px; margin-bottom: 4px; }
-      .ok { color: #6ee7a0; } .bad { color: #ff8f8f; } .wait { color: #c9c9a0; }
+      .ok { color: #6ee7a0; } .bad { color: #ff8f8f; } .warn { color: #e7d46e; } .wait { color: #c9c9a0; }
       code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 0; color: #cfd6cf; }
+      .verdict { border-color: #3a4a3a; background: #16201a; }
       button { margin: 16px 0 0; padding: 10px 16px; border-radius: 10px; border: 0; background: #e8ecdf; color: #14180f; font-weight: 600; font-size: 14px; }
     </style>
   </head>
   <body>
     <h1>Cek jalur siaran SCTV</h1>
-    <p class="lead">Halaman ini menguji sendiri dari jaringan Anda: relay → manifest → segmen video. Tidak memakai aplikasi, tidak mengubah data apa pun.</p>
+    <p class="lead">Diuji langsung dari jaringan Anda: setiap relay terpasang, lalu manifest &amp; segmen SCTV. Tidak mengubah data aplikasi.</p>
     <div id="out"></div>
     <button type="button" id="again">Ulangi pemeriksaan</button>
     <script>
       (function () {
         var params = new URLSearchParams(location.search);
-        var relay = params.get('relay') || 'https://lively-meadow-c248.puraputra04.workers.dev';
-        var hosts = ['cdn1-reg2', 'cdn1-reg3', 'cdn1-reg4', 'cdn2-reg2'];
-        var host = params.get('host') || hosts[0];
+        var DEFAULT_RELAY = 'https://lively-meadow-c248.puraputra04.workers.dev';
+        var HOSTS = ['cdn1-reg2', 'cdn1-reg3', 'cdn1-reg4', 'cdn2-reg2'];
         var out = document.getElementById('out');
-        var startedAt = 0;
 
-        function row(title, state, detail) {
+        function readRelays() {
+          var list = [];
+          function push(value) {
+            var url = String(value || '').trim().replace(/\/+$/, '');
+            if (!/^https:\/\//i.test(url) || list.indexOf(url) >= 0) return;
+            list.push(url);
+          }
+          try { push(localStorage.getItem('tivora.cloudflare-relay-url.v1')); } catch (e) {}
+          if (!list.length) push(DEFAULT_RELAY);
+          try {
+            var raw = localStorage.getItem('tivora.relay-extra.v1');
+            if (raw) JSON.parse(raw).forEach(function (item) { push(String(item).replace(/\/?\{url\}.*$/, '')); });
+          } catch (e) {}
+          if (params.get('relay')) { list = []; push(params.get('relay')); }
+          return list;
+        }
+
+        function row(title) {
           var el = document.createElement('div');
           el.className = 'row';
           var head = document.createElement('b');
           head.textContent = title + ' — ';
           var tag = document.createElement('span');
-          tag.className = state;
-          tag.textContent = state === 'wait' ? 'memeriksa…' : state === 'ok' ? 'OK' : 'GAGAL';
+          tag.className = 'wait';
+          tag.textContent = 'memeriksa…';
           head.appendChild(tag);
           el.appendChild(head);
           var body = document.createElement('pre');
-          body.textContent = detail || '';
           el.appendChild(body);
           out.appendChild(el);
-          return body;
+          return { el: el, body: body, tag: tag };
         }
 
-        function wrap(url) {
-          return relay + (relay.indexOf('?') === -1 ? '?' : '&') + 'url=' + encodeURIComponent(url);
+        function setState(target, state, label) {
+          target.tag.className = state;
+          target.tag.textContent = label;
+        }
+
+        function withRelay(relay, target) {
+          return relay.indexOf('{url}') >= 0
+            ? relay.replace('{url}', encodeURIComponent(target))
+            : relay + (relay.indexOf('?') === -1 ? '?' : '&') + 'url=' + encodeURIComponent(target);
         }
 
         async function get(url, ms) {
@@ -59,7 +81,9 @@
           try {
             var res = await fetch(url, { signal: ctrl.signal, cache: 'no-store', redirect: 'follow' });
             var buf = await res.arrayBuffer();
-            return { res: res, buf: buf, text: new TextDecoder().decode(buf.slice(0, 200000)) };
+            var type = res.headers.get('content-type') || '';
+            var text = /text|json|mpegurl/i.test(type) || buf.byteLength < 4096 ? new TextDecoder().decode(buf.slice(0, 4000)) : '';
+            return { status: res.status, ok: res.ok, type: type, bytes: buf.byteLength, text: text, head: buf.byteLength ? new Uint8Array(buf.slice(0, 3)) : [] };
           } catch (err) {
             return { error: String(err && err.message ? err.message : err) };
           } finally {
@@ -67,90 +91,93 @@
           }
         }
 
-        function line(text) {
+        function firstLine(text) {
           var m = /^(#EXTM3U[^\n]*|https?:\/\/[^\s]+)/m.exec(text || '');
-          return m ? m[1].slice(0, 160) : (text || '').slice(0, 160);
+          return m ? m[1].slice(0, 120) : (text || '').replace(/\s+/g, ' ').slice(0, 120);
         }
 
         async function run() {
           out.textContent = '';
-          startedAt = Date.now();
-          row('Informasi', 'ok', [
-            'alamat halaman : ' + location.href,
-            'origin         : ' + location.origin,
-            'relay          : ' + relay,
-            'host uji       : ' + host,
-            'waktu          : ' + new Date().toISOString(),
-            'agen           : ' + navigator.userAgent.slice(0, 90)
-          ].join('\n'));
-
-          var ping = row('1. Relay hidup', 'wait');
-          var pingRes = await get(relay + (relay.indexOf('?') === -1 ? '?' : '&') + 'ping=1', 8000);
-          ping.textContent = pingRes.error
-            ? 'error: ' + pingRes.error
-            : 'status HTTP ' + pingRes.res.status + ' · ' + pingRes.text.slice(0, 120);
-          ping.parentNode.querySelector('span').className = pingRes.error || pingRes.res.status !== 200 ? 'bad' : 'ok';
-          ping.parentNode.querySelector('span').textContent = pingRes.error || pingRes.res.status !== 200 ? 'GAGAL' : 'OK';
+          var relays = readRelays();
+          var host = params.get('host') || HOSTS[0];
+          var info = row('Informasi');
+          setState(info, 'ok', 'OK');
+          info.body.textContent = [
+            'halaman : ' + location.href,
+            'relay   : ' + relays.length + ' terpasang',
+            'host uji: ' + host,
+            'waktu   : ' + new Date().toISOString()
+          ].join('\n');
 
           var manifestUrl = 'https://' + host + '.mm.oxygen.id/hls/sctv/index.m3u8';
-          var man = row('2. Manifest ' + host, 'wait');
-          var manRes = await get(wrap(manifestUrl));
-          var manOk = !manRes.error && manRes.res.ok && manRes.text.indexOf('#EXTM3U') === 0;
-          var segUrl = '';
-          if (!manRes.error) {
-            var segLine = (manRes.text.split(/\r?\n/).find(function (l) { return l && l.trim().indexOf('#') !== 0; }) || '').trim();
-            if (segLine) {
-              try { segUrl = new URL(segLine, manifestUrl).href; } catch (e) { segUrl = ''; }
-            }
-          }
-          man.textContent = manRes.error
-            ? 'error: ' + manRes.error
-            : 'status HTTP ' + manRes.res.status + ' · type ' + (manRes.res.headers.get('content-type') || '-') + '\nbaris pertama: ' + line(manRes.text) + (segUrl ? '\nsegmen pertama: ' + segUrl : '');
-          var manTag = man.parentNode.querySelector('span');
-          manTag.className = manOk ? 'ok' : 'bad';
-          manTag.textContent = manOk ? 'OK' : 'GAGAL';
+          var workingRelay = '';
 
-          var seg = row('3. Segmen video', 'wait');
-          if (!segUrl) {
-            seg.textContent = 'dilewati — manifest tidak memberi URL segmen';
-            var st = seg.parentNode.querySelector('span');
-            st.className = 'bad';
-            st.textContent = 'GAGAL';
-          } else {
-            var segTarget = segUrl.indexOf(relay) === 0 ? segUrl : wrap(segUrl);
-            var segRes = await get(segTarget, 15000);
-            if (segRes.error) {
-              seg.textContent = 'error: ' + segRes.error;
-              var t1 = seg.parentNode.querySelector('span');
-              t1.className = 'bad';
-              t1.textContent = 'GAGAL';
+          for (var i = 0; i < relays.length; i++) {
+            var relay = relays[i];
+            var target = row('Relay ' + (i + 1) + (i === 0 ? ' (utama)' : ' (tambahan)'));
+            var ping = await get(relay + (relay.indexOf('?') === -1 ? '?' : '&') + 'ping=1', 8000);
+            var lines = [];
+            if (ping.error) {
+              lines.push('ping     : gagal — ' + ping.error);
+              setState(target, 'bad', 'GAGAL');
             } else {
-              var bytes = segRes.buf.byteLength;
-              var head = new Uint8Array(segRes.buf.slice(0, 3));
-              var tsSync = head[0] === 0x47;
-              seg.textContent = 'status HTTP ' + segRes.res.status + ' · type ' + (segRes.res.headers.get('content-type') || '-') + ' · ' + bytes + ' bita · byte pertama 0x' + head[0].toString(16) + (tsSync ? ' (MPEG-TS)' : '');
-              var t2 = seg.parentNode.querySelector('span');
-              var segOk = segRes.res.ok && bytes > 188 && tsSync;
-              t2.className = segOk ? 'ok' : 'bad';
-              t2.textContent = segOk ? 'OK' : 'GAGAL';
+              lines.push('ping     : HTTP ' + ping.status + ' · ' + firstLine(ping.text));
+              var man = await get(withRelay(relay, manifestUrl), 12000);
+              if (man.error) {
+                lines.push('manifest : gagal — ' + man.error);
+                setState(target, 'bad', 'GAGAL');
+              } else if (man.ok && man.text.indexOf('#EXTM3U') === 0) {
+                lines.push('manifest : HTTP 200 · manifest sah');
+                setState(target, 'ok', 'SIAP');
+                if (!workingRelay) workingRelay = relay;
+                var segLine = (man.text.split(/\r?\n/).find(function (l) { return l && l.trim().indexOf('#') !== 0; }) || '').trim();
+                if (segLine) {
+                  var segUrl = segLine.indexOf(relay) === 0 ? segLine : withRelay(relay, new URL(segLine, manifestUrl).href);
+                  var seg = await get(segUrl, 15000);
+                  if (seg.error) lines.push('segmen   : gagal — ' + seg.error);
+                  else {
+                    var ts = seg.head[0] === 0x47;
+                    lines.push('segmen   : HTTP ' + seg.status + ' · ' + (seg.type || '-') + ' · ' + seg.bytes + ' bita · byte1 0x' + (seg.head[0] || 0).toString(16) + (ts ? ' (MPEG-TS)' : ''));
+                    if (seg.ok && ts && seg.bytes > 188) setState(target, 'ok', 'SIAP + VIDEO');
+                  }
+                }
+              } else if (/html/i.test(man.type || '')) {
+                lines.push('manifest : HTTP ' + man.status + ' · halaman HTML ' + man.bytes + ' bita');
+                lines.push('           → Cloudflare/relay memblokir permintaan Anda, BUKAN penyedia.');
+                setState(target, 'warn', 'DIBLOKIR CLOUDFLARE');
+              } else {
+                lines.push('manifest : HTTP ' + man.status + ' · ' + (man.type || '-') + ' · ' + man.bytes + ' bita');
+                lines.push('           → penyedia menolak relay ini (bukan browser Anda).');
+                setState(target, 'warn', 'DITOLAK PENYEDIA');
+              }
             }
+            target.body.textContent = relay + '\n' + lines.join('\n');
           }
 
-          var others = row('4. Host lain', 'wait');
-          var lines = [];
-          for (var i = 0; i < hosts.length; i++) {
-            var h = hosts[i];
-            if (h === host) { lines.push(h + ' : dilewati (host uji)'); continue; }
-            var r = await get(wrap('https://' + h + '.mm.oxygen.id/hls/sctv/index.m3u8'), 10000);
-            lines.push(h + ' : ' + (r.error ? 'error ' + r.error : 'HTTP ' + r.res.status + (r.text.indexOf('#EXTM3U') === 0 ? ' (manifest sah)' : ' (bukan manifest)')));
+          var direct = row('Permintaan langsung (tanpa relay)');
+          var dr = await get(manifestUrl, 10000);
+          if (dr.error) {
+            direct.body.textContent = 'gagal — ' + dr.error + '\n→ normal: browser tidak boleh memanggil CDN langsung (CORS).';
+            setState(direct, 'ok', 'WAJAR');
+          } else {
+            direct.body.textContent = 'HTTP ' + dr.status + ' · ' + (dr.type || '-') + ' · ' + dr.bytes + ' bita';
+            setState(direct, 'ok', 'INFO');
           }
-          others.textContent = lines.join('\n');
-          var oTag = others.parentNode.querySelector('span');
-          oTag.className = 'ok';
-          oTag.textContent = 'SELESAI';
 
-          var sum = row('Ringkasan', 'ok', 'selesai dalam ' + Math.round((Date.now() - startedAt) / 1000) + ' detik. Kirim tangkapan layar halaman ini bila SCTV tetap gagal.');
-          sum.parentNode.querySelector('span').textContent = 'INFO';
+          var verdict = row('Kesimpulan');
+          verdict.el.className = 'row verdict';
+          var text;
+          if (workingRelay) {
+            text = 'Jalur sehat: ' + workingRelay + '\nSiaran SCTV bisa diputar lewat relay ini dari jaringan Anda.';
+            setState(verdict, 'ok', 'SEHAT');
+          } else if (relays.length > 1) {
+            text = 'Semua relay gagal dari jaringan Anda.\nTambahkan Worker di akun Cloudflare lain, atau pakai VPS Oracle (lihat docs/relay-cadangan.md).';
+            setState(verdict, 'bad', 'SEMUA GAGAL');
+          } else {
+            text = 'Satu-satunya relay tidak bisa dipakai dari jaringan Anda.\nIni alasan SCTV gagal walau kanal lain normal.\nSolusi cepat: tambah Worker Cloudflare kedua di Pengaturan → Relay cadangan tambahan.';
+            setState(verdict, 'bad', 'BUTUH RELAY KEDUA');
+          }
+          verdict.body.textContent = text + '\n\nKirim tangkapan layar halaman ini bila masih gagal.';
         }
 
         document.getElementById('again').addEventListener('click', run);

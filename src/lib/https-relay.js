@@ -978,6 +978,11 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
           }
           if (RELAY_GATEWAY_ID_RE.test(candidate.id) && [401, 402, 403, 404].includes(response.status)) {
             noteHostRelay(hostKeyOf(candidate.upstreamUrl), candidate.id, false);
+            // Penanda halaman blokir Cloudflare (bukan penolakan penyedia): relay
+            // dijeda supaya permintaan pindah ke relay lain. CDN juga bisa membalas
+            // HTML, jadi pencocokan memakai teks khas Cloudflare, bukan tipe saja.
+            const blockedBody = await response.clone().text().catch(() => '');
+            if (/cloudflare|error code:?\s*10\d\d|attention required/i.test(blockedBody)) markRelayDown(candidate.id);
           }
           lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status, via: candidate.id });
           continue;
@@ -1068,7 +1073,7 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
   if (signal?.aborted) throw Object.assign(new Error('Permintaan dibatalkan.'), { name: 'AbortError' });
 
   if (communityFeed) {
-    throw new Error('Playlist acara komunitas tidak bisa diambil langsung.');
+    throw new Error('Playlist acara komunitas tidak bisa diambil.');
   }
   if (sawHtmlBlock || lastError?.status === 403 || lastError?.status === 401) {
     throw Object.assign(
