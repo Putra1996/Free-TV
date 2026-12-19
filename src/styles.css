@@ -3805,6 +3805,37 @@ html[data-tv-navigation='true'] .channel-card:focus-within { outline: 3px solid 
   resize: vertical;
 }
 
+/* Panel status relay: daftar relay terpasang + tanda jeda kuota. */
+.relay-status-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.relay-status-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--line, #2a2f2a);
+  border-radius: 9px;
+  font-size: 11px;
+}
+.relay-status-name { font-weight: 600; }
+.relay-status-list code { font-size: 10px; opacity: .8; word-break: break-all; }
+.relay-badge {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(110, 231, 160, .14);
+  color: #6ee7a0;
+  font-size: 10px;
+  font-weight: 700;
+}
+.relay-badge-down { background: rgba(255, 143, 143, .16); color: #ff8f8f; }
+
 /* Kartu pemutar (mode jendela, bukan layar penuh) mengisi hampir seluruh
    jendela: sisa margin kiri/kanan hanya 8px, dan tinggi video dibatasi ruang
    yang tersedia supaya bilah kontrol tidak terpotong di bawah. Video tetap

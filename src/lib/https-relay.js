@@ -117,7 +117,12 @@ function noteBlockedOrigin(origin) {
 // adalah relay utama dan Vercel cadangan; entri ini membuat pemilihan otomatis
 // memakai cadangan tanpa mencoba relay yang sedang bermasalah.
 const relayDownUntil = {};
+// Beban dibagi lintas relay (bukan hanya relay pertama) tetapi tetap sticky
+// selama sesi: satu halaman = satu urutan, halaman lain mulai dari relay lain.
+let relaySeed = Math.floor(Math.random() * 1e9);
 const markRelayDown = id => { if (id) relayDownUntil[id] = Date.now() + 300000; };
+export const getRelayDownSnapshot = () => relayDownUntil;
+
 const isRelayDown = id => relayDownUntil[id] > Date.now();
 
 // Kegagalan jaringan sesaat (CDN menutup koneksi) tidak boleh mem-blacklist
@@ -219,7 +224,7 @@ export function getCustomRelayUrl() {
 }
 
 const EXTRA_RELAY_KEY = 'tivora.relay-extra.v1';
-const MAX_EXTRA_RELAYS = 3;
+const MAX_EXTRA_RELAYS = 8;
 
 function normalizeRelayUrl(value = '') {
   const raw = String(value || '').trim();
@@ -503,11 +508,15 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
       },
     });
   }
+  // Relay utama + relay tambahan disusun dalam satu lingkaran lalu diputar
+  // menurut seed sesi. Tanpa ini setiap penonton menumpuk di Worker pertama
+  // sampai kuotanya habis, sedangkan akun lain menganggur.
+  const ring = [];
   if (edgeRelay && !segmentBlockedGateways.has('edge-relay')) {
     // Di deployment Vercel, relay same-origin hanyalah cadangan: beri proxy=1 agar
     // fungsi edge tidak mengalihkan permintaan balik ke Worker yang sedang gagal.
     const standby = edgeRelay === getSameOriginEdgeRelayUrl() ? '&proxy=1' : '';
-    capableEntries.push({
+    ring.push({
       id: 'edge-relay',
       textOnly: false,
       httpsCapable: true,
@@ -517,13 +526,18 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
   for (const [index, relay] of getExtraRelayUrls().entries()) {
     const id = `extra-relay-${index}`;
     if (isRelayDown(id)) continue;
-    capableEntries.push({
+    ring.push({
       id,
       textOnly: false,
       httpsCapable: true,
       buildUrl: target => appendCustomRelayHeaders(buildExtraRelayUrl(relay, target), upstreamHeaders, { rewrite }),
     });
   }
+  if (ring.length > 1) {
+    const offset = relaySeed % ring.length;
+    ring.push(...ring.splice(0, offset));
+  }
+  capableEntries.push(...ring);
   if (!includePublicGateways) return capableEntries;
   const preferredId = binary ? preferredSegmentGatewayId : preferredManifestGatewayId;
   const available = BUILTIN_GATEWAYS.filter(gw => {
@@ -715,7 +729,7 @@ export async function fetchResourceViaBridge(rawUrl, {
           // sekali agar pemutaran tidak mengulang kegagalan itu per segmen.
           noteBlockedOrigin(safeOrigin(candidate.upstreamUrl || candidate.requestUrl));
         }
-        if ((candidate.id === 'edge-relay' || candidate.id === 'edge-relay-backup') && (response.status === 429 || response.status >= 500)) {
+        if (RELAY_GATEWAY_ID_RE.test(candidate.id) && (response.status === 429 || response.status >= 500)) {
           markRelayDown(candidate.id);
         }
         continue;
@@ -912,6 +926,11 @@ export async function fetchPlaylistViaBridge(initialUrl, { signal, fetchImpl = g
         });
 
         if (!response.ok) {
+          // Kuota Worker habis (429 / Error 1015) atau relay 5xx: jeda sebentar
+          // supaya relay lain di lingkaran mengambil alih, bukan mengulang relay mati.
+          if (RELAY_GATEWAY_ID_RE.test(candidate.id) && (response.status === 429 || response.status >= 500)) {
+            markRelayDown(candidate.id);
+          }
           lastError = Object.assign(new Error(`Status sumber ${response.status}`), { status: response.status, via: candidate.id });
           continue;
         }
