@@ -32,9 +32,9 @@ https://astatv.karaa.web.id/api/s/9.m3u8
 #EXTINF:-1 tvg-id="MNCTV.id" data-source="Bone TV" group-title="TV Indonesia",MNCTV HD (Server 2)
 https://astatv.karaa.web.id/api/s/9.m3u8?c=1
 #EXTINF:-1 tvg-id="GTV.id" data-source="Bone TV" group-title="TV Indonesia",GTV HD
-https://astatv.karaa.web.id/api/s/10.m3u8
+https://allcutv.rctiplus.id/gtv2023.m3u8
 #EXTINF:-1 tvg-id="GTV.id" data-source="Bone TV" group-title="TV Indonesia",GTV HD (R+)
-https://linier-gtv.rctiplus.id/gtv-sdi-avc1_1000000=7-mp4a_96000=1.m3u8
+https://allcutv.rctiplus.id/gtv2023-avc1_1000000=19-mp4a_106400_eng=14.m3u8
 #EXTINF:-1 tvg-id="iNews.id" data-source="Bone TV" group-title="Berita",iNews HD
 https://astatv.karaa.web.id/api/s/5106.m3u8
 #EXTINF:-1 tvg-id="iNews.id" data-source="Bone TV" group-title="Berita",iNews HD (Live)
