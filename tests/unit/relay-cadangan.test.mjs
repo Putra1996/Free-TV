@@ -13,7 +13,7 @@ globalThis.localStorage = {
 
 const relay = await import('../../src/lib/https-relay.js');
 
-test('relay cadangan disimpan, divalidasi https, dan dibatasi 3', () => {
+test('relay cadangan disimpan, divalidasi https, dan dibatasi 8', () => {
   store.clear();
   assert.deepEqual(relay.getExtraRelayUrls(), [], 'bawaan kosong');
 
@@ -29,9 +29,14 @@ test('relay cadangan disimpan, divalidasi https, dan dibatasi 3', () => {
     'https://relay-kedua.contoh.workers.dev',
     'https://relay-vps.contoh.net',
     'https://relay-tiga.contoh.com/path',
-  ], 'hanya https, tanpa duplikat, query dibuang, maksimal 3');
+    'https://relay-empat.contoh.com',
+  ], 'hanya https, tanpa duplikat, query dibuang');
+
 
   assert.deepEqual(relay.getExtraRelayUrls(), saved, 'tersimpan dan terbaca ulang');
+
+  const overflow = relay.setExtraRelayUrls(Array.from({ length: 12 }, (_, i) => `https://relay-${i}.example.workers.dev`));
+  assert.equal(overflow.length, 8, 'batas atas 8 relay');
 
   const emptied = relay.setExtraRelayUrls('');
   assert.deepEqual(emptied, []);

@@ -36,12 +36,43 @@ dan menyuntikkan header**. Yang paling menentukan bukan jumlah request, melainka
 ## Cara memasang relay cadangan di aplikasi
 
 **Pengaturan → Jembatan HTTPS & Relay Stream → Relay cadangan tambahan.**
-Isi satu URL https per baris (maksimal 3). Urutan percobaan otomatis:
+Isi satu URL https per baris (maksimal 8).
 
-1. relay utama (Worker Cloudflare),
-2. relay cadangan bawaan (Vercel),
-3. **relay cadangan tambahan** (yang Anda isi),
+### Kumpulan relay (bukan sekadar cadangan)
+
+Sejak 19 Des 2026 relay utama dan relay tambahan disusun sebagai **lingkaran**
+lalu diputar menurut seed sesi: setiap pemuatan halaman mulai dari relay yang
+berbeda dan tetap memakai relay itu selama sesi (sticky). Akibatnya:
+
+- kuota beberapa Worker berbeda **terpakai bersamaan**, tidak menumpuk di Worker pertama;
+- satu penonton tidak berpindah relay di tengah siaran, jadi tidak ada patah gambar;
+- relay yang membalas **HTTP 429 (Error 1015, kuota habis)** atau 5xx otomatis
+  dijeda 5 menit dan dilewati; penonton pindah ke relay berikutnya tanpa error.
+
+**Pengaturan** menampilkan panel *Status relay*: berapa relay terpasang, mana yang
+sedang dijeda dan sisa detiknya, serta tombol **Periksa relay** yang hanya mengirim
+satu `?ping=1` per relay (bukan probe kanal, jadi tidak memakan kuota segmen).
+
+Urutan percobaan:
+
+1. relay kustom (bila diisi — selalu didahulukan, tidak ikut dirotasi),
+2. lingkaran relay: Worker utama + relay tambahan (diputar per sesi),
+3. relay Vercel bawaan,
 4. gateway publik (allorigins, dsb.) sebagai jalan terakhir.
+
+### Menambah Worker di akun Cloudflare lain
+
+1. Buka Cloudflare → Workers & Pages → **Create Worker**, tempel isi `worker/index.js`
+   (tanpa `import`), deploy.
+2. Catat URL `https://<nama>.<akun>.workers.dev`, uji `?ping=1` → harus
+   `{"ok":true,"relay":"tivora-workers"}`.
+3. Tempel URL itu di **Relay cadangan tambahan**, satu per baris, lalu **Simpan**.
+4. Buka **Periksa relay** — semua harus berstatus OK.
+
+Catatan jujur: membuat beberapa akun gratis hanya untuk mengalikan kuota
+100.000/hari **melanggar Ketentuan Layanan Cloudflare** dan akun bisa ditangguhkan.
+Kuota dihitung per akun, dan satu akun berbayar (Workers Paid, 10 juta/bulan)
+jauh lebih kuat — serta tidak berisiko — daripada tiga akun gratis.
 
 URL yang didukung: `https://relay.contoh.com` atau dengan placeholder
 `https://relay.contoh.com/play/{url}`.
