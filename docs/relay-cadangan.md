@@ -60,6 +60,19 @@ Urutan percobaan:
 3. relay Vercel bawaan,
 4. gateway publik (allorigins, dsb.) sebagai jalan terakhir.
 
+### Afinitas relay per host (19 Des 2026)
+
+Rotasi bisa salah sasaran: relay yang bagus untuk kanal biasa belum tentu bisa
+menyuntikkan header Oxygen (SCTV, Indosiar, JTV). Karena itu relay diurutkan
+**per host**:
+
+- relay yang sudah berhasil untuk sebuah host dipakai lagi untuk host itu;
+- relay yang menolak (401/402/403/404 atau halaman non-media) dicatat gagal
+  **hanya untuk host tersebut** — host lain tidak terpengaruh;
+- untuk host ber-header khusus, Worker utama tetap dicoba lebih dulu sampai ada
+  relay lain yang benar-benar berhasil. Satu relay salah = siaran mati, jadi
+  keandalan didahulukan di atas pemerataan beban untuk kanal seperti SCTV.
+
 ### Menambah Worker di akun Cloudflare lain
 
 1. Buka Cloudflare → Workers & Pages → **Create Worker**, tempel isi `worker/index.js`

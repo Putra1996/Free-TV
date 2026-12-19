@@ -680,7 +680,7 @@ export default function App() {
     health.recheckChannels(targets);
     const updated = await library.syncLiveSources();
     programmeGuide.refresh();
-    notify(updated ? `${updated} playlist diperbarui; pemeriksaan sumber dan jadwal dimulai.` : 'Tidak ada playlist yang diperbarui. Pemeriksaan sumber dimulai.', 'info');
+    notify(updated ? `${updated} playlist diperbarui; pemeriksaan sumber dan jadwal dimulai.` : 'Tidak ada playlist baru.', 'info');
   }, [categoryMatched, visibleCount, health, library, notify, programmeGuide.refresh]);
 
   const openCategory = name => {
@@ -705,7 +705,7 @@ export default function App() {
     if (res.added > 0) {
       notify(`${res.added} repositori berhasil disinkronkan (${res.totalChannels.toLocaleString('id-ID')} channel).`);
     } else {
-      notify('Belum ada repositori tambahan yang dapat dimuat saat ini.', 'error');
+      notify('Belum ada repo tambahan.', 'error');
     }
   };
   const refresh = async source => {
@@ -716,7 +716,7 @@ export default function App() {
     finally { setRefreshing(null); }
   };
   const removeSource = source => setConfirmation({
-    title: `Hapus ${source.name}?`, description: 'Playlist dan channel-nya akan dihapus dari perangkat ini.', actionLabel: 'Hapus playlist',
+    title: `Hapus ${source.name}?`, description: 'Playlist dan channel dihapus dari perangkat.', actionLabel: 'Hapus playlist',
     action: () => { library.removeSource(source.id); if (sourceFilter === source.id) setSourceFilter('all'); notify('Playlist dihapus dari perangkat ini.'); },
   });
 
@@ -818,7 +818,7 @@ export default function App() {
     const isFiltered = Boolean(query || category !== 'Semua' || liveDiscipline !== 'Semua' || liveCompetition !== 'all' || liveRepoFilter !== 'all' || sourceFilter !== 'all' || statusFilter !== 'all' || scheduleFilter !== 'all' || searchScope !== 'all' || hideOffline);
     const guideNeeded = (scheduleFilter !== 'all' || searchScope === 'programme') && guideStatus !== 'ready';
     const heading = query ? `Belum ketemu “${query}”` : isFiltered ? 'Belum ada siaran yang cocok dengan filter ini' : page === 'favorites' ? 'Yang favorit, lebih dekat.' : page === 'history' ? 'Cerita Anda dimulai di sini.' : page === 'live' ? 'Belum ada acara atau saluran olahraga yang cocok.' : 'Playlist Anda, tontonan Anda.';
-    const description = guideNeeded ? 'Panduan belum tersedia atau kedaluwarsa.' : query || isFiltered ? 'Coba kata kunci atau filter lain.' : page === 'favorites' ? 'Ketuk ikon hati pada channel untuk menyimpannya di sini.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Jadwal butuh data berwaktu.' : 'Tambahkan playlist M3U atau M3U8 untuk mulai menjelajahi channel Anda.';
+    const description = guideNeeded ? 'Panduan belum tersedia atau kedaluwarsa.' : query || isFiltered ? 'Coba kata kunci atau filter lain.' : page === 'favorites' ? 'Ketuk ikon hati untuk menyimpan channel.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Jadwal butuh data berwaktu.' : 'Tambahkan playlist M3U/M3U8 untuk mulai.';
     return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{heading}</h3><p>{description}</p><button type="button" className="button button-primary" onClick={() => {
       if (isFiltered) {
         setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setLiveCompetition('all'); setScheduleFilter('all'); setSearchScope('all'); setLiveRepoFilter('all'); setSourceFilter('all'); setStatusFilter('all');
@@ -946,7 +946,7 @@ export default function App() {
           <span>Kelola Repositori</span>
           {library.sources.length > 0 && <em>{activeSources.length}</em>}
         </button>
-        <button type="button" className="nav-item" onClick={toggleQuickTheme} aria-label="Ganti tema gelap atau terang">
+        <button type="button" className="nav-item" onClick={toggleQuickTheme} aria-label="Ganti tema">
           {library.resolvedTheme === 'light' ? <Moon size={18} strokeWidth={1.75} /> : <Sun size={18} strokeWidth={1.75} />}
           <span>{library.resolvedTheme === 'light' ? 'Mode Gelap' : 'Mode Terang'}</span>
         </button>
@@ -988,7 +988,7 @@ export default function App() {
               <Plus size={15} /><span>Tambah</span><ChevronDown size={13} />
             </button>
             {addMenuOpen && (
-              <div className="topbar-dropdown" role="menu" aria-label="Pilihan tambah playlist">
+              <div className="topbar-dropdown" role="menu" aria-label="Tambah playlist">
                 <button type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'url' }); }}><Link2 size={15} /><div><strong>Dari URL / Repo GitHub</strong><small>Impor tautan M3U, GeulisTV, Bone TV, Goblog TV</small></div></button>
                 <button type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'file' }); }}><FileUp size={15} /><div><strong>Unggah file lokal</strong><small>Pilih file .m3u / .m3u8 dari perangkat</small></div></button>
                 <button type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); setImportState({ tab: 'text' }); }}><ClipboardPaste size={15} /><div><strong>Tempel teks M3U</strong><small>Salin &amp; tempel daftar channel langsung</small></div></button>
@@ -1007,7 +1007,7 @@ export default function App() {
 
       <main className={`main-content page-${page}`}>
         {page === 'home' ? (
-          <section className="home-minimal-hub" aria-label="Menu cepat dan kontrol utama">
+          <section className="home-minimal-hub" aria-label="Menu cepat">
             <div className="home-hub-header">
               <div className="home-hub-title">
                 <span className="eyebrow">PUTRA MINIMALIS · MULTI-REPOSITORI AKTIF</span>
@@ -1144,7 +1144,7 @@ export default function App() {
 
         {page === 'live' && (
           <>
-            <section className="live-realtime-banner" aria-label="Status pembaruan sumber acara">
+            <section className="live-realtime-banner" aria-label="Status acara">
               <div className="live-realtime-left">
                 <span className="live-realtime-pill"><i />SUMBER ACARA</span>
                 <div>

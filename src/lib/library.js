@@ -125,7 +125,7 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
       if (error?.code === 'PLAYLIST_PROTECTED') throw error;
-      throw new Error('Sumber tidak merespons. Periksa URL atau pakai tab Unggah file / Tempel M3U.');
+      throw new Error('Sumber tidak merespons. Periksa URL atau unggah file M3U.');
     }
     if (content.length > 12 * 1024 * 1024) throw new Error('Ukuran playlist melebihi batas 12 MB.');
     const parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });
@@ -161,7 +161,7 @@ export async function api(path, data, signal, fetchImpl = globalThis.fetch) {
     return curateCommunitySource(result);
   } catch (error) {
     if (error.name === 'AbortError') throw new Error(signal?.aborted ? 'Permintaan dibatalkan.' : 'Sumber terlalu lama merespons. Coba lagi nanti.');
-    if (error instanceof TypeError) throw new Error('Tidak dapat terhubung ke server aplikasi. Periksa koneksi Anda.');
+    if (error instanceof TypeError) throw new Error('Tidak dapat terhubung ke server aplikasi.');
     throw error;
   } finally { clearTimeout(timeout); signal?.removeEventListener('abort', onAbort); }
 }
