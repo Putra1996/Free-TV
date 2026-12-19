@@ -818,7 +818,7 @@ export default function App() {
     const isFiltered = Boolean(query || category !== 'Semua' || liveDiscipline !== 'Semua' || liveCompetition !== 'all' || liveRepoFilter !== 'all' || sourceFilter !== 'all' || statusFilter !== 'all' || scheduleFilter !== 'all' || searchScope !== 'all' || hideOffline);
     const guideNeeded = (scheduleFilter !== 'all' || searchScope === 'programme') && guideStatus !== 'ready';
     const heading = query ? `Belum ketemu “${query}”` : isFiltered ? 'Belum ada siaran yang cocok dengan filter ini' : page === 'favorites' ? 'Yang favorit, lebih dekat.' : page === 'history' ? 'Cerita Anda dimulai di sini.' : page === 'live' ? 'Belum ada acara atau saluran olahraga yang cocok.' : 'Playlist Anda, tontonan Anda.';
-    const description = guideNeeded ? 'Panduan belum tersedia atau kedaluwarsa.' : query || isFiltered ? 'Coba kata kunci atau filter lain.' : page === 'favorites' ? 'Ketuk ikon hati untuk menyimpan channel.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Jadwal butuh data berwaktu.' : 'Tambahkan playlist M3U/M3U8 untuk mulai.';
+    const description = guideNeeded ? 'Panduan belum tersedia.' : query || isFiltered ? 'Coba kata kunci/filter lain.' : page === 'favorites' ? 'Ketuk ikon hati untuk menyimpan channel.' : page === 'history' ? 'Channel yang berhasil Anda putar akan muncul di sini.' : page === 'live' ? 'Jadwal butuh data berwaktu.' : 'Tambahkan playlist M3U/M3U8 untuk mulai.';
     return <div className="empty-state"><span className="empty-icon"><Icon size={30} /></span><h3>{heading}</h3><p>{description}</p><button type="button" className="button button-primary" onClick={() => {
       if (isFiltered) {
         setQuery(''); setCategory('Semua'); setLiveDiscipline('Semua'); setLiveCompetition('all'); setScheduleFilter('all'); setSearchScope('all'); setLiveRepoFilter('all'); setSourceFilter('all'); setStatusFilter('all');
@@ -1113,8 +1113,8 @@ export default function App() {
                 {page === 'live' ? `${guideProgrammeMap.size} saluran memiliki jadwal yang cocok; ${liveHubChannels.length.toLocaleString('id-ID')} saluran acara dan olahraga tersedia untuk dijelajahi.`
                   : page === 'favorites' ? 'Channel pilihan Anda, tinggal satu ketukan.'
                   : page === 'history' ? 'Temukan kembali channel yang sudah Anda nikmati.'
-                  : page === 'playlists' ? 'Sinkronkan Bone TV atau tambahkan M3U sendiri.'
-                  : page === 'settings' ? 'Tema, Offline, kualitas video, privasi.'
+                  : page === 'playlists' ? 'Sinkronkan Bone TV atau tambah M3U.'
+                  : page === 'settings' ? 'Tema, Offline, kualitas, privasi.'
                   : query ? `${filtered.length} channel ditemukan untuk “${query}”.`
                   : `Jelajahi ${catalogChannels.length.toLocaleString('id-ID')} channel terklasifikasi rapi dari ${activeSources.length} repositori aktif.`}
               </p>
@@ -1199,7 +1199,7 @@ export default function App() {
               <p className="live-competition-note" role="status">
                 <strong>{activeCompetition.label}</strong> · {activeCompetition.hint}. {categoryMatched.length > 0
                   ? `${categoryMatched.length} saluran cocok; kanal penyiar ditandai, jadwal tidak dijamin.`
-                  : 'Belum ada server aktif. Listing biasanya masuk 1–3 jam sebelum kickoff.'}
+                  : 'Belum ada server aktif; listing masuk 1–3 jam sebelum kickoff.'}
               </p>
             )}
           </>
@@ -1278,7 +1278,7 @@ export default function App() {
             )}
             {page === 'history' && historyChannels.length > 0 && (
               <div className="history-clear">
-                <button type="button" className="text-button" onClick={() => setConfirmation({ title: 'Bersihkan riwayat menonton?', description: 'Riwayat dihapus; channel tetap tersimpan.', actionLabel: 'Bersihkan riwayat', action: () => { library.setHistory([]); notify('Riwayat menonton dibersihkan.'); } })}><Trash2 size={14} />Bersihkan riwayat</button>
+                <button type="button" className="text-button" onClick={() => setConfirmation({ title: 'Bersihkan riwayat menonton?', description: 'Riwayat dihapus.', actionLabel: 'Bersihkan riwayat', action: () => { library.setHistory([]); notify('Riwayat menonton dibersihkan.'); } })}><Trash2 size={14} />Bersihkan riwayat</button>
               </div>
             )}
           </section>

@@ -125,7 +125,7 @@ export async function staticPlaylistApi(path, data = {}, signal, fetchImpl = glo
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
       if (error?.code === 'PLAYLIST_PROTECTED') throw error;
-      throw new Error('Sumber tidak merespons. Periksa URL atau unggah file M3U.');
+      throw new Error('Sumber tidak merespons. Periksa URL.');
     }
     if (content.length > 12 * 1024 * 1024) throw new Error('Ukuran playlist melebihi batas 12 MB.');
     const parsed = parseM3U(content, { baseUrl: finalUrl, title: title || 'Siaran langsung' });

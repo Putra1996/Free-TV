@@ -73,6 +73,26 @@ menyuntikkan header Oxygen (SCTV, Indosiar, JTV). Karena itu relay diurutkan
   relay lain yang benar-benar berhasil. Satu relay salah = siaran mati, jadi
   keandalan didahulukan di atas pemerataan beban untuk kanal seperti SCTV.
 
+### Membedakan "penyedia menolak 403" dari "Cloudflare memblokir relay"
+
+Pesan aplikasi *"Penyedia menolak (403)"* bisa berasal dari dua pihak berbeda, dan
+tindakannya tidak sama:
+
+| Gejala | Penyebab | Tindakan |
+| --- | --- | --- |
+| `403` berbadan HTML kecil (mis. *Attention Required / error code: 1010*) | **Cloudflare** memblokir permintaan relay | relay dijeda otomatis, permintaan pindah ke relay lain |
+| `403` dari CDN tanpa penanda Cloudflare | CDN menolak relay/IP tersebut | relay dicatat gagal **hanya untuk host itu**, relay lain tetap dipakai |
+
+Karena CDN juga bisa membalas HTML, relay hanya dijeda bila badan respons memuat
+penanda khas Cloudflare (`cloudflare`, `error code: 10xx`, `attention required`).
+Untuk permintaan biner (segmen), relay tidak dijeda global — cukup dicatat gagal
+untuk host itu supaya pemutaran tidak ikut mati di kanal lain.
+
+`public/cek-sctv.html` membaca daftar relay dari `localStorage` (utama + tambahan),
+menguji masing-masing (ping → manifest → segmen), lalu menyimpulkan: **SEHAT**,
+**BUTUH RELAY KEDUA**, atau **SEMUA GAGAL**. Halaman ini yang dipakai untuk memastikan
+sisi mana yang menolak sebelum mengubah apa pun.
+
 ### Menambah Worker di akun Cloudflare lain
 
 1. Buka Cloudflare → Workers & Pages → **Create Worker**, tempel isi `worker/index.js`

@@ -125,11 +125,11 @@ test('relay yang menolak sebuah host tidak dicoba lagi untuk host itu, relay lai
 
   const idsForOxygen = orderedGateways({ targetUrl: OXYGEN, includePublicGateways: false }).map(gateway => gateway.id);
   assert.equal(idsForOxygen[0], 'extra-relay-0', `relay yang terbukti melayani host ini harus didahulukan: ${idsForOxygen.join(',')}`);
-  assert.equal(idsForOxygen[idsForOxygen.length - 1], 'edge-relay', 'relay yang menolak host ini dipakai paling akhir');
+  assert.equal(idsForOxygen[idsForOxygen.length - 1], 'edge-relay', 'relay yang menolak host ini dipakai paling akhir untuk host itu');
 
   // Afinitas berlaku per host: host lain tidak ikut terpengaruh.
   const idsForOther = orderedGateways({ targetUrl: 'https://op-flashcon-digdayahd-1.dens.tv/h/h12/index.m3u8', includePublicGateways: false }).map(gateway => gateway.id);
-  assert.equal(idsForOther.includes('edge-relay') && idsForOther.includes('extra-relay-0'), true);
+  assert.ok(idsForOther.includes('extra-relay-0') && idsForOther.includes('edge-relay'), 'afinitas hanya berlaku untuk host yang menolak, host lain tetap memakai keduanya');
   resetPool();
 });
 
@@ -140,5 +140,27 @@ test('host ber-header khusus (SCTV/Oxygen) memakai Worker utama lebih dulu sampa
   // Host biasa tetap dirotasi (boleh mulai dari relay tambahan).
   const plain = orderedGateways({ targetUrl: 'https://example.com/live/index.m3u8', includePublicGateways: false }).map(gateway => gateway.id);
   assert.deepEqual([...plain].sort(), ['edge-relay', 'extra-relay-0', 'extra-relay-1']);
+  resetPool();
+});
+
+test('403 berupa halaman HTML dari relay = blokir Cloudflare: relay dijeda, permintaan pindah relay lain', async () => {
+  store.clear();
+  resetRelayStateForTests();
+  setCloudflareRelayUrl(WORKER_C);
+  setExtraRelayUrls([WORKER_B]);
+  const manifest = '#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXTINF:3,\nhttps://cdn1-reg2.mm.oxygen.id/hls/sctv/a.ts\n';
+  const stub = async url => {
+    const text = String(url);
+    // Relay utama membalas 403 berbadan HTML (halaman blokir), relay tambahan sehat.
+    if (text.includes('worker-c')) return new Response('<html><title>Attention Required! | Cloudflare</title>error code: 1010</html>', { status: 403, headers: { 'content-type': 'text/html' } });
+    if (text.includes('worker-b')) return new Response(manifest, { status: 200, headers: { 'content-type': 'application/vnd.apple.mpegurl' } });
+    return new Response('<html>denied</html>', { status: 403, headers: { 'content-type': 'text/html' } });
+  };
+  const result = await fetchPlaylistViaBridge(OXYGEN, { fetchImpl: stub });
+  assert.ok(result, 'playlist tetap diperoleh dari relay lain');
+  const down = getRelayDownSnapshot();
+  const status = getRelayPoolStatus();
+  assert.ok(status.downCount >= 1, 'relay yang diblokir harus ditandai dijeda');
+  assert.ok(Object.keys(down).some(id => down[id] > Date.now()), 'jeda tercatat di snapshot relay');
   resetPool();
 });
