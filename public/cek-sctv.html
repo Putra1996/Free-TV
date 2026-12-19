@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Cek SCTV</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; padding: 18px; font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; background: #121313; color: #eef0eb; }
+      h1 { font-size: 18px; margin: 0 0 4px; }
+      p.lead { margin: 0 0 16px; color: #9aa39a; font-size: 13px; }
+      #out { display: grid; gap: 10px; }
+      .row { border: 1px solid #2a2f2a; border-radius: 10px; padding: 10px 12px; background: #171a17; }
+      .row b { display: block; font-size: 13px; margin-bottom: 4px; }
+      .ok { color: #6ee7a0; } .bad { color: #ff8f8f; } .wait { color: #c9c9a0; }
+      code, pre { font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-all; margin: 0; color: #cfd6cf; }
+      button { margin: 16px 0 0; padding: 10px 16px; border-radius: 10px; border: 0; background: #e8ecdf; color: #14180f; font-weight: 600; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <h1>Cek jalur siaran SCTV</h1>
+    <p class="lead">Halaman ini menguji sendiri dari jaringan Anda: relay → manifest → segmen video. Tidak memakai aplikasi, tidak mengubah data apa pun.</p>
+    <div id="out"></div>
+    <button type="button" id="again">Ulangi pemeriksaan</button>
+    <script>
+      (function () {
+        var params = new URLSearchParams(location.search);
+        var relay = params.get('relay') || 'https://lively-meadow-c248.puraputra04.workers.dev';
+        var hosts = ['cdn1-reg2', 'cdn1-reg3', 'cdn1-reg4', 'cdn2-reg2'];
+        var host = params.get('host') || hosts[0];
+        var out = document.getElementById('out');
+        var startedAt = 0;
+
+        function row(title, state, detail) {
+          var el = document.createElement('div');
+          el.className = 'row';
+          var head = document.createElement('b');
+          head.textContent = title + ' — ';
+          var tag = document.createElement('span');
+          tag.className = state;
+          tag.textContent = state === 'wait' ? 'memeriksa…' : state === 'ok' ? 'OK' : 'GAGAL';
+          head.appendChild(tag);
+          el.appendChild(head);
+          var body = document.createElement('pre');
+          body.textContent = detail || '';
+          el.appendChild(body);
+          out.appendChild(el);
+          return body;
+        }
+
+        function wrap(url) {
+          return relay + (relay.indexOf('?') === -1 ? '?' : '&') + 'url=' + encodeURIComponent(url);
+        }
+
+        async function get(url, ms) {
+          var ctrl = new AbortController();
+          var timer = setTimeout(function () { ctrl.abort(); }, ms || 12000);
+          try {
+            var res = await fetch(url, { signal: ctrl.signal, cache: 'no-store', redirect: 'follow' });
+            var buf = await res.arrayBuffer();
+            return { res: res, buf: buf, text: new TextDecoder().decode(buf.slice(0, 200000)) };
+          } catch (err) {
+            return { error: String(err && err.message ? err.message : err) };
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+
+        function line(text) {
+          var m = /^(#EXTM3U[^\n]*|https?:\/\/[^\s]+)/m.exec(text || '');
+          return m ? m[1].slice(0, 160) : (text || '').slice(0, 160);
+        }
+
+        async function run() {
+          out.textContent = '';
+          startedAt = Date.now();
+          row('Informasi', 'ok', [
+            'alamat halaman : ' + location.href,
+            'origin         : ' + location.origin,
+            'relay          : ' + relay,
+            'host uji       : ' + host,
+            'waktu          : ' + new Date().toISOString(),
+            'agen           : ' + navigator.userAgent.slice(0, 90)
+          ].join('\n'));
+
+          var ping = row('1. Relay hidup', 'wait');
+          var pingRes = await get(relay + (relay.indexOf('?') === -1 ? '?' : '&') + 'ping=1', 8000);
+          ping.textContent = pingRes.error
+            ? 'error: ' + pingRes.error
+            : 'status HTTP ' + pingRes.res.status + ' · ' + pingRes.text.slice(0, 120);
+          ping.parentNode.querySelector('span').className = pingRes.error || pingRes.res.status !== 200 ? 'bad' : 'ok';
+          ping.parentNode.querySelector('span').textContent = pingRes.error || pingRes.res.status !== 200 ? 'GAGAL' : 'OK';
+
+          var manifestUrl = 'https://' + host + '.mm.oxygen.id/hls/sctv/index.m3u8';
+          var man = row('2. Manifest ' + host, 'wait');
+          var manRes = await get(wrap(manifestUrl));
+          var manOk = !manRes.error && manRes.res.ok && manRes.text.indexOf('#EXTM3U') === 0;
+          var segUrl = '';
+          if (!manRes.error) {
+            var segLine = (manRes.text.split(/\r?\n/).find(function (l) { return l && l.trim().indexOf('#') !== 0; }) || '').trim();
+            if (segLine) {
+              try { segUrl = new URL(segLine, manifestUrl).href; } catch (e) { segUrl = ''; }
+            }
+          }
+          man.textContent = manRes.error
+            ? 'error: ' + manRes.error
+            : 'status HTTP ' + manRes.res.status + ' · type ' + (manRes.res.headers.get('content-type') || '-') + '\nbaris pertama: ' + line(manRes.text) + (segUrl ? '\nsegmen pertama: ' + segUrl : '');
+          var manTag = man.parentNode.querySelector('span');
+          manTag.className = manOk ? 'ok' : 'bad';
+          manTag.textContent = manOk ? 'OK' : 'GAGAL';
+
+          var seg = row('3. Segmen video', 'wait');
+          if (!segUrl) {
+            seg.textContent = 'dilewati — manifest tidak memberi URL segmen';
+            var st = seg.parentNode.querySelector('span');
+            st.className = 'bad';
+            st.textContent = 'GAGAL';
+          } else {
+            var segTarget = segUrl.indexOf(relay) === 0 ? segUrl : wrap(segUrl);
+            var segRes = await get(segTarget, 15000);
+            if (segRes.error) {
+              seg.textContent = 'error: ' + segRes.error;
+              var t1 = seg.parentNode.querySelector('span');
+              t1.className = 'bad';
+              t1.textContent = 'GAGAL';
+            } else {
+              var bytes = segRes.buf.byteLength;
+              var head = new Uint8Array(segRes.buf.slice(0, 3));
+              var tsSync = head[0] === 0x47;
+              seg.textContent = 'status HTTP ' + segRes.res.status + ' · type ' + (segRes.res.headers.get('content-type') || '-') + ' · ' + bytes + ' bita · byte pertama 0x' + head[0].toString(16) + (tsSync ? ' (MPEG-TS)' : '');
+              var t2 = seg.parentNode.querySelector('span');
+              var segOk = segRes.res.ok && bytes > 188 && tsSync;
+              t2.className = segOk ? 'ok' : 'bad';
+              t2.textContent = segOk ? 'OK' : 'GAGAL';
+            }
+          }
+
+          var others = row('4. Host lain', 'wait');
+          var lines = [];
+          for (var i = 0; i < hosts.length; i++) {
+            var h = hosts[i];
+            if (h === host) { lines.push(h + ' : dilewati (host uji)'); continue; }
+            var r = await get(wrap('https://' + h + '.mm.oxygen.id/hls/sctv/index.m3u8'), 10000);
+            lines.push(h + ' : ' + (r.error ? 'error ' + r.error : 'HTTP ' + r.res.status + (r.text.indexOf('#EXTM3U') === 0 ? ' (manifest sah)' : ' (bukan manifest)')));
+          }
+          others.textContent = lines.join('\n');
+          var oTag = others.parentNode.querySelector('span');
+          oTag.className = 'ok';
+          oTag.textContent = 'SELESAI';
+
+          var sum = row('Ringkasan', 'ok', 'selesai dalam ' + Math.round((Date.now() - startedAt) / 1000) + ' detik. Kirim tangkapan layar halaman ini bila SCTV tetap gagal.');
+          sum.parentNode.querySelector('span').textContent = 'INFO';
+        }
+
+        document.getElementById('again').addEventListener('click', run);
+        run();
+      })();
+    </script>
+  </body>
+</html>
