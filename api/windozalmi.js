@@ -1,5 +1,7 @@
-// Penerus playlist "INDONESIA FAV. CHANNEL (by: WINDO ZALMI)" dari pastebin.
-// Hanya entri yang bisa diputar jujur yang diteruskan (lihat lib/playlist-honest.mjs).
+// Penerus playlist "INDONESIA FAV. CHANNEL (by: WINDO ZALMI)" dari pastebin
+// https://pastebin.com/raw/bG4jBsYn (sumber yang sama dengan preset
+// "Indonesia FAV (WINDO)"). Hanya entri yang bisa diputar jujur yang diteruskan
+// dan host yang sudah terbukti mati dibuang (lihat lib/playlist-honest.mjs).
 import { filterHonestPlaylist } from '../lib/playlist-honest.mjs';
 
 export const config = { runtime: 'edge' };
