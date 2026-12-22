@@ -117,8 +117,8 @@ test('beban ponsel dibatasi: probe digabung, jam dikasar, simpan lokal ditunda',
   assert.match(health, /if \(networkDisabled\) \{[\s\S]{0,80}setProbing\(false\)/, 'koneksi hemat data melewati probe jaringan');
 
   const app = await readFile(new URL('../../src/App.jsx', import.meta.url), 'utf8');
-  assert.match(app, /probeLimit: isMobile \? 14 : 28/, 'ponsel memeriksa lebih sedikit sumber');
-  assert.match(app, /bootDelay: isMobile \? 1200 : 850/, 'probe pertama ditunda agar tampilan awal mulus');
+  assert.match(app, /probeLimit: liteMode \? 10 : isMobile \? 14 : 28/, 'ponsel dan perangkat ringan memeriksa lebih sedikit sumber');
+  assert.match(app, /bootDelay: liteMode \? 1800 : isMobile \? 1200 : 850/, 'probe pertama ditunda agar tampilan awal mulus');
   assert.match(app, /networkDisabled: networkHint\.slow/, 'jaringan 2G/hemat data mematikan probe jaringan');
   assert.match(app, /isMobile \? 60000 : 30000/, 'jam halaman tidak lagi memicu render tiap 30 detik di ponsel');
   assert.match(app, /const coarseNow = coarseClock \* 180000;/, 'katalog memakai jam kasar 3 menit');

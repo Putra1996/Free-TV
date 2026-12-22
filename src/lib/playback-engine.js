@@ -106,9 +106,24 @@ export class PlaybackEngine {
     };
     this.offlineHandler = () => { this.emit({ online: false, notice: 'Koneksi terputus. Pemutar menunggu jaringan kembali.' }); };
     this.pageHideHandler = () => this.dispose();
+    // Pindah aplikasi/matikan layar bukan berarti siaran tersendat. Saat halaman
+    // kembali terlihat, jam pengawas dimulai ulang supaya watchdog tidak langsung
+    // "memulihkan" dan menghabiskan jatah pemulihan 3 kali/60 detik — penyebab
+    // siaran berubah jadi layar pemulihan padahal gambar baik-baik saja.
+    this.visibilityHandler = () => {
+      const pipeline = this.current;
+      if (!pipeline) return;
+      pipeline.lastProgress = this.now();
+      pipeline.videoWaitSince = null;
+      if (pipeline.stallAt !== null) {
+        pipeline.context.metrics.rebufferMs += this.now() - pipeline.stallAt;
+        pipeline.stallAt = null;
+      }
+    };
     globalThis.addEventListener?.('online', this.onlineHandler);
     globalThis.addEventListener?.('offline', this.offlineHandler);
     globalThis.addEventListener?.('pagehide', this.pageHideHandler);
+    globalThis.document?.addEventListener?.('visibilitychange', this.visibilityHandler);
   }
 
   emit(patch) {
@@ -1213,6 +1228,7 @@ export class PlaybackEngine {
     globalThis.removeEventListener?.('online', this.onlineHandler);
     globalThis.removeEventListener?.('offline', this.offlineHandler);
     globalThis.removeEventListener?.('pagehide', this.pageHideHandler);
+    globalThis.document?.removeEventListener?.('visibilitychange', this.visibilityHandler);
     this.client.close();
   }
 }

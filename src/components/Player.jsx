@@ -517,6 +517,16 @@ export default function Player({ channel, communityListingStale = false, channel
     || alternateChannels[0]
     || null;
 
+  // `pagehide` mematikan mesin pemutar. Kalau halaman dipulihkan dari cache
+  // belakang (bfcache), mesin lama tetap mati sehingga tombol putar diam saja.
+  // Epoch memaksa mesin baru dibuat dan kanal dipilih ulang saat itu terjadi.
+  const [engineEpoch, setEngineEpoch] = useState(0);
+  useEffect(() => {
+    const onRestore = event => { if (event.persisted) setEngineEpoch(value => value + 1); };
+    globalThis.addEventListener?.('pageshow', onRestore);
+    return () => globalThis.removeEventListener?.('pageshow', onRestore);
+  }, []);
+
   useEffect(() => {
     const video = videoRef.current;
     video.volume = 0.8;
@@ -530,11 +540,11 @@ export default function Player({ channel, communityListingStale = false, channel
       video.removeEventListener('volumechange', volumeChange);
       engineRef.current = null;
     };
-  }, []);
+  }, [engineEpoch]);
 
   useEffect(() => { engineRef.current?.setAudioOnly(audioOnly); }, [audioOnly]);
 
-  useEffect(() => { engineRef.current?.switch(channel, preferences); setQualityOpen(false); }, [channel.id]);
+  useEffect(() => { engineRef.current?.switch(channel, preferences, { force: engineEpoch > 0 }); setQualityOpen(false); }, [channel.id, engineEpoch]);
 
   useEffect(() => {
     if (!aligned) return;
