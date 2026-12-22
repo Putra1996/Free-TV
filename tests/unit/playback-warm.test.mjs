@@ -66,6 +66,41 @@ test('menyentuh channel memanaskan relay/CDN sekali saja per URL', async () => {
   assert.equal(links.filter(link => link.rel === 'preconnect').length, 2, 'origin relay yang sama tidak di-preconnect ulang');
 });
 
+test('master playlist ikut menghangatkan varian yang akan dipilih hls.js', async () => {
+  installDom();
+  const requests = [];
+  const master = [
+    '#EXTM3U',
+    '#EXT-X-STREAM-INF:BANDWIDTH=3200000,RESOLUTION=1920x1080',
+    'hi/index.m3u8',
+    '#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=1280x720',
+    'mid/index.m3u8',
+    '#EXT-X-STREAM-INF:BANDWIDTH=400000,RESOLUTION=640x360',
+    'low/index.m3u8',
+  ].join('\n');
+  globalThis.fetch = async url => {
+    requests.push(String(url));
+    return { ok: true, text: async () => (requests.length === 1 ? master : '#EXTM3U\n#EXTINF:3,\nseg.ts') };
+  };
+  const { warmPlayback } = await import('../../src/lib/playback-warm.js');
+  const target = 'https://allcutv.rctiplus.id/gtv2023.m3u8';
+  await warmPlayback({ id: 'gtv', url: target });
+  await new Promise(resolve => setTimeout(resolve, 10));
+
+  assert.equal(requests.length, 2, 'manifest utama + satu varian saja');
+  assert.equal(
+    requests[1],
+    `${RELAY}?url=${encodeURIComponent('https://allcutv.rctiplus.id/mid/index.m3u8')}`,
+    'varian <= 1,2 Mbps (720p) yang dihangatkan, bukan 1080p',
+  );
+
+  // Playlist media (bukan master) tidak boleh memicu unduhan segmen tambahan.
+  globalThis.fetch = async url => { requests.push(String(url)); return { ok: true, text: async () => '#EXTM3U\n#EXTINF:3,\nseg1.ts' }; };
+  await warmPlayback({ id: 'sctv', url: 'https://cdn1-reg2.mm.oxygen.id/hls/sctv/index.m3u8' });
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(requests.filter(url => /seg1\.ts/.test(url)).length, 0, 'segmen tidak ikut diunduh saat hover');
+});
+
 test('URL tidak valid diabaikan tanpa melempar error', async () => {
   installDom();
   globalThis.fetch = async () => { throw new Error('tidak boleh dipanggil'); };
