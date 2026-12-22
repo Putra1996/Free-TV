@@ -53,6 +53,35 @@ function warmHlsEngine() {
   import('hls.js').catch(() => { hlsWarmed = false; });
 }
 
+// Master playlist butuh satu hop lagi ke varian (GTV/TVRI: master lalu varian).
+// Hop kedua itu juga dingin, jadi varian yang kira-kira akan dipilih hls.js
+// (BANDWIDTH <= 1,2 Mbps, sama dengan batas estimasi awal) ikut dihangatkan.
+function pickVariant(text, target, base) {
+  if (!/#EXT-X-STREAM-INF/i.test(text)) return '';
+  const lines = text.split(/\r?\n/).map(line => line.trim());
+  let best = '';
+  let bestBitrate = -1;
+  let fallback = '';
+  let fallbackBitrate = Infinity;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.startsWith('#EXT-X-STREAM-INF')) continue;
+    const bitrate = Number((line.match(/BANDWIDTH=(\d+)/i) || [])[1] || 0);
+    const uri = lines.slice(index + 1).find(next => next && !next.startsWith('#')) || '';
+    if (!uri) continue;
+    const resolved = /^https?:/i.test(uri) ? uri : `${base}${base.includes('?') ? '&' : '?'}url=${encodeURIComponent(new URL(uri, target).href)}`;
+    if (bitrate && bitrate <= 1200000 && bitrate > bestBitrate) {
+      best = resolved;
+      bestBitrate = bitrate;
+    }
+    if (bitrate < fallbackBitrate) {
+      fallback = resolved;
+      fallbackBitrate = bitrate;
+    }
+  }
+  return best || fallback;
+}
+
 export function warmPlayback(channel) {
   if (typeof document === 'undefined' || !document.head) return null;
   let target = '';
@@ -79,7 +108,17 @@ export function warmPlayback(channel) {
   // Permintaan manifest kecil (beberapa KB) yang menghangatkan Worker + CDN.
   // Hasilnya dibuang; yang dipakai hanya efek sampingnya pada cache koneksi.
   const url = `${base}${base.includes('?') ? '&' : '?'}url=${encodeURIComponent(target)}`;
-  return fetch(url, { mode: 'cors', credentials: 'omit', headers: { accept: '*/*' } })
-    .then(response => (response.ok ? warmHlsEngine() : null))
+  const options = { mode: 'cors', credentials: 'omit', headers: { accept: '*/*' } };
+  return fetch(url, options)
+    .then(response => {
+      if (!response.ok) return null;
+      warmHlsEngine();
+      return response.text().then(text => {
+        const variant = pickVariant(text, target, base);
+        if (!variant || variant === url || warmed.has(variant)) return null;
+        warmed.add(variant);
+        return fetch(variant, options).catch(() => null);
+      });
+    })
     .catch(() => null);
 }
