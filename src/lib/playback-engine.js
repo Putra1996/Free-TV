@@ -667,7 +667,10 @@ export class PlaybackEngine {
     const hlsOptions = {
       ...bufferConfig(pipeline.preferences.bufferProfile, 0, { prefetch: Boolean(source.direct) }),
       startLevel: earlyStartLevel,
-      abrEwmaDefaultEstimate: this.client.bandwidth(),
+      // Estimasi awal dibatasi: satu fragmen 720p bisa 600-950 KB dan
+      // mengunduhnya lebih dulu menunda frame pertama beberapa detik. ABR naik
+      // sendiri setelah fragmen pertama benar-benar terukur.
+      abrEwmaDefaultEstimate: Math.min(this.client.bandwidth() || 800000, 1200000),
       manifestLoadPolicy: { default: { maxTimeToFirstByteMs: 7000, maxLoadTimeMs: 10000, timeoutRetry: { maxNumRetry: 1, retryDelayMs: 400, maxRetryDelayMs: 800 }, errorRetry: { maxNumRetry: 0, retryDelayMs: 400, maxRetryDelayMs: 800 } } },
     };
     if (source.direct) {

@@ -486,16 +486,23 @@ export default function Player({ channel, communityListingStale = false, channel
     return ordered;
   }, [channel, currentGroupKey, channels, healthStatuses]);
 
-  // Proactively verify unprobed sibling servers in the background when the user opens a multi-server channel
+  // Verifikasi server cadangan di latar belakang, tetapi baru setelah gambar
+  // benar-benar jalan: sebelumnya probe besar (TVRI/MNCTV/GTV/SCTV punya banyak
+  // server) langsung menyerbu relay saat pemutar dibuka dan berebut bandwidth
+  // dengan manifest serta segmen pertama — itulah jeda "lama baru muncul".
   useEffect(() => {
     if (serverGroup.length <= 1 || typeof onProbeAlternates !== 'function') return;
+    if (status !== 'playing') return;
     const unprobed = serverGroup.filter(
       srv => srv.id !== channel.id && !healthStatuses[srv.id] && !unprobedCheckedIdsRef.current.has(srv.id),
-    );
+    ).slice(0, 4);
     if (!unprobed.length) return;
-    for (const srv of unprobed) unprobedCheckedIdsRef.current.add(srv.id);
-    onProbeAlternates(unprobed);
-  }, [serverGroup, channel.id, healthStatuses, onProbeAlternates]);
+    const timer = setTimeout(() => {
+      for (const srv of unprobed) unprobedCheckedIdsRef.current.add(srv.id);
+      onProbeAlternates(unprobed);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [serverGroup, channel.id, healthStatuses, onProbeAlternates, status]);
 
   const alternateChannels = useMemo(
     () => serverGroup.filter(item => item.id !== channel.id),
