@@ -491,17 +491,13 @@ export default function Player({ channel, communityListingStale = false, channel
   // server) langsung menyerbu relay saat pemutar dibuka dan berebut bandwidth
   // dengan manifest serta segmen pertama — itulah jeda "lama baru muncul".
   useEffect(() => {
-    if (serverGroup.length <= 1 || typeof onProbeAlternates !== 'function') return;
-    if (status !== 'playing') return;
+    if (status !== 'playing' || !onProbeAlternates || serverGroup.length < 2) return;
     const unprobed = serverGroup.filter(
       srv => srv.id !== channel.id && !healthStatuses[srv.id] && !unprobedCheckedIdsRef.current.has(srv.id),
     ).slice(0, 4);
     if (!unprobed.length) return;
-    const timer = setTimeout(() => {
-      for (const srv of unprobed) unprobedCheckedIdsRef.current.add(srv.id);
-      onProbeAlternates(unprobed);
-    }, 1200);
-    return () => clearTimeout(timer);
+    for (const srv of unprobed) unprobedCheckedIdsRef.current.add(srv.id);
+    onProbeAlternates(unprobed);
   }, [serverGroup, channel.id, healthStatuses, onProbeAlternates, status]);
 
   const alternateChannels = useMemo(
