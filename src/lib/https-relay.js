@@ -145,23 +145,42 @@ function noteRelaySuccess(id) { if (id) delete relayHits[id]; }
 // yang tidak menyuntikkan header Oxygen, padahal relay itu baik untuk host lain.
 const relayHostWin = new Map();
 const relayHostBad = new Map();
+// Penolakan relay (403/5xx/halaman non-media) diberi masa berlaku, bukan
+// disimpan sepanjang sesi: satu gangguan sesaat tidak boleh membuat sebuah
+// channel terus memakai relay peringkat kedua sampai halaman dimuat ulang.
+export const RELAY_HOST_BAD_TTL_MS = 5 * 60 * 1000;
 function hostKeyOf(rawUrl = '') {
   try { return new URL(rawUrl).host.toLowerCase(); } catch { return ''; }
 }
+// Pemeliharaan sesi: tanda buruk kedaluwarsa sendiri setelah lima menit.
+export function isHostRelayMarkedBad(rawHost, id, now = Date.now()) {
+  if (!rawHost || !id) return false;
+  const marks = relayHostBad.get(rawHost);
+  const at = marks?.get(id);
+  if (at === undefined) return false;
+  if (now - at < RELAY_HOST_BAD_TTL_MS) return true;
+  marks.delete(id);
+  if (!marks.size) relayHostBad.delete(rawHost);
+  return false;
+}
+export function markHostRelayFailure(rawHost, id) { noteHostRelay(rawHost, id, false); }
 function noteHostRelay(rawHost, id, ok) {
   if (!rawHost || !id) return;
   if (relayHostWin.size > 300) relayHostWin.clear();
   if (relayHostBad.size > 300) relayHostBad.clear();
   if (ok) {
     relayHostWin.set(rawHost, id);
-    const bad = relayHostBad.get(rawHost);
-    if (bad) bad.delete(id);
+    const marks = relayHostBad.get(rawHost);
+    if (marks) {
+      marks.delete(id);
+      if (!marks.size) relayHostBad.delete(rawHost);
+    }
     return;
   }
   if (relayHostWin.get(rawHost) === id) relayHostWin.delete(rawHost);
-  const bad = relayHostBad.get(rawHost) || new Set();
-  relayHostBad.set(rawHost, bad);
-  bad.add(id);
+  const marks = relayHostBad.get(rawHost) || new Map();
+  relayHostBad.set(rawHost, marks);
+  marks.set(id, Date.now());
 }
 
 const RELAY_GATEWAY_ID_RE = /^(?:custom|edge-relay(?:-backup)?|extra-relay-\d+)$/;
@@ -566,8 +585,8 @@ export function orderedGateways({ binary = false, upstreamHeaders = null, target
     const host = hostKeyOf(targetUrl);
     if (host) {
       const win = relayHostWin.get(host);
-      const bad = relayHostBad.get(host);
-      const rank = id => (win === id ? 0 : bad?.has(id) ? 2 : 1);
+      // Tanda buruk yang sudah kedaluwarsa tidak lagi menurunkan peringkat.
+      const rank = id => (win === id ? 0 : isHostRelayMarkedBad(host, id) ? 2 : 1);
       ring.sort((a, b) => rank(a.id) - rank(b.id));
       // Host ber-header khusus (Oxygen/SCTV) tidak boleh dicoba ke relay yang belum
       // terbukti: Worker utama tetap di depan sampai ada relay lain yang berhasil.

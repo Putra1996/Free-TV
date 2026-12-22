@@ -762,3 +762,37 @@ test('estimasi bitrate awal dibatasi agar fragmen pertama tidak raksasa', async 
     assert.equal(FakeHls.instances.at(-1).config.abrEwmaDefaultEstimate, 400000, 'estimasi rendah tidak dinaikkan');
   } finally { low.engine.dispose(); }
 });
+
+test('kembali dari latar belakang tidak memicu pemulihan palsu', async () => {
+  const listeners = new Map();
+  globalThis.document = {
+    hidden: false,
+    visibilityState: 'visible',
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    removeEventListener: type => listeners.delete(type),
+  };
+  let now = 1000;
+  const { engine, video, updates } = harness({ now: () => now });
+  try {
+    engine.switch(channel('bg'), {});
+    await delay(25);
+    await video.play();
+    video.dispatchEvent(new Event('playing'));
+    assert.equal(engine.state.status, 'playing');
+    assert.equal(video.paused, false);
+    engine.tick(); // tick pertama menyamakan penanda waktu media
+
+    // Tiga puluh detik di latar belakang, lalu aplikasi dibuka kembali.
+    globalThis.document.hidden = true;
+    now += 30000;
+    engine.tick();
+    assert.equal(engine.state.status, 'playing', 'tidak ada pemulihan saat aplikasi tersembunyi');
+
+    globalThis.document.hidden = false;
+    listeners.get('visibilitychange')?.();
+    now += 600;
+    engine.tick();
+    assert.equal(engine.state.status, 'playing');
+    assert.equal(updates.some(state => state.status === 'recovering'), false, 'kembali dari latar belakang tidak boleh terlihat seperti tersendat');
+  } finally { engine.dispose(); delete globalThis.document; }
+});

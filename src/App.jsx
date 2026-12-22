@@ -502,8 +502,10 @@ export default function App() {
   const health = useChannelHealth(probeTargets, {
     realtimeFast: page === 'live',
     paused: Boolean(playerChannel),
-    probeLimit: isMobile ? 14 : 28,
-    bootDelay: isMobile ? 1200 : 850,
+    // Mode ringan (TV / perangkat 2 GB) memeriksa lebih sedikit sumber dan
+    // lebih telat, supaya layar pertama dan zapping tidak berebut jaringan.
+    probeLimit: liteMode ? 10 : isMobile ? 14 : 28,
+    bootDelay: liteMode ? 1800 : isMobile ? 1200 : 850,
     networkDisabled: networkHint.slow,
   });
 
