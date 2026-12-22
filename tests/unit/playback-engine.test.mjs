@@ -743,3 +743,22 @@ test('segmen basi berulang tidak membongkar pemutar yang sedang berjalan (tanpa 
     assert.notEqual(engine.state.status, 'error');
   } finally { engine.dispose(); }
 });
+
+test('estimasi bitrate awal dibatasi agar fragmen pertama tidak raksasa', async () => {
+  const { engine, client } = harness();
+  try {
+    client.bandwidth = () => 8000000;
+    engine.switch(channel('warm'), {});
+    await delay(40);
+    const hls = FakeHls.instances.at(-1);
+    assert.equal(hls.config.abrEwmaDefaultEstimate, 1200000, 'estimasi awal dibatasi 1,2 Mbps walau pernah terukur 8 Mbps');
+  } finally { engine.dispose(); }
+
+  const low = harness();
+  try {
+    low.client.bandwidth = () => 400000;
+    low.engine.switch(channel('low'), {});
+    await delay(40);
+    assert.equal(FakeHls.instances.at(-1).config.abrEwmaDefaultEstimate, 400000, 'estimasi rendah tidak dinaikkan');
+  } finally { low.engine.dispose(); }
+});

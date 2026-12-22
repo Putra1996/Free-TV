@@ -654,6 +654,9 @@ export default function App() {
     if (!channel?.url || health.statuses[channel.id] === 'offline') return;
     preloadPlayer();
     sharedPrefetchClient.prefetch(channel);
+    // Panaskan relay/CDN + mesin HLS selagi kartu disentuh (modul malas, jadi
+    // bundel eager tetap sama). Ini yang memangkas jeda sebelum frame pertama.
+    import('./lib/playback-warm.js').then(module => module.warmPlayback(channel)).catch(() => {});
   }, [health.statuses]);
 
   // Ref halaman supaya handler pencarian tetap stabil (tidak dibuat ulang tiap render).
