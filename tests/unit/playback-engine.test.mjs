@@ -28,7 +28,7 @@ class FakeHls {
   on(name, fn) { this.events.set(name, fn); }
   emit(name, data = {}) { this.events.get(name)?.(name, data); }
   attachMedia(video) { this.video = video; video.setAttribute('src', `blob:fake-${FakeHls.instances.length}`); }
-  loadSource(url) { this.url = url; queueMicrotask(() => this.emit('manifest')); }
+  loadSource(url) { this.url = url; this.loads = (this.loads || 0) + 1; queueMicrotask(() => this.emit('manifest')); }
   stopLoad() { this.stopped = true; }
   startLoad() { this.restarts++; }
   destroy() { this.destroyed = true; }
@@ -716,5 +716,30 @@ test('anggaran pemulihan habis: pipeline dibangun ulang sekali, lalu gagal jujur
     await delay(80);
     assert.equal(engine.state.status, 'error', 'berakhir pada pesan yang punya tombol coba lagi');
     assert.match(engine.state.error, /Coba lagi|server lain/i);
+  } finally { engine.dispose(); }
+});
+
+test('segmen basi berulang tidak membongkar pemutar yang sedang berjalan (tanpa reload)', async () => {
+  const { engine } = harness();
+  try {
+    engine.switch(channel('dens'), {});
+    await delay(30);
+    const hls = FakeHls.instances[0];
+    assert.ok(hls, 'hls.js dipakai untuk sumber HLS');
+    // Siaran sudah tampil: jangan sampai segmen kedaluwarsa me-reset pemutar.
+    engine.current.hasPlayed = true;
+    engine.emit({ status: 'playing' });
+
+    hls.emit('error', { fatal: true, type: 'network', details: 'fragLoadError', response: { code: 404 } });
+    assert.equal(engine.state.status, 'playing', 'status tidak turun ke recovering saat gambar masih jalan');
+    await delay(600);
+    assert.equal(FakeHls.instances.length, 1, 'percobaan pertama hanya menyetel ulang ke live edge');
+    assert.ok(hls.restarts > 0, 'startLoad(-1) dipakai untuk lompat ke live edge');
+
+    hls.emit('error', { fatal: true, type: 'network', details: 'fragLoadError', response: { code: 404 } });
+    await delay(900);
+    assert.equal(FakeHls.instances.length, 1, 'percobaan berikutnya membaca ulang manifest pada pemutar yang sama');
+    assert.ok(hls.loads >= 1, 'loadSource dipakai tanpa membangun ulang pipeline');
+    assert.notEqual(engine.state.status, 'error');
   } finally { engine.dispose(); }
 });

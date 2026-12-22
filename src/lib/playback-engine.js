@@ -805,17 +805,17 @@ export class PlaybackEngine {
     if (!throttled && status !== 404) return false;
     const now = this.now();
     const times = pipeline.refreshTimes = (pipeline.refreshTimes || []).filter(at => now - at < 60000);
-    if (times.length >= 3) return false;
-    times.push(now);
-    this.emit({ status: 'recovering', notice: throttled ? `Penyedia membatasi (${status}) — muat ulang playlist…` : 'Segmen basi — muat ulang playlist…' });
+    if (times.length > 2) return false;
+    // Jangan pernah membongkar instance hls.js di sini: gambar yang sudah jalan
+    // tetap utuh, playlist cukup disegarkan pada pemutar yang sama.
+    const keep = pipeline.hasPlayed && !this.video.paused && this.state.status === 'playing';
+    this.emit({ status: keep ? this.state.status : 'recovering', notice: throttled ? `Penyedia membatasi (${status}) — muat ulang playlist…` : 'Segmen basi — muat ulang playlist…' });
     const timer = setTimeout(() => {
       pipeline.timers.delete(timer);
-      if (!this.active(pipeline) || !pipeline.hls) return;
-      if (times.length < 2) { try { pipeline.hls.startLoad(-1); } catch {} return; }
-      try { pipeline.hls.destroy?.(); } catch {}
-      pipeline.hls = null;
-      if (this.active(pipeline)) this.startHlsPipeline(pipeline);
-    }, 400 * times.length);
+      const hls = pipeline.hls;
+      if (!hls || !this.active(pipeline)) return;
+      try { times.length > 1 ? hls.loadSource(pipeline.source.streamUrl) : hls.startLoad(-1); } catch {}
+    }, times.push(now) * 400);
     pipeline.timers.add(timer);
     return true;
   }
