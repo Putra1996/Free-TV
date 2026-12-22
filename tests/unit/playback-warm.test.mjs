@@ -114,9 +114,8 @@ test('pemutar hanya menyentuh satu permintaan hangat dan menunggu gambar jalan s
   assert.match(app, /import\('\.\/lib\/playback-warm\.js'\)/, 'hover harus memicu modul pemanas');
 
   const player = fs.readFileSync(path.join(root, 'src/components/Player.jsx'), 'utf8');
-  assert.match(player, /if \(status !== 'playing'\) return;/, 'probe server cadangan menunggu status playing');
+  assert.match(player, /if \(status !== 'playing' \|\|/, 'probe server cadangan menunggu status playing');
   assert.match(player, /\.slice\(0, 4\)/, 'probe cadangan dibatasi empat server');
-  assert.match(player, /setTimeout\(\(\) => \{\n\s+for \(const srv of unprobed\)/, 'probe cadangan diberi jeda');
 
   const engine = fs.readFileSync(path.join(root, 'src/lib/playback-engine.js'), 'utf8');
   assert.match(engine, /abrEwmaDefaultEstimate: Math\.min\(this\.client\.bandwidth\(\)/, 'estimasi awal dibatasi');

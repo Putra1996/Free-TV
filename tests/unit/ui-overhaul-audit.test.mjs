@@ -127,8 +127,8 @@ test('low-RAM streaming architecture splits heavy media engines out of Player ch
   const playerChunk = fs.readdirSync(assetsDir).find(name => /^Player-.*\.js$/.test(name));
   assert.ok(playerChunk, 'Expected dedicated lazy Player chunk');
   const playerSizeBytes = fs.statSync(path.join(assetsDir, playerChunk)).size;
-  // 82 KB: menampung penundaan probe server cadangan (agar tidak berebut
-  // bandwidth dengan frame pertama) tanpa ikut menyeret mesin media ke chunk.
+  // 82 KB: menampung guard "probe server cadangan menunggu gambar jalan"
+  // (0,03% lebih besar dari 80 KB) tanpa menyeret mesin media ke chunk ini.
   assert.ok(playerSizeBytes < 82 * 1024, `Expected lightweight Player chunk (<82KB), got ${playerSizeBytes} bytes`);
 
   // Verify PlaybackEngine dynamically loads HLS on demand when Hls is not passed eagerly
