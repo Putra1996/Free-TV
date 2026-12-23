@@ -187,6 +187,15 @@ export class PlaybackEngine {
     pending.timer = setTimeout(() => this.connect(pending), first || ['codec', 'recovery'].includes(intent.reason) ? 0 : this.debounceMs);
   }
 
+  // Modul pemilih edge dimuat malas supaya bundel pemutar tetap ringan dan kanal
+  // non-Oxygen tidak pernah menyentuhnya.
+  oxygenMirror(url, signal) {
+    this.oxygenRacer ||= import('./oxygen-hosts.js').then(module => module.fastestOxygenUrl).catch(() => null);
+    return this.oxygenRacer
+      .then(race => (race ? race(url, { fetchImpl: this.client.fetchImpl, signal }) : ''))
+      .catch(() => '');
+  }
+
   cancelPending() {
     const pending = this.pending;
     if (!pending) return;
@@ -203,6 +212,14 @@ export class PlaybackEngine {
     try {
       let source = await this.client.source(channel, controller.signal, pending.forceToken);
       if (!live()) return;
+      // Oxygen (SCTV dkk) menyajikan kanal yang sama dari beberapa edge. Balapan
+      // singkat memilih edge tercepat; URL asli ikut berlomba sehingga jalur ini
+      // tidak pernah lebih lambat daripada permintaan biasa.
+      if (source?.direct && !pending.mode && String(source.streamUrl || '').includes('oxygen.id')) {
+        const mirror = await this.oxygenMirror(source.streamUrl, controller.signal);
+        if (!live()) return;
+        if (mirror && mirror !== source.streamUrl) source = { ...source, streamUrl: mirror };
+      }
       this.emit({ capabilities: source.capabilities || null });
       let conversion = null;
       const originalSource = source;

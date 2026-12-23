@@ -75,3 +75,37 @@ Tes penjaga baru:
   didominasi unduhan fragmen ±940 KB.
 - Kanal yang benar-benar mati tetap berakhir di pesan error yang jelas, bukan
   dipaksa "seolah jalan".
+
+## 5. Lanjutan: edge Oxygen tercepat untuk SCTV/Indosiar
+
+Pengukuran `/api/diag` (Vercel → Worker → CDN) untuk manifest SCTV yang sama:
+
+| Edge | Waktu respons |
+|---|---:|
+| `cdn1-reg3.mm.oxygen.id` | 2.155 ms |
+| `cdn1-reg2.mm.oxygen.id` | 2.545 ms |
+| `cdn1-reg4.mm.oxygen.id` | 3.499 ms |
+
+Selisih edge tercepat dan terlambat mencapai ±1,3 detik untuk permintaan yang
+sama. Katalog juga memuat kanal ini dari ketiga edge (`cdn1-reg2/3/4`), jadi
+pemilihan manual selalu bergantung tebakan pengguna.
+
+**Perbaikan.** `src/lib/oxygen-hosts.js` (chunk malas 1,7 KB) membalap ketiga
+edge lewat relay, memakai edge pertama yang mengembalikan playlist `#EXTM3U`
+yang sah, lalu membatalkan sisanya. Aturannya:
+
+- URL asli **ikut berlomba**, jadi jalur ini tidak pernah lebih lambat daripada
+  permintaan biasa — pemenangnya paling lambat sama dengan URL asli.
+- `cdn2-reg2` tidak pernah dipakai (host itu menjawab 403) dan port non-443
+  dilewati.
+- Pemenang diingat 30 menit per path, sehingga putar ulang tidak memeriksa ulang.
+- Waktu habis (2,5 detik), gagal semua, isi non-playlist, `AbortController`
+  pemutar, atau browser tanpa `Promise.any` → kembali ke URL asli tanpa error.
+- Balapan juga dimulai saat kartu channel disentuh (`playback-warm.js`), jadi
+  hasilnya sudah siap ketika tombol putar ditekan.
+- Mesin hanya menyentuh modul ini untuk sumber **langsung** Oxygen
+  (`source.direct` + `oxygen.id`); sumber konversi `/api/stream` tidak diubah.
+
+Tes: `tests/unit/oxygen-hosts.test.mjs` (6 tes) — edge tercepat menang dan yang
+kalah dibatalkan, cache, cdn2-reg2 dikecualikan, semua jalur gagal kembali ke URL
+asli, dan hook pemutar/`playback-warm` terpasang.
