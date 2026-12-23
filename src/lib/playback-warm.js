@@ -108,6 +108,12 @@ export function warmPlayback(channel) {
   // Permintaan manifest kecil (beberapa KB) yang menghangatkan Worker + CDN.
   // Hasilnya dibuang; yang dipakai hanya efek sampingnya pada cache koneksi.
   const url = `${base}${base.includes('?') ? '&' : '?'}url=${encodeURIComponent(target)}`;
+  // Oxygen punya beberapa edge. Balapan dimulai saat kartu disentuh dan hasilnya
+  // diingat modul pemilih edge, jadi saat tombol putar ditekan pemutar tinggal
+  // memakai pemenangnya tanpa menunggu.
+  if (target.includes('oxygen.id')) {
+    import('./oxygen-hosts.js').then(module => module.fastestOxygenUrl(target)).catch(() => null);
+  }
   const options = { mode: 'cors', credentials: 'omit', headers: { accept: '*/*' } };
   return fetch(url, options)
     .then(response => {

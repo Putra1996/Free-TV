@@ -119,6 +119,9 @@ test('pemutar hanya menyentuh satu permintaan hangat dan menunggu gambar jalan s
 
   const engine = fs.readFileSync(path.join(root, 'src/lib/playback-engine.js'), 'utf8');
   assert.match(engine, /abrEwmaDefaultEstimate: Math\.min\(this\.client\.bandwidth\(\)/, 'estimasi awal dibatasi');
+  const warm = fs.readFileSync(path.join(root, 'src/lib/playback-warm.js'), 'utf8');
+  assert.match(warm, /if \(target\.includes\('oxygen\.id'\)\)/, 'balapan edge Oxygen dimulai saat kartu disentuh');
+  assert.match(warm, /import\('\.\/oxygen-hosts\.js'\)/, 'modul pemilih edge dimuat malas');
 
   for (const rel of ['index.html', 'tv.html']) {
     const html = fs.readFileSync(path.join(root, rel), 'utf8');
